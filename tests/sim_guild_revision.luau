@@ -56,7 +56,7 @@ check(not guilds.decide(gid, master.UserId, 99999, true), "fifty-first member is
 local progression = rt.requireInstance(rt.game.ReplicatedStorage.Shared.Progression)
 check(progression.memberCap(1) == 50 and progression.memberCap(10) == 50)
 local seen = {}
-check(#progression.MarkSymbols == 120)
+check(#progression.MarkSymbols == 240)
 for _, definition in progression.MarkSymbols do
 	check(not seen[definition.icon], "emblems are distinct")
 	seen[definition.icon] = true

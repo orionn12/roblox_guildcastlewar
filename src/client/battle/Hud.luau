@@ -939,11 +939,34 @@ local function onFeed(d: { [string]: any })
 	elseif d.t == "end" then
 		-- The per-player result already shows victory/defeat. Do not overwrite it with the winner's name.
 		return
-	elseif d.t == "result" then
+	elseif d.t == "outcome" or d.t == "result" then
+		if not resultGui:FindFirstChild("MatchOutcome") then
+			local shade = Ui.frame(
+				resultGui,
+				{ Name = "MatchOutcome", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35 }
+			)
+			Ui.text(shade, L(if d.draw then "result.draw" elseif d.won then "result.win" else "result.lose"), {
+				Name = "OutcomeTitle",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.9, 0.3),
+				TextScaled = true,
+				Font = T.bold,
+				TextColor3 = if d.won then T.accent else T.text,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			})
+		end
+		if d.t == "outcome" then
+			return
+		end
 		lastPersonalResult = d
 		matchMoney = d.money or matchMoney
 		showBanner(L(if d.draw then "result.draw" elseif d.won then "result.win" else "result.lose"), if d.won then T.accent else T.text)
 	elseif d.t == "rooms" then
+		local outcome = resultGui:FindFirstChild("MatchOutcome")
+		if outcome then
+			outcome:Destroy()
+		end
 		if game:GetService("RunService"):IsStudio() then
 			showRoom()
 		end

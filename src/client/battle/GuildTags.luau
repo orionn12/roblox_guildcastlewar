@@ -93,6 +93,7 @@ local function apply(tag: BillboardGui)
 		local backFrame = back :: Frame
 		backFrame.BackgroundColor3 = Color3.fromRGB(flag.rgb[1], flag.rgb[2], flag.rgb[3])
 		markLabel.Text = symbol.icon
+		require(game.ReplicatedStorage.Shared.GuildMarkVisual).apply(markLabel, tonumber(tag:GetAttribute("Symbol")) or 1)
 		markLabel.TextScaled = true
 	end
 	-- 職業のマーク：ギルドの画像の中の右端（#180）。立体の絵は頭上の札の中では描かれないので、職業の印の文字で出す

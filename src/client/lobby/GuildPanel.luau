@@ -411,6 +411,7 @@ local function renderGuildDetail(list: Instance, g: { [string]: any }, nextOrder
 			TextYAlignment = Enum.TextYAlignment.Center,
 		})
 		emblemIcon.Name = "EmblemIcon"
+		require(Shared.GuildMarkVisual).apply(emblemIcon, selectedSymbol)
 
 		-- 右側：ギルド名と選択中図柄の詳細表示
 		local previewInfo = Ui.frame(markPreviewFrame, {
@@ -457,6 +458,7 @@ local function renderGuildDetail(list: Instance, g: { [string]: any }, nextOrder
 			selectedSymbol = idx
 			local char = GUILD_SYMBOLS[idx] or "🛡️"
 			emblemIcon.Text = char
+			require(Shared.GuildMarkVisual).apply(emblemIcon, idx)
 			local name = symbolName(idx)
 			markDesc.Text = L("guild.markDesc", { icon = char, name = name })
 			for symId, btn in symbolButtons do
@@ -483,6 +485,7 @@ local function renderGuildDetail(list: Instance, g: { [string]: any }, nextOrder
 				TextSize = 18,
 			})
 			btn.Name = `SymbolBtn_{i}`
+			require(Shared.GuildMarkVisual).apply(btn, i)
 			local strk = Ui.stroke(btn, T.accent, 1.5)
 			strk.Transparency = if isSelected then 0 else 0.8
 			symbolButtons[i] = btn

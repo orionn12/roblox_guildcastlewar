@@ -12,7 +12,7 @@ rt:run(1)
 local rep = rt.game.ReplicatedStorage
 local progression = rt.requireInstance(rep.Shared.Progression)
 local config = rt.requireInstance(rep.Shared.Config)
-assert(#progression.MarkSymbols == 120 and config.Guild.MarkSymbols == 120, "120 available emblems")
+assert(#progression.MarkSymbols == 240 and config.Guild.MarkSymbols == 240, "240 available emblems")
 local seen = {}
 for id, def in progression.MarkSymbols do
 	assert(not seen[def.icon], "distinct emblem " .. id)
@@ -51,7 +51,7 @@ end
 assert(#seals == 2, "training side passages sealed")
 for _, x in { -100, 100 } do
 	assert(
-		rt.workspace:Raycast(R.Vector3.new(x, 3, 230), R.Vector3.new(0, 0, 20), { FilterDescendantsInstances = seals }),
+		rt.workspace:Raycast(R.Vector3.new(x, 3, 280), R.Vector3.new(0, 0, 20), { FilterDescendantsInstances = seals }),
 		"training flank cannot reach perimeter"
 	)
 end

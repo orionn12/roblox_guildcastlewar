@@ -20,6 +20,10 @@ local Layout = require(Shared.LobbyLayout)
 CastleLobby.roomCenter = Layout.roomCenter
 
 local function vase(parent: Instance, pos: Vector3)
+	if pos.Y < 0.5 then
+		piece(parent, "VasePedestal", Vector3.new(2.4, 3, 2.4), pos + Vector3.new(0, 1.5, 0), wood, Enum.Material.Wood)
+		pos += Vector3.new(0, 3, 0)
+	end
 	local pot =
 		piece(parent, "FlowerVase", Vector3.new(0.95, 1.25, 0.95), pos + Vector3.new(0, 0.625, 0), Color3.fromRGB(68, 106, 118), Enum.Material.SmoothPlastic)
 	pot.Shape = Enum.PartType.Ball
@@ -98,7 +102,7 @@ local function lounge(parent: Instance, center: Vector3, side: number)
 	furniture.Name, furniture.Parent = "ConversationSpace", parent
 	piece(furniture, "LoungeRug", Vector3.new(25, 0.14, 22), center + Vector3.new(0, 0.16, 0), Color3.fromRGB(91, 41, 44), Enum.Material.Fabric).CanCollide =
 		false
-	local sofa = center + Vector3.new(side * 9, 0, 0)
+	local sofa = center + Vector3.new(side * 6, 0, 0)
 	piece(furniture, "SofaBase", Vector3.new(4, 1, 12), sofa + Vector3.new(0, 1, 0), wood, Enum.Material.Wood)
 	piece(furniture, "SofaCushion", Vector3.new(4, 1, 10), sofa + Vector3.new(0, 2, 0), red, Enum.Material.Fabric)
 	piece(furniture, "SofaBack", Vector3.new(0.8, 4.2, 12), sofa + Vector3.new(side * 2, 2.5, 0), wood, Enum.Material.Wood)
@@ -119,8 +123,8 @@ local function lounge(parent: Instance, center: Vector3, side: number)
 	for _, dz in { -5.7, 5.7 } do
 		piece(furniture, "SofaArm", Vector3.new(4.6, 1.2, 0.8), sofa + Vector3.new(0, 3, dz), trim, Enum.Material.Wood)
 	end
-	for _, dz in { -9, 9 } do
-		local chair = center + Vector3.new(-side * 7, 0, dz)
+	for _, dz in { -3.8, 3.8 } do
+		local chair = center + Vector3.new(-side * 5.5, 0, dz)
 		seat(furniture, chair + Vector3.new(0, 2.45, 0), -side * math.pi / 2)
 		if not require(script.Parent.Parent.Common.WorldStyle).prop(furniture, "Chair", CFrame.new(chair) * CFrame.Angles(0, -side * math.pi / 2, 0), 1.2) then
 			piece(furniture, "ChairSeat", Vector3.new(3.5, 0.65, 3.5), chair + Vector3.new(0, 2, 0), Color3.fromRGB(136, 89, 57), Enum.Material.Fabric)
@@ -142,6 +146,30 @@ local function lounge(parent: Instance, center: Vector3, side: number)
 		end
 	end
 	vase(furniture, center + Vector3.new(0, 4.1, 0))
+end
+
+local function roundTable(parent: Instance, center: Vector3)
+	local group = Instance.new("Folder")
+	group.Name, group.Parent = "RoundTableSpace", parent
+	local top = piece(group, "RoundTable", Vector3.new(0.5, 6.8, 6.8), center + Vector3.new(0, 3.8, 0), wood, Enum.Material.WoodPlanks)
+	top.Shape = Enum.PartType.Cylinder
+	top.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+	piece(group, "RoundTableFoot", Vector3.new(1.2, 3.5, 1.2), center + Vector3.new(0, 1.75, 0), wood, Enum.Material.Wood)
+	vase(group, center + Vector3.new(0, 4.05, 0))
+	for i = 0, 2 do
+		local angle = i * math.pi * 2 / 3
+		local pos = center + Vector3.new(math.sin(angle) * 4.8, 0, math.cos(angle) * 4.8)
+		seat(group, pos + Vector3.new(0, 2.45, 0), angle)
+		local cf = CFrame.lookAt(pos, center)
+		piece(group, "RoundChairSeat", Vector3.new(2.8, 0.5, 2.8), pos + Vector3.new(0, 2, 0), wood, Enum.Material.Wood)
+		local back = piece(group, "RoundChairBack", Vector3.new(2.8, 3, 0.4), pos + Vector3.new(0, 3, 0), wood, Enum.Material.Wood)
+		back.CFrame = cf * CFrame.new(0, 3, 1.3)
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				piece(group, "RoundChairLeg", Vector3.new(0.4, 1.8, 0.4), pos + Vector3.new(x, 0.9, z), wood, Enum.Material.Wood)
+			end
+		end
+	end
 end
 
 -- 城の外側（#171・#172：ロビーの端や上から空が見えないよう、外壁の外にも城の棟・屋根・塔・地面を置く）
@@ -236,9 +264,9 @@ local function exterior(rootFolder: Instance)
 			Art.part(f, "WingWindow", Vector3.new(0.4, 6, 3), CFrame.new(side * 163.4, 22, z), Color3.fromRGB(40, 36, 32), Enum.Material.Slate)
 		end
 	end
-	for _, z in { -302, 362 } do
+	for _, z in { -302, 462 } do
 		Art.part(f, "CastleWing", Vector3.new(326, 28, 82), CFrame.new(0, 14, z), stone, Enum.Material.Cobblestone)
-		roofRidge(f, Vector3.new(0, 0, if z > 0 then z + 100 else z), 82, 326, 28, false)
+		roofRidge(f, Vector3.new(0, 0, z), 82, 326, 28, false)
 	end
 	for _, x in { -204, 204 } do
 		for _, z in { -302, 362 } do
@@ -310,7 +338,7 @@ function CastleLobby.build(): Folder
 		room:SetAttribute("Center", c)
 		room:SetAttribute("Entrance", Layout.roomEntrance(i))
 		room:SetAttribute("RoomSize", Vector3.new(72, 22, 46))
-		piece(room, "RoomCarpet", Vector3.new(69, 0.15, 44), c + Vector3.new(0, 0.18, 0), Color3.fromRGB(91, 41, 44), Enum.Material.Fabric).CanCollide = false
+		piece(room, "RoomCarpet", Vector3.new(69, 0.15, 44), c + Vector3.new(0, 0.18, 0), red, Enum.Material.Fabric).CanCollide = false
 		for _, dz in { -23, 23 } do
 			piece(room, "RoomDivider", Vector3.new(72, 22, 2), c + Vector3.new(0, 11, dz), stone, Enum.Material.Cobblestone)
 		end
@@ -326,9 +354,10 @@ function CastleLobby.build(): Folder
 				false
 		end
 		lounge(room, c + Vector3.new(side * 10, 0, 0), side)
+		roundTable(room, c + Vector3.new(-side * 17, 0, -12))
 		roomDetails(room, c, side)
 		for _, dz in { -15, 15 } do
-			vase(room, c + Vector3.new(side * 24, 0, dz))
+			vase(room, c + Vector3.new(side * 29, 0, dz))
 		end
 	end
 	for _, side in { -1, 1 } do
@@ -360,7 +389,7 @@ function CastleLobby.build(): Folder
 			lounge(root, Vector3.new(side * 39, 0, z + Layout.RoomOffsetZ), side)
 		end
 		for _, z in { -4 * Layout.RoomPitch, -Layout.RoomPitch, Layout.RoomPitch } do
-			vase(root, Vector3.new(side * 49, 0, z + Layout.RoomOffsetZ))
+			vase(root, Vector3.new(side * 65, 0, z + Layout.RoomOffsetZ))
 		end
 	end
 	local practice = Instance.new("Folder")
@@ -442,5 +471,6 @@ function CastleLobby.build(): Folder
 end
 
 CastleLobby.furnish = lounge
+CastleLobby.roundTable = roundTable
 CastleLobby.vase = vase
 return CastleLobby

@@ -150,6 +150,7 @@ function MapBuilder.build(map: MapGen.Map): Built
 			local f = part(floors, `Floor_{x}_{y}`, Vector3.new(S, 2, S), CFrame.new(center(x, y) - Vector3.new(0, 1, 0)), color, material)
 			f:SetAttribute("CellX", x)
 			f:SetAttribute("CellY", y)
+			f:SetAttribute("Feature", c.feature)
 		end
 	end
 	part(

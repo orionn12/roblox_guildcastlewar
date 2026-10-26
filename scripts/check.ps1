@@ -12,6 +12,8 @@ try {
     Invoke-Check lune @('run', 'tests/sim_room_chat_revision.luau')
     Invoke-Check lune @('run', 'tests/sim_oct27_release_visuals.luau')
     Invoke-Check lune @('run', 'tests/sim_result_arrival.luau')
+    Invoke-Check lune @('run', 'tests/sim_furniture_outcome.luau')
+    Invoke-Check lune @('run', 'tests/sim_match_outcome.luau')
     Invoke-Check lune @('run', 'tests/sim_company_skills.luau')
     Invoke-Check lune @('run', 'tests/sim_oct25_mct.luau')
     Invoke-Check lune @('run', 'tests/sim_oct25_afternoon.luau')

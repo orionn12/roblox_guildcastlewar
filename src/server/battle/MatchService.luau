@@ -984,8 +984,17 @@ local function finishMatch(reason: string)
 	end
 	phase = "ended"
 	phaseEndsAt = now() + Config.Match.ResultSeconds
+	for _, entity in CombatService.allEntities() do
+		entity.model:SetAttribute("MatchFinished", true)
+		entity.root.Anchored = true
+		entity.humanoid.WalkSpeed = 0
+	end
 	local result = Scoring.finish(scoring, guildOrder, now())
 	local winner = result.winner
+	for _, player in Players:GetPlayers() do
+		local info = playerInfo[player.UserId]
+		Net.event("Feed"):FireClient(player, { t = "outcome", draw = winner == nil, won = info ~= nil and winner == info.guildId })
+	end
 	local ranking = {}
 	for _, r in result.ranking do
 		local g = guilds[r.guildId]
@@ -1325,6 +1334,10 @@ end
 
 local function openRooms()
 	phase = "rooms"
+	for _, entity in CombatService.allEntities() do
+		entity.model:SetAttribute("MatchFinished", nil)
+		entity.root.Anchored = false
+	end
 	phaseEndsAt = now() + (if isTest then Config.Match.RoomSecondsInTest else 0)
 	MatchBridge.removeBattle(game.PrivateServerId)
 	CombatService.clearAll()

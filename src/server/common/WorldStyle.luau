@@ -137,13 +137,17 @@ function Style.fountain(parent: Instance, pos: Vector3)
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name, emitter.Texture = "FountainSpray", "rbxasset://textures/particles/sparkles_main.dds"
 	emitter.Color = ColorSequence.new(Color3.fromRGB(186, 224, 227))
-	emitter.LightEmission, emitter.Rate = 0.15, 12
+	emitter.LightEmission, emitter.Rate = 0.35, 48
 	emitter.Lifetime, emitter.Speed = NumberRange.new(0.7, 1.1), NumberRange.new(4, 6)
 	emitter.Acceleration, emitter.SpreadAngle = Vector3.new(0, -12, 0), Vector2.new(25, 25)
 	emitter.Size = NumberSequence.new(0.13, 0.03)
 	emitter.Transparency = NumberSequence.new(0.3, 1)
-	emitter.Parent = bowl
-	local collision = stone("FountainCollider", Vector3.new(6.5, 2.2, 6.5), Vector3.new(0, 1.1, 0))
+	local nozzle = Instance.new("Attachment")
+	nozzle.Name = "UprightWaterNozzle"
+	nozzle.CFrame = CFrame.new(0.3, 0, 0) * CFrame.Angles(0, 0, -math.pi / 2)
+	nozzle.Parent = bowl
+	emitter.Parent = nozzle
+	local collision = stone("FountainCollider", Vector3.new(6.5, 7, 6.5), Vector3.new(0, 3.5, 0))
 	collision.Transparency, collision.CanCollide, collision.CanQuery, collision.CastShadow = 1, true, true, false
 	require(script.Parent.EnvironmentalAudio).water(water, 6)
 end
@@ -159,8 +163,13 @@ function Style.battle(root: Instance)
 			count += 1
 			if count % 8 == 0 and count <= 96 then
 				local pos = floor.Position + Vector3.new(floor.Size.X / 2 - 6, floor.Size.Y / 2, -floor.Size.Z / 2 + 6)
-				if count % 24 == 0 then
-					Style.fountain(props, pos)
+				if
+					count % 32 == 0
+					and floor:GetAttribute("Feature") ~= "symbol"
+					and floor:GetAttribute("Feature") ~= "highground"
+					and floor:GetAttribute("Feature") ~= "railed"
+				then
+					Style.fountain(props, floor.Position + Vector3.new(0, floor.Size.Y / 2, 0))
 				else
 					Style.prop(props, "RoundChest", CFrame.new(pos), 0.8)
 				end

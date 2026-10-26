@@ -300,6 +300,7 @@ function LobbyWorld.buildRoom(room: { [string]: any }): Folder
 	local dressing = require(script.Parent.CastleLobby)
 	for _, side in { -1, 1 } do
 		dressing.furnish(root, Vector3.new(side * 14, 0, 4), side)
+		dressing.roundTable(root, Vector3.new(side * 16, 0, -22))
 	end
 	fireplace(root, CFrame.new(0, 0, -d / 2 + 2) * CFrame.Angles(0, 0, 0))
 	if room.kind == "guild" then
@@ -380,11 +381,17 @@ function LobbyWorld.setRankBanners(list: { any }, weekly: boolean?) -- GuildStor
 			WorldText.prompt(prompt, "rank.inspect", if weekly then "rank.weekly" else "rank.total", { rank = i })
 			local def = Progression.MarkSymbols[g.symbol or 1]
 			MedievalArt.setBanner(banner, {
-				name = `{i}. {g.name}`,
+				name = `{i} {g.name}`,
 				color = Color3.fromRGB(g.color[1], g.color[2], g.color[3]),
 				symbolIcon = if def then def.icon else nil,
 				imageId = g.image,
 			})
+			local rankColor = if i == 1 then "#FFD249" elseif i == 2 then "#D0DCEB" elseif i == 3 then "#D08B53" else "#FFFFFF"
+			local escaped = g.name:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+			for _, label in banner.names do
+				label.RichText = true
+				label.Text = `<font color="{rankColor}">{i}</font> {escaped}`
+			end
 		elseif banner then
 			banner.model:Destroy()
 			banners[i] = nil

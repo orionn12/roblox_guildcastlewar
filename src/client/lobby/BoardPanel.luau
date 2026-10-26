@@ -176,15 +176,21 @@ local function render(list: ScrollingFrame)
 			BackgroundColor3 = if g.id == myGuild then T.panel2 else T.panel,
 		})
 		Ui.corner(row, 6)
-		local medal = if i == 1 then "🥇" elseif i == 2 then "🥈" elseif i == 3 then "🥉" else `{i}.`
+		local medal = tostring(i)
+		local rankColor = if i == 1
+			then Color3.fromRGB(255, 210, 73)
+			elseif i == 2 then Color3.fromRGB(208, 220, 235)
+			elseif i == 3 then Color3.fromRGB(208, 139, 83)
+			else T.text
+		Ui.text(row, medal, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(0, 32, 1, 0), TextColor3 = rankColor, Font = T.bold, TextSize = 18 })
 		local chip = Ui.frame(row, { Size = UDim2.new(0, 8, 1, -10), Position = UDim2.new(0, 6, 0, 5), BackgroundColor3 = Ui.rgb(g.color) })
 		Ui.corner(chip, 3)
 		-- ギルドランキング：ポイント順（ギルドレベルは撤去。#107）
 		-- 同盟を組んでいれば、横に同盟の相手を出す（設計書 4.7）
 		local allyText = if g.allies and #g.allies > 0 then "  " .. L("board.rankAllies", { list = table.concat(g.allies, " / ") }) else ""
-		Ui.text(row, `{medal} {g.name}  {L("board.rankPoints", { n = g.points or 0 })}{allyText}`, {
-			Position = UDim2.new(0, 20, 0, 0),
-			Size = UDim2.new(1, -120, 1, 0),
+		Ui.text(row, `{g.name}  {L("board.rankPoints", { n = g.points or 0 })}{allyText}`, {
+			Position = UDim2.new(0, 52, 0, 0),
+			Size = UDim2.new(1, -152, 1, 0),
 			Font = T.bold,
 			TextSize = 15,
 			TextTruncate = Enum.TextTruncate.AtEnd,

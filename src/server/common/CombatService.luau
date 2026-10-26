@@ -435,6 +435,10 @@ local function updateMovement(e: Entity)
 	if not e.alive then
 		return
 	end
+	if e.model:GetAttribute("MatchFinished") then
+		e.humanoid.WalkSpeed = 0
+		return
+	end
 	local t = now()
 	local adminFast = e.player ~= nil
 		and table.find(Config.AdminUserIds, e.player.UserId) ~= nil

@@ -1653,6 +1653,22 @@ function Art.setBanner(b: Banner, info: { name: string, color: Color3, symbolIco
 	end
 	for _, s in b.symbols do
 		s.Text = if info then (info.symbolIcon or "🛡️") else ""
+		local marks = require(game.ReplicatedStorage.Shared.Progression).MarkSymbols
+		local id = 1
+		if info then
+			for index, mark in marks do
+				if mark.icon == info.symbolIcon then
+					id = index
+					break
+				end
+			end
+			require(game.ReplicatedStorage.Shared.GuildMarkVisual).apply(s, id)
+		else
+			local old = s:FindFirstChild("Heraldry")
+			if old then
+				old:Destroy()
+			end
+		end
 		local img = s.Parent and s.Parent:FindFirstChild("MarkImage")
 		if img and img:IsA("ImageLabel") then
 			img.Image = if info and info.imageId then `rbxthumb://type=Asset&id={info.imageId}&w=420&h=420` else ""
