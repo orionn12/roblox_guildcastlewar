@@ -32,9 +32,14 @@ local root = world.buildRoom(room)
 local record = rooms.stateFor(p).guildRecord
 assert(record.wins == 1 and record.captures == 2 and record.rank == 1, "保存済みの勝利/占領/順位")
 world.setRoomRecord(record)
+assert(
+	root.GuildRecordBoard:FindFirstChild("RecordScreen") and root.GuildRecordBoard.RecordScreen.RecordDisplay,
+	"single integrated monitor replaces separate signs"
+)
+assert(not root.GuildRecordBoard:FindFirstChild("Sign", true), "no old three-board signs remain")
 local rep = rt.game:GetService("ReplicatedStorage")
 local wt = rt.requireInstance(rep.Shared.WorldText)
-local label = root.GuildRecordBoard.Record1:FindFirstChildWhichIsA("TextLabel", true)
+local label = root.GuildRecordBoard:FindFirstChild("Record1", true):FindFirstChildWhichIsA("TextLabel", true)
 assert(label:GetAttribute("LocKey") == "room.recordWins" and wt.decode(label:GetAttribute("LocArgs")).n == "1", "建物の掲示も正しい勝利数")
 local ctx = rt:createClient(p)
 local client = rt.game:GetService("StarterPlayer").StarterPlayerScripts.LobbyClient

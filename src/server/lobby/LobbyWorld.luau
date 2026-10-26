@@ -52,25 +52,6 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	return p
 end
 
-local function sign(parent: Instance, text: string, cf: CFrame)
-	local board = part(parent, "Sign", Vector3.new(12, 3, 0.5), cf, Color3.fromRGB(60, 45, 30), Enum.Material.Wood)
-	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = face
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 30
-		gui.Parent = board
-		local label = Instance.new("TextLabel")
-		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundTransparency = 1
-		label.TextScaled = true
-		label.Font = Enum.Font.GothamBold
-		label.TextColor3 = Color3.fromRGB(255, 240, 200)
-		WorldText.set(label, text) -- text は翻訳表のキー
-		label.Parent = gui
-	end
-end
-
 local function entrance(parent: Instance, index: number, pos: Vector3): Entrance
 	local model = Instance.new("Model")
 	model.Name = "FlagEntrance" .. index
@@ -307,17 +288,43 @@ function LobbyWorld.buildRoom(room: { [string]: any }): Folder
 	root:SetAttribute("RoomKind", room.kind)
 	if room.kind == "guild" then
 		local board = Instance.new("Folder")
-		board.Name = "GuildRecordBoard"
-		board.Parent = root
+		board.Name, board.Parent = "GuildRecordBoard", root
+		local frame = part(board, "MonitorFrame", Vector3.new(0.7, 11.5, 19), CFrame.new(-28.9, 9.2, 12), Color3.fromRGB(36, 43, 51), Enum.Material.Metal)
+		frame.CanCollide = false
+		local screen =
+			part(board, "RecordScreen", Vector3.new(0.16, 10.5, 18), CFrame.new(-28.47, 9.2, 12), Color3.fromRGB(228, 237, 238), Enum.Material.SmoothPlastic)
+		screen.CanCollide, screen.CastShadow = false, false
+		local display = Instance.new("SurfaceGui")
+		display.Name, display.Face, display.CanvasSize = "RecordDisplay", Enum.NormalId.Right, Vector2.new(1200, 700)
+		display.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		display.LightInfluence, display.Brightness = 0, 1
+		display.Parent = screen
+		local title = Instance.new("TextLabel")
+		title.Name, title.Size, title.Position = "RecordTitle", UDim2.fromScale(0.9, 0.16), UDim2.fromScale(0.05, 0.035)
+		title.BackgroundTransparency, title.TextColor3, title.TextSize = 1, Color3.fromRGB(36, 54, 67), 86
+		title.Font, title.TextXAlignment = Enum.Font.GothamBold, Enum.TextXAlignment.Left
+		title.Parent = display
+		WorldText.set(title, "room.recordTitle")
 		for i, key in { "room.recordWins", "room.recordCaptures", "room.recordUnranked" } do
-			local row = Instance.new("Folder")
-			row.Name = "Record" .. i
-			row.Parent = board
-			sign(row, "common.loadingShort", CFrame.new(-28.7, 16 - i * 3.2, 0) * CFrame.Angles(0, math.pi / 2, 0))
-			local boardPart = row:FindFirstChild("Sign") :: BasePart
-			boardPart.Size = Vector3.new(9, 3, 0.5)
+			local row = Instance.new("Frame")
+			row.Name, row.Size, row.Position = "Record" .. i, UDim2.fromScale(0.9, 0.2), UDim2.fromScale(0.05, 0.22 + (i - 1) * 0.24)
+			row.BackgroundColor3, row.BackgroundTransparency, row.BorderSizePixel = Color3.fromRGB(199, 215, 219), 0.55, 0
 			row:SetAttribute("RecordKey", key)
+			row.Parent = display
+			local label = Instance.new("TextLabel")
+			label.Name, label.Size, label.Position = "RecordValue", UDim2.fromScale(0.93, 1), UDim2.fromScale(0.035, 0)
+			label.BackgroundTransparency, label.TextColor3 = 1, Color3.fromRGB(30, 57, 69)
+			label.TextSize, label.Font, label.TextXAlignment = 86, Enum.Font.GothamBold, Enum.TextXAlignment.Left
+			label.TextScaled = true
+			local textLimit = Instance.new("UITextSizeConstraint")
+			textLimit.MinTextSize, textLimit.MaxTextSize, textLimit.Parent = 40, 86, label
+			label.Parent = row
+			WorldText.set(label, "common.loadingShort")
 		end
+		local indicator =
+			part(board, "MonitorIndicator", Vector3.new(0.2, 0.14, 0.5), CFrame.new(-28.49, 3.6, 19.8), Color3.fromRGB(115, 197, 183), Enum.Material.Neon)
+		indicator.CanCollide, indicator.CastShadow = false, false
+
 		-- ギルドの大広間：赤い絨毯、長い食卓、上座の大旗、暖炉とシャンデリア
 		local w, d, h = 60, 84, 16
 		hallShell(root, w, d, h, Color3.fromRGB(128, 120, 106), Enum.Material.Slate, Color3.fromRGB(168, 156, 134))
@@ -455,8 +462,11 @@ function LobbyWorld.setRoomRecord(record: { [string]: any })
 	if not board then
 		return
 	end
-	for _, row in board:GetChildren() do
+	for _, row in board:GetDescendants() do
 		local key = row:GetAttribute("RecordKey") :: string
+		if not key then
+			continue
+		end
 		local n = if row.Name == "Record1" then record.wins elseif row.Name == "Record2" then record.captures else record.rank
 		if row.Name == "Record3" and record.rank then
 			key = "room.recordRank"
