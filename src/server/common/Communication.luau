@@ -40,7 +40,16 @@ function Communication.start()
 		channels = Instance.new("Folder")
 		channels.Name, channels.Parent = "TextChannels", TextChatService
 	end
-	local legacy = channels:FindFirstChild("RBXGeneral")
+	channels.ChildAdded:Connect(function(channel)
+		if channel.Name == "RBXGeneral" or channel.Name == "Global" then
+			task.defer(function()
+				if channel.Parent then
+					channel:Destroy()
+				end
+			end)
+		end
+	end)
+	local legacy = channels:FindFirstChild("RBXGeneral") or channels:FindFirstChild("Global")
 	if legacy then
 		legacy:Destroy()
 	end

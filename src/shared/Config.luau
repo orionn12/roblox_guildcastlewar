@@ -3,6 +3,7 @@
 -- ここは Roblox の API を使わない（Lune のテストからも読むため）。
 
 local Config = {}
+Config.OperationsNotice = { ja = "", en = "" } -- Empty hides the operator notice beneath the lobby guide.
 -- New IDs default to test. Mark items[id] / jobs[id] public after operator testing.
 Config.ContentRelease = { items = {} :: { [string]: string }, jobs = {} :: { [string]: string } }
 

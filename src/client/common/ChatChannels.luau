@@ -10,7 +10,7 @@ function Channels.fit()
 	local phone = Input.TouchEnabled and not Input.KeyboardEnabled and not Input.GamepadEnabled
 	pcall(function()
 		local window = Chat.ChatWindowConfiguration
-		window.WidthScale, window.HeightScale = if phone then 0.6 else 0.43, if phone then 0.24 else 0.36
+		window.WidthScale, window.HeightScale = if phone then 0.6 else 0.7, if phone then 0.24 else 0.55
 		window.TextSize = if phone then 16 elseif Ui.isGamepad() then 26 else 22
 		Chat.ChatInputBarConfiguration.TextSize = window.TextSize
 		Chat.ChannelTabsConfiguration.TextSize = if phone then 16 else 22
@@ -28,14 +28,30 @@ function Channels.start()
 		Chat.ChannelTabsConfiguration.Enabled = true
 	end)
 	local function apply(channel: Instance)
-		if not channel:IsA("TextChannel") then
+		if not channel:IsA("TextChannel") or not channel.Parent then
 			return
 		end
 		local mode = channel:GetAttribute("ChatDestination")
-		local kind = if channel:GetAttribute("GuildId") then "guild" elseif mode == "team" then "team" elseif mode == "public" then "public" else nil
+		if not mode and (channel.Name == "RBXGeneral" or channel.Name == "Global") then
+			for _, candidate in channel.Parent:GetChildren() do
+				if candidate ~= channel and candidate:GetAttribute("ChatDestination") == "public" then
+					if Chat.ChatInputBarConfiguration.TargetTextChannel == channel then
+						Chat.ChatInputBarConfiguration.TargetTextChannel = candidate :: TextChannel
+					end
+					channel:Destroy()
+					return
+				end
+			end
+		end
+		local kind = if channel:GetAttribute("GuildId")
+			then "guild"
+			elseif mode == "team" then "team"
+			elseif mode == "public" or channel.Name == "RBXGeneral" or channel.Name == "Global" then "public"
+			else nil
 		if kind then
 			channel.Name = Locale.t("chat.channel." .. kind)
-			if kind == "public" and not Chat.ChatInputBarConfiguration.TargetTextChannel then
+			local target = Chat.ChatInputBarConfiguration.TargetTextChannel
+			if kind == "public" and (not target or not target.Parent or target.Name == "RBXGeneral" or target.Name == "Global") then
 				Chat.ChatInputBarConfiguration.TargetTextChannel = channel
 			end
 		end
@@ -65,13 +81,15 @@ function Channels.start()
 		end
 	end)
 	-- Locale may be loaded after the first replicated channels.
-	Players.LocalPlayer:GetAttributeChangedSignal("Language"):Connect(function()
+	local function relabel()
 		local folder = Chat:FindFirstChild("TextChannels")
 		if folder then
 			for _, channel in folder:GetChildren() do
 				apply(channel)
 			end
 		end
-	end)
+	end
+	Players.LocalPlayer:GetAttributeChangedSignal("Language"):Connect(relabel)
+	require(script.Parent.ClientSettings).Changed:Connect(relabel)
 end
 return Channels

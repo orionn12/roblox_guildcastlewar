@@ -82,12 +82,10 @@ assert(
 	"return lobby preserves temporary and alliance team emblems without a saved guild"
 )
 local packScenery = rt.workspace.Lobby:FindFirstChild("ApprovedPackScenery")
-assert(packScenery and #packScenery:GetChildren() >= 40, "approved original mesh sets remain after removing the unwanted window decorations")
-local importedDoor = packScenery:FindFirstChild("MedievalDoor")
+assert(packScenery and packScenery:FindFirstChild("TownLantern"), "approved lanterns remain")
 assert(
-	importedDoor and importedDoor:IsA("MeshPart") and tostring(importedDoor.MeshContent):find("71173387264488", 1, true) ~= nil,
-	"real CC0 building geometry is used"
+	not packScenery:FindFirstChild("MedievalDoor") and not packScenery:FindFirstChild("TownFountain"),
+	"unwanted white door frames and training ring are removed"
 )
-assert(not importedDoor.CanCollide and not importedDoor.CanQuery, "decorative imports cannot obstruct passage or target selection")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS 80 unique marks, leadership succession/last leader guard, lobby wall gaps, gate blockade, merit flags and Plus membership")

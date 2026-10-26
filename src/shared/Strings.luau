@@ -8,6 +8,7 @@ type Entry = { ja: string, en: string }
 local S: { [string]: Entry } = {
 	["room.recordTitle"] = { ja = "ギルド戦歴", en = "Guild record" },
 	["chat.channel.public"] = { ja = "全体", en = "Public" },
+	["lobby.operationsNotice"] = { ja = "運営からのお知らせ\n{message}", en = "Operator announcement\n{message}" },
 	["chat.channel.team"] = { ja = "味方", en = "Allies" },
 	["chat.channel.guild"] = { ja = "ギルド", en = "Guild" },
 	["voice.allyOnly"] = {

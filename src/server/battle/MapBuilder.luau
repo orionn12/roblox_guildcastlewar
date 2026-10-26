@@ -297,8 +297,8 @@ function MapBuilder.build(map: MapGen.Map): Built
 				part(rails, "CorridorRail", railSize, CFrame.new(plan.center + Vector3.new(0, y, 0)), Color3.fromRGB(185, 177, 158), Enum.Material.Cobblestone)
 			railPart:SetAttribute("RailedCell", plan.cell)
 		end
-		for i = -4, 4 do
-			local offset = i * plan.span / 8
+		for i = -2, 2 do
+			local offset = i * plan.span / 4
 			local postPos = plan.center + (if along then Vector3.new(offset, 1.6, 0) else Vector3.new(0, 1.6, offset))
 			local post = part(rails, "CorridorRailPost", Vector3.new(1.3, 3.2, 1.3), CFrame.new(postPos), COLORS.pillar, Enum.Material.Cobblestone)
 			post:SetAttribute("RailedCell", plan.cell)

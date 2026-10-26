@@ -173,122 +173,25 @@ local function roundTable(parent: Instance, center: Vector3)
 end
 
 -- 城の外側（#171・#172：ロビーの端や上から空が見えないよう、外壁の外にも城の棟・屋根・塔・地面を置く）
-local slate = stone
-local function roofRidge(parent: Instance, center: Vector3, width: number, length: number, height: number, alongZ: boolean)
-	-- 切妻の屋根（2枚の石板）。width は棟と直角の幅、length は棟の長さ
-	local rise = width * 0.32
-	local run = width / 2
-	local slope = math.sqrt(run * run + rise * rise)
-	local angle = math.atan(rise / run)
-	for _, side in { -1, 1 } do
-		local cf = CFrame.new(center + Vector3.new(0, height + rise / 2, 0))
-		if alongZ then
-			cf *= CFrame.new(side * run / 2, 0, 0) * CFrame.Angles(0, 0, -side * angle)
-			Art.part(parent, "WingRoof", Vector3.new(slope + 1, 1, length), cf, slate, Enum.Material.Cobblestone)
-			-- 瓦の段（棟と平行の筋）で屋根らしく
-			for k = 1, math.floor(slope / 5) do
-				Art.part(parent, "RoofCourse", Vector3.new(0.5, 0.35, length), cf * CFrame.new(-slope / 2 + k * 5, 0.6, 0), stone, Enum.Material.Cobblestone).CastShadow =
-					false
-			end
-		else
-			cf *= CFrame.new(0, 0, side * run / 2) * CFrame.Angles(side * angle, 0, 0)
-			Art.part(parent, "WingRoof", Vector3.new(length, 1, slope + 1), cf, slate, Enum.Material.Cobblestone)
-			for k = 1, math.floor(slope / 5) do
-				Art.part(parent, "RoofCourse", Vector3.new(length, 0.35, 0.5), cf * CFrame.new(0, 0.6, -slope / 2 + k * 5), stone, Enum.Material.Cobblestone).CastShadow =
-					false
-			end
-		end
-	end
-	Art.part(
-		parent,
-		"WingRidge",
-		if alongZ then Vector3.new(1.4, 1.2, length + 1) else Vector3.new(length + 1, 1.2, 1.4),
-		CFrame.new(center + Vector3.new(0, height + rise + 0.3, 0)),
-		stone,
-		Enum.Material.Cobblestone
-	)
-end
-
-local function exteriorTower(parent: Instance, pos: Vector3, radius: number, height: number)
-	local body = Art.part(
-		parent,
-		"LobbyTower",
-		Vector3.new(height, radius * 2, radius * 2),
-		CFrame.new(pos + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-		stone,
-		Enum.Material.Cobblestone
-	)
-	body.Shape = Enum.PartType.Cylinder
-	local steps = 12
-	for i = 0, steps - 1 do
-		local d = (radius * 2 + 3) * (1 - i / steps)
-		local roof = Art.part(
-			parent,
-			"LobbyTowerRoof",
-			Vector3.new(radius * 0.28, d, d),
-			CFrame.new(pos + Vector3.new(0, height + 0.5 + i * radius * 0.28, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-			slate,
-			Enum.Material.Slate
-		)
-		roof.Shape = Enum.PartType.Cylinder
-	end
-end
-
 local function exterior(rootFolder: Instance)
 	local f = Instance.new("Folder")
 	f.Name, f.Parent = "CastleExterior", rootFolder
-	-- 下は城の中庭の地面（どこから見下ろしても空が見えない）
-	Art.part(f, "CourtyardGround", Vector3.new(1600, 2, 1600), CFrame.new(0, -3, 30), stone, Enum.Material.Cobblestone)
-	-- 外壁の上の胸壁（石の凸凹）
-	for _, x in { -162, 162 } do
-		for z = -256, 316, 8 do
-			Art.part(f, "OuterMerlon", Vector3.new(3.4, 3, 4), CFrame.new(x, 33.5, z), trim, Enum.Material.Cobblestone)
-		end
-	end
-	for _, z in { -260, 380 } do
-		for x = -156, 156, 8 do
-			Art.part(f, "OuterMerlon", Vector3.new(4, 3, 3.4), CFrame.new(x, 33.5, z), trim, Enum.Material.Cobblestone)
-		end
-	end
-	-- 東西・南北の棟（外壁の外に、石の建物と切妻の屋根が続く）
+	Art.part(f, "CourtyardGround", Vector3.new(1600, 2, 1600), CFrame.new(0, -3, 30), stone, Enum.Material.Slate)
 	for _, side in { -1, 1 } do
-		local cx = side * 204
-		Art.part(f, "CastleWing", Vector3.new(82, 28, 668), CFrame.new(cx, 14, 30), stone, Enum.Material.Cobblestone)
-		roofRidge(f, Vector3.new(cx, 0, 30), 82, 668, 28, true)
-		-- 煙突と屋根窓（屋根の上の目印）
-		for z = -220, 280, 70 do
-			Art.part(f, "WingChimney", Vector3.new(5, 12, 5), CFrame.new(cx + side * 14, 49, z), Color3.fromRGB(139, 100, 82), Enum.Material.Brick)
-			Art.part(f, "ChimneyCap", Vector3.new(6.4, 1, 6.4), CFrame.new(cx + side * 14, 55.5, z), trim, Enum.Material.Sandstone)
-		end
-		for z = -240, 300, 36 do
-			Art.part(f, "WingWindow", Vector3.new(0.4, 6, 3), CFrame.new(side * 163.4, 22, z), Color3.fromRGB(40, 36, 32), Enum.Material.Slate)
-		end
+		Art.part(f, "CastleWing", Vector3.new(640, 24, 1280), CFrame.new(side * 486, 12, 60), stone, Enum.Material.Slate)
 	end
-	for _, z in { -302, 462 } do
-		Art.part(f, "CastleWing", Vector3.new(326, 28, 82), CFrame.new(0, 14, z), stone, Enum.Material.Cobblestone)
-		roofRidge(f, Vector3.new(0, 0, z), 82, 326, 28, false)
-	end
-	for _, x in { -204, 204 } do
-		for _, z in { -302, 362 } do
-			exteriorTower(f, Vector3.new(x, 0, z), 18, 50)
-		end
-	end
-	for _, z in { -150, 30, 210 } do
-		for _, x in { -246, 246 } do
-			exteriorTower(f, Vector3.new(x, 0, z), 11, 40)
-		end
-	end
+	Art.part(f, "CastleWing", Vector3.new(324, 24, 440), CFrame.new(0, 12, 582), stone, Enum.Material.Slate)
+	Art.part(f, "CastleWing", Vector3.new(324, 80, 440), CFrame.new(0, 40, -448), stone, Enum.Material.Slate)
 end
 
--- 開口を残して壁を分割する。
 local function doorway(parent: Instance, x: number, startZ: number, finishZ: number, doorZ: number, name: string)
 	for _, segment in { { startZ, doorZ - 6 }, { doorZ + 6, finishZ } } do
 		local length = segment[2] - segment[1]
 		if length > 0 then
-			piece(parent, name, Vector3.new(2, 18, length), Vector3.new(x, 9, (segment[1] + segment[2]) / 2), stone, Enum.Material.Cobblestone)
+			piece(parent, name, Vector3.new(2, 22, length), Vector3.new(x, 11, (segment[1] + segment[2]) / 2), stone, Enum.Material.Cobblestone)
 		end
 	end
-	piece(parent, "DoorArch", Vector3.new(2.6, 4, 14), Vector3.new(x, 16, doorZ), trim, Enum.Material.Sandstone)
+	piece(parent, "DoorArch", Vector3.new(2, 8, 12), Vector3.new(x, 18, doorZ), stone, Enum.Material.Slate)
 end
 
 function CastleLobby.build(): Folder
@@ -316,16 +219,14 @@ function CastleLobby.build(): Folder
 	end
 
 	-- 外壁は高く（#171）。外側には城の棟が続く（exterior）
-	for _, x in { -162, 162 } do
-		piece(root, "OuterWall", Vector3.new(3, 32, 640), Vector3.new(x, 16, 60), stone, Enum.Material.Cobblestone)
+	for _, x in { -164, 164 } do
+		piece(root, "OuterWall", Vector3.new(4, 24, 640), Vector3.new(x, 12, 60), stone, Enum.Material.Slate)
 	end
-	for _, z in { -260, 380 } do
-		piece(root, "OuterWall", Vector3.new(324, 32, 3), Vector3.new(0, 16, z), stone, Enum.Material.Cobblestone)
-	end
+
 	-- Seal the inaccessible perimeter behind the deployment gate and training room.
-	piece(root, "SortieBackWall", Vector3.new(324, 32, 3), Vector3.new(0, 16, -226.5), stone, Enum.Material.Cobblestone)
+	piece(root, "SortieBackWall", Vector3.new(324, 80, 3), Vector3.new(0, 40, -226.5), stone, Enum.Material.Cobblestone)
 	for _, side in { -1, 1 } do
-		piece(root, "PracticeSideSeal", Vector3.new(123, 22, 3), Vector3.new(side * 101.5, 11, 299), stone, Enum.Material.Cobblestone)
+		piece(root, "PracticeSideSeal", Vector3.new(122, 24, 2), Vector3.new(side * 101, 12, 299), stone, Enum.Material.Cobblestone)
 	end
 	exterior(root)
 	for i = 1, 16 do
@@ -397,14 +298,14 @@ function CastleLobby.build(): Folder
 	practice:SetAttribute("Center", Layout.PracticeCenter)
 	piece(practice, "PracticeRoomFloor", Vector3.new(76, 0.12, 60), Vector3.new(0, 0.06, 330), trim, Enum.Material.Slate).CanCollide = false
 	for _, x in { -39, 39 } do
-		piece(practice, "RoomDivider", Vector3.new(2, 18, 62), Vector3.new(x, 9, 330), stone, Enum.Material.Cobblestone)
+		piece(practice, "RoomDivider", Vector3.new(2, 24, 62), Vector3.new(x, 12, 330), stone, Enum.Material.Cobblestone)
 	end
-	piece(practice, "RoomDivider", Vector3.new(80, 18, 2), Vector3.new(0, 9, 361), stone, Enum.Material.Cobblestone)
-	for _, x in { -25, 25 } do
-		piece(practice, "RoomDivider", Vector3.new(30, 18, 2), Vector3.new(x, 9, 299), stone, Enum.Material.Cobblestone)
+	piece(practice, "RoomDivider", Vector3.new(76, 24, 2), Vector3.new(0, 12, 361), stone, Enum.Material.Cobblestone)
+	for _, x in { -24, 24 } do
+		piece(practice, "RoomDivider", Vector3.new(28, 24, 2), Vector3.new(x, 12, 299), stone, Enum.Material.Cobblestone)
 		vase(practice, Vector3.new(x, 0, 293))
 	end
-	piece(practice, "DoorArch", Vector3.new(22, 4, 3), Vector3.new(0, 16, 299), trim, Enum.Material.Sandstone)
+	piece(practice, "DoorArch", Vector3.new(20, 10, 2), Vector3.new(0, 19, 299), stone, Enum.Material.Slate)
 	for _, x in { -58, 58 } do
 		-- 柱は部屋の入口の間（絨毯の道をふさがない）
 		for z = -4 * Layout.RoomPitch, 4 * Layout.RoomPitch, Layout.RoomPitch do

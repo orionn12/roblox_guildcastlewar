@@ -66,6 +66,8 @@ function Style.install()
 	end)
 end
 function Style.apply(root: Instance)
+	local interior = root:GetAttribute("CastleInterior") or root:GetAttribute("RoomKind") ~= nil
+	local railings = root:FindFirstChild("Railings")
 	Style.install()
 	for _, p in root:GetDescendants() do
 		if not p:IsA("BasePart") or p:IsA("MeshPart") or p.Transparency > 0.5 then
@@ -93,7 +95,15 @@ function Style.apply(root: Instance)
 		if material == Enum.Material.Slate and (p.Name:find("Roof") or p.Name == "CastleSpire") then
 			continue
 		end
-		if not paving and (material == Enum.Material.Cobblestone or material == Enum.Material.Brick or material == Enum.Material.Rock) then
+		if railings and p:IsDescendantOf(railings) then
+			p.Material, p.MaterialVariant, p.Color = Enum.Material.Marble, "", Color3.fromRGB(243, 240, 229)
+		elseif
+			interior
+			and (material == Enum.Material.Cobblestone or material == Enum.Material.Slate or material == Enum.Material.Sandstone or material == Enum.Material.Marble)
+			and p.Name ~= "HearthOpening"
+		then
+			p.Material, p.MaterialVariant, p.Color = Enum.Material.Slate, "CastleFlagstone", Color3.fromRGB(218, 210, 194)
+		elseif not paving and (material == Enum.Material.Cobblestone or material == Enum.Material.Brick or material == Enum.Material.Rock) then
 			p.Material = Enum.Material.Cobblestone
 			p.MaterialVariant = "CastleLimestone"
 			p.Color = Color3.fromRGB(226, 220, 208)
@@ -137,16 +147,27 @@ function Style.fountain(parent: Instance, pos: Vector3)
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name, emitter.Texture = "FountainSpray", "rbxasset://textures/particles/sparkles_main.dds"
 	emitter.Color = ColorSequence.new(Color3.fromRGB(186, 224, 227))
-	emitter.LightEmission, emitter.Rate = 0.35, 48
-	emitter.Lifetime, emitter.Speed = NumberRange.new(0.7, 1.1), NumberRange.new(4, 6)
-	emitter.Acceleration, emitter.SpreadAngle = Vector3.new(0, -12, 0), Vector2.new(25, 25)
-	emitter.Size = NumberSequence.new(0.13, 0.03)
+	emitter.LightEmission, emitter.Rate = 0.5, 100
+	emitter.Lifetime, emitter.Speed = NumberRange.new(1, 1.4), NumberRange.new(7, 10)
+	emitter.Acceleration, emitter.SpreadAngle = Vector3.new(0, -18, 0), Vector2.new(15, 15)
+	emitter.Size = NumberSequence.new(0.24, 0.06)
 	emitter.Transparency = NumberSequence.new(0.3, 1)
 	local nozzle = Instance.new("Attachment")
 	nozzle.Name = "UprightWaterNozzle"
-	nozzle.CFrame = CFrame.new(0.3, 0, 0) * CFrame.Angles(0, 0, -math.pi / 2)
-	nozzle.Parent = bowl
+	local spout = stone("FountainSpout", Vector3.new(0.5, 0.3, 0.5), Vector3.new(0, 3.9, 0))
+	nozzle.Parent = spout
 	emitter.Parent = nozzle
+	local top = Instance.new("Attachment")
+	top.Name = "JetTop"
+	top.CFrame = CFrame.new(0, 2.7, 0)
+	top.Parent = spout
+	local jet = Instance.new("Beam")
+	jet.Name, jet.Attachment0, jet.Attachment1 = "FlowingWaterJet", nozzle, top
+	jet.Width0, jet.Width1, jet.FaceCamera = 0.48, 0.2, true
+	jet.Color = ColorSequence.new(Color3.fromRGB(180, 232, 245))
+	jet.Transparency = NumberSequence.new(0.12, 0.55)
+	jet.Texture, jet.TextureSpeed, jet.TextureLength = "rbxasset://textures/particles/smoke_main.dds", 2.5, 1
+	jet.LightEmission, jet.Parent = 0.3, spout
 	local collision = stone("FountainCollider", Vector3.new(6.5, 7, 6.5), Vector3.new(0, 3.5, 0))
 	collision.Transparency, collision.CanCollide, collision.CanQuery, collision.CastShadow = 1, true, true, false
 	require(script.Parent.EnvironmentalAudio).water(water, 6)

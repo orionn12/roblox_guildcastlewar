@@ -189,14 +189,6 @@ local function hallShell(root: Instance, w: number, d: number, h: number, floorC
 	part(root, "RoomFloor", Vector3.new(w, 1, d), CFrame.new(0, -0.5, 0), floorColor, floorMat)
 	for _, side in { -1, 1 } do
 		part(root, "RoomWall", Vector3.new(2, h, d + 2), CFrame.new(side * (w / 2 + 1), h / 2, 0), wallColor, Enum.Material.Cobblestone)
-		MedievalArt.part(
-			root,
-			"WallPlinth",
-			Vector3.new(2.6, 1.4, d + 2),
-			CFrame.new(side * (w / 2 + 1), 0.7, 0),
-			Color3.fromRGB(110, 102, 90),
-			Enum.Material.Slate
-		)
 	end
 	part(root, "RoomWall", Vector3.new(w + 4, h, 2), CFrame.new(0, h / 2, -(d / 2 + 1)), wallColor, Enum.Material.Cobblestone)
 	-- Reserved guild/private servers are sealed interiors; leaving uses the room menu.

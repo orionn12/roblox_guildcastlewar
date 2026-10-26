@@ -51,10 +51,14 @@ for _, w in lobby:GetChildren() do
 		tallest = math.max(tallest, w.Size.Y)
 	end
 end
-assert(tallest >= 30, "外壁が高い")
+assert(tallest == 24, "外壁が高い")
 local ext = lobby:FindFirstChild("CastleExterior")
 assert(
-	ext and ext:FindFirstChild("CastleWing") and ext:FindFirstChild("WingRoof") and ext:FindFirstChild("LobbyTower") and ext:FindFirstChild("CourtyardGround"),
+	ext
+		and ext:FindFirstChild("CastleWing")
+		and not ext:FindFirstChild("WingRoof")
+		and not ext:FindFirstChild("LobbyTower")
+		and ext:FindFirstChild("CourtyardGround"),
 	"外壁の外にも城の棟・屋根・塔・地面"
 )
 local wings = 0

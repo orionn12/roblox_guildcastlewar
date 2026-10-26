@@ -33,7 +33,7 @@ local function stairs(parent: Instance, rails: Instance, foot: Vector3, directio
 		local a = cf * Vector3.new(side * (width / 2 + 0.15), 2.2, 0)
 		local b = cf * Vector3.new(side * (width / 2 + 0.15), height + 2.2, -length)
 		part(rails, "StairHandrail", Vector3.new(0.45, 0.45, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), STONE)
-		for _, t in { 0, 0.5, 1 } do
+		for _, t in { 0, 1 } do
 			local base = cf * Vector3.new(side * (width / 2 + 0.15), height * t, -length * t)
 			part(rails, "StairRailPost", Vector3.new(0.55, 2.2, 0.55), CFrame.new(base + Vector3.new(0, 1.1, 0)), STONE)
 		end
