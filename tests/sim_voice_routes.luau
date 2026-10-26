@@ -26,6 +26,7 @@ for i = 1, 4 do
 	p:SetAttribute("VoiceGuildId", if i <= 2 then "a" else "b")
 	p:SetAttribute("VoiceAllianceId", "pact")
 	p:SetAttribute("GuildId", if i <= 3 then "blue" else "orange")
+	p:SetAttribute("AllyChatId", if i <= 3 then "match:blue" else "match:orange")
 	local model = roblox.Instance.new("Model")
 	model.Name, model.Parent = p.Name, rt.workspace
 	local body = roblox.Instance.new("Part")
@@ -54,28 +55,20 @@ assert(
 	#allowed[input(players[1])] == 2 and not table.find(allowed[input(players[1])], 1),
 	"通常の許可リストに自己音声/資格なしを入れない"
 )
-assert(attenuation[players[1].Character.HumanoidRootPart.GuildVoiceEmitter][100] == 0, "通常の声だけ距離で減衰")
-assert(voice.select(players[1], "guild") and voice.select(players[2], "guild"), "サーバーが資格/所属を確認して切替")
-assert(#allowed[input(players[1])] == 1 and allowed[input(players[1])][1] == 2, "ギルド外へ音声を許可しない")
-local wires = input(players[1]):GetChildren()
+assert(not players[1].Character.HumanoidRootPart:FindFirstChild("GuildVoiceEmitter"), "no public spatial microphone path exists")
 assert(
-	#wires == 1 and wires[1].TargetInstance:IsA("AudioDeviceOutput") and wires[1].TargetInstance.Player == players[2],
-	"ギルドの声は受け手の出力へ直接つなぐ"
+	not voice.select(players[1], "guild") and not voice.select(players[1], "near") and not voice.select(players[1], "alliance"),
+	"server rejects every retired voice route"
 )
-assert(not voice.select(players[4], "guild") and not voice.select(players[1], {}), "資格なし/不正送信を拒否")
 players[3]:SetAttribute("VoiceGuildId", nil)
-players[3]:SetAttribute("VoiceAllianceId", nil)
-for i = 1, 3 do
-	assert(voice.select(players[i], "team"), "eligible allied participant selects team voice")
+assert(voice.select(players[1], "team"), "only allies voice is accepted")
+assert(table.find(allowed[input(players[1])], players[3].UserId), "guildless mercenary receives allied voice")
+for _, wire in input(players[1]):GetChildren() do
+	assert(wire.TargetInstance:IsA("AudioDeviceOutput"), "only direct allied outputs")
 end
-assert(table.find(allowed[input(players[1])], players[3].UserId), "mercenary without guild receives team voice")
-assert(not table.find(allowed[input(players[1])], players[4].UserId), "enemy receives no team voice")
-assert(voice.select(players[1], "guild") and voice.select(players[2], "guild"), "restore guild route")
-players[2]:SetAttribute("VoiceGuildId", "b")
+players[2]:SetAttribute("AllyChatId", "match:orange")
 voice.refresh()
-assert(#allowed[input(players[1])] == 0 and #input(players[1]):GetChildren() == 0, "所属変更後の許可とWireを両方撤去")
-assert(voice.select(players[1], "near"), "近距離へ戻せる")
-assert(input(players[1]):GetChildren()[1].TargetInstance:IsA("AudioEmitter"), "通常の空間経路を復元")
+assert(not table.find(allowed[input(players[1])], 2), "team change immediately removes access")
 -- 上限50人の所属経路：49人分の許可・全2450接続が自己音声なしで作られる。
 local removed = table.remove(players, 4)
 removed.Parent = nil
@@ -104,7 +97,8 @@ rt:run(7)
 assert(#players == 50 and tries[5] == 3 and input(players[4]), "一時障害は3回まで再試行して復旧")
 for _, p in players do
 	p:SetAttribute("VoiceGuildId", "all")
-	p:SetAttribute("VoiceMode", "guild")
+	p:SetAttribute("AllyChatId", "match:all")
+	p:SetAttribute("VoiceMode", "team")
 end
 voice.refresh()
 local connections = 0
@@ -125,7 +119,7 @@ local stableTarget = stable.TargetInstance
 voice.refresh()
 rt:run(0.1)
 assert(stable.Parent == input(players[1]) and stable.TargetInstance == stableTarget, "変更なしの更新は接続を作り直さない")
-players[50]:SetAttribute("VoiceGuildId", "other")
+players[50]:SetAttribute("AllyChatId", "match:other")
 voice.refresh()
 assert(#allowed[input(players[1])] == 48 and #input(players[50]):GetChildren() == 0, "50人中1人の離脱で双方向の許可を撤去")
 for _, connection in input(players[1]):GetChildren() do

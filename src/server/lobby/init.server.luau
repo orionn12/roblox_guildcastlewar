@@ -37,6 +37,7 @@ if postLobby then
 	LobbyWorld.setFlagRooms(postLobby.teams)
 end
 PlayerStore.start()
+require(Common.Communication).start()
 PostLobby.start()
 require(Common.GuildInvite).start(LobbyService.pushProfile)
 Travel.start()

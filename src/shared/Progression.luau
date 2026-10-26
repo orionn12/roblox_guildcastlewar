@@ -186,6 +186,11 @@ do
 	table.insert(Progression.MarkSymbols, { level = 1, icon = icon })
 end
 
+local originalSymbols = #Progression.MarkSymbols
+for i = 1, originalSymbols do
+	table.insert(Progression.MarkSymbols, { level = 1, icon = "✦" .. Progression.MarkSymbols[i].icon .. "✦" })
+end
+
 function Progression.symbolUnlocked(symbolId: number, guildLevel: number): (boolean, number)
 	local def = Progression.MarkSymbols[symbolId]
 	if not def then

@@ -102,6 +102,11 @@ local roomCenters: { [string]: Vector3 } = {} -- 試合後の共通雑談広場�
 local lastResultSummary: { [string]: any }? = nil
 local matchSerial = 0 -- このサーバーで何試合目か（練習試合は続けて何試合もする）
 
+local function currentMatchId(): string
+	local base = if matchInfo then matchInfo.matchId elseif game.JobId ~= "" then game.JobId else "local"
+	return `{base}#{matchSerial}`
+end
+
 local stateEvent: RemoteEvent
 local feedEvent: RemoteEvent
 local notifyEvent: RemoteEvent
@@ -633,6 +638,11 @@ local function onPlayerAdded(player: Player)
 	end
 	player.Team = g.team
 	player:SetAttribute("GuildId", guildId)
+	local allyId = currentMatchId() .. ":" .. guildId
+	player:SetAttribute("AllyChatId", allyId)
+	PlayerStore.update(player, function(d)
+		d.lastBattleTeam = { id = allyId }
+	end)
 	player:SetAttribute("GuildName", name)
 	-- 初めての大戦なら、画面で操作ガイドを最初に開く（設計書 4.1・#109）
 	local joinedData = PlayerStore.get(player)
@@ -927,10 +937,6 @@ end
 
 -- 試合ID：ロビーが決めた対戦ID（練習試合はサーバーID）＋このサーバーでの通し番号。
 -- 結果の保存に付けて、同じ試合の結果を二重に反映しないようにする
-local function currentMatchId(): string
-	local base = if matchInfo then matchInfo.matchId elseif game.JobId ~= "" then game.JobId else "local"
-	return `{base}#{matchSerial}`
-end
 
 -- 個人の戦績（撃破・ダメージなど）のうち、まだ保存していない分を足す。
 -- 途中で抜けた人の分も残すため、抜けるときと試合終了時に呼ぶ（試合数・勝利数は終了時だけ）
@@ -1047,6 +1053,19 @@ local function finishMatch(reason: string)
 		table.remove(board)
 	end
 	summary.board = board
+	-- DataStore accepts plain data, whereas the live scoreboard contains Color3 values.
+	local function savedRows(rows: { any }): { any }
+		local copies = {}
+		for _, row in rows do
+			local copy = table.clone(row)
+			if typeof(copy.color) == "Color3" then
+				copy.color = { math.round(copy.color.R * 255), math.round(copy.color.G * 255), math.round(copy.color.B * 255) }
+			end
+			table.insert(copies, copy)
+		end
+		return copies
+	end
+	local savedRanking, savedBoard = savedRows(ranking), savedRows(board)
 
 	-- 活躍（設計書 6・11.1b M-2 の仮決定）：その試合に出た全員のうち、貢献度の上位 3 割（最低 1 人）。同点は含める
 	local scores = {}
@@ -1114,6 +1133,8 @@ local function finishMatch(reason: string)
 				draw = winner == nil,
 				guildName = guilds[gid].name,
 				winnerName = summary.winnerName,
+				ranking = savedRanking,
+				board = savedBoard,
 				reason = reason,
 				contribution = entry.score,
 				rank = rank,
@@ -1308,6 +1329,9 @@ local function openRooms()
 	MatchBridge.removeBattle(game.PrivateServerId)
 	CombatService.clearAll()
 	if not RunService:IsStudio() then
+		for _, player in Players:GetPlayers() do
+			Net.event("TravelScreen"):FireClient(player, true, Config.LobbyPlaceId)
+		end
 		local members = {}
 		for _, p in Players:GetPlayers() do
 			local info = playerInfo[p.UserId]

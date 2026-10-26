@@ -14,7 +14,7 @@ rt:runServerScript("Lobby")
 rt:run(1)
 assert(#rt.errors == 0, table.concat(rt.errors, string.char(10)))
 local lobby = rt.workspace.Lobby
-assert(lobby.RedCarpet.Size.Z == 400, "the continuous red carpet is preserved")
+assert(lobby.RedCarpet.CFrame.Position.Z + lobby.RedCarpet.Size.Z / 2 >= 300, "continuous carpet reaches the relocated training room")
 local adminLayout = rt.requireInstance(rep.Shared.AdminLayout)
 assert(math.abs(adminLayout.HallDoor.X) > lobby.RedCarpet.Size.X / 2 + 3, "portal is beside the carpet, not over it")
 for _, p in lobby:GetDescendants() do

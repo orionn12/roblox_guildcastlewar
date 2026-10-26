@@ -3,6 +3,9 @@
 local Policy = {}
 export type Member = { zone: string?, guild: string?, alliance: string?, team: string? }
 function Policy.canDeliver(mode: string, source: Member, target: Member): boolean
+	if mode == "public" then
+		return true
+	end
 	if mode == "near" then
 		return source.zone == nil or target.zone == nil or source.zone == target.zone
 	end

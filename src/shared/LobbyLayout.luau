@@ -2,12 +2,14 @@
 -- ロビーの建築・復活・かかしの座標を共通化する。
 local Layout = {}
 local AdminLayout = require("./AdminLayout")
-Layout.PracticeCenter = Vector3.new(0, 0, 270)
+Layout.PracticeCenter = Vector3.new(0, 0, 330)
 Layout.SortiePosition = Vector3.new(0, 0, -225)
 Layout.RoomDepth, Layout.RoomGap = 46, 12
+Layout.RoomOffsetZ = 60
+Layout.HonorMinZ, Layout.HonorMaxZ = -221, -174
 Layout.RoomPitch = Layout.RoomDepth + Layout.RoomGap
 function Layout.roomCenter(index: number): Vector3
-	return Vector3.new(if index <= 8 then -126 else 126, 0, (-3.5 + ((index - 1) % 8)) * Layout.RoomPitch)
+	return Vector3.new(if index <= 8 then -126 else 126, 0, (-3.5 + ((index - 1) % 8)) * Layout.RoomPitch + Layout.RoomOffsetZ)
 end
 function Layout.roomEntrance(index: number): Vector3
 	local c = Layout.roomCenter(index)

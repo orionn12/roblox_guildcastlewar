@@ -1,0 +1,92 @@
+[
+  {
+    "asset": "castle_wall_slates",
+    "channel": "diff",
+    "file": "castle_wall_slates_diff.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/castle_wall_slates/castle_wall_slates_diff_1k.png",
+    "source": "https://polyhaven.com/a/castle_wall_slates",
+    "license": "CC0",
+    "sha256": "737c8a92eb246bb1a2cad04ef2052ce8660ca5021952a81bb1d76ef7944aef05",
+    "robloxImageId": 73945677021386
+  },
+  {
+    "asset": "castle_wall_slates",
+    "channel": "nor_gl",
+    "file": "castle_wall_slates_nor_gl.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/castle_wall_slates/castle_wall_slates_nor_gl_1k.png",
+    "source": "https://polyhaven.com/a/castle_wall_slates",
+    "license": "CC0",
+    "sha256": "466888aa1fb2a780bedeb80caef2253378759f9bbc82ab1e0ef78cd00901fbff",
+    "robloxImageId": 118331651135016
+  },
+  {
+    "asset": "castle_wall_slates",
+    "channel": "rough",
+    "file": "castle_wall_slates_rough.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/castle_wall_slates/castle_wall_slates_rough_1k.png",
+    "source": "https://polyhaven.com/a/castle_wall_slates",
+    "license": "CC0",
+    "sha256": "d8f75c4825ca3b807d97ffe8523d65043f50280ca2f0b22626646a2671f8e453",
+    "robloxImageId": 85471884434553
+  },
+  {
+    "asset": "stone_floor",
+    "channel": "diff",
+    "file": "stone_floor_diff.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stone_floor/stone_floor_diff_1k.png",
+    "source": "https://polyhaven.com/a/stone_floor",
+    "license": "CC0",
+    "sha256": "4287494cbdf0019174efa49e4092d25820069cdf6567424a48c0942b6ba82421",
+    "robloxImageId": 109215997465139
+  },
+  {
+    "asset": "stone_floor",
+    "channel": "nor_gl",
+    "file": "stone_floor_nor_gl.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stone_floor/stone_floor_nor_gl_1k.png",
+    "source": "https://polyhaven.com/a/stone_floor",
+    "license": "CC0",
+    "sha256": "dd6c201d27525af6dc78f028b985adea946655ba9b96b8291086949c586b19ac",
+    "robloxImageId": 139724050814196
+  },
+  {
+    "asset": "stone_floor",
+    "channel": "rough",
+    "file": "stone_floor_rough.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/stone_floor/stone_floor_rough_1k.png",
+    "source": "https://polyhaven.com/a/stone_floor",
+    "license": "CC0",
+    "sha256": "ae6af9f1538d7e0306218bbc80248ab099407478c0c96711d68df24f1c77b667",
+    "robloxImageId": 76502437271266
+  },
+  {
+    "asset": "wood_table_001",
+    "channel": "diff",
+    "file": "wood_table_001_diff.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_table_001/wood_table_001_diff_1k.png",
+    "source": "https://polyhaven.com/a/wood_table_001",
+    "license": "CC0",
+    "sha256": "aef45ab36d9f258b80edf278d417920b7326ad77c341d6618498d4598c59fd2c",
+    "robloxImageId": 92430051878742
+  },
+  {
+    "asset": "wood_table_001",
+    "channel": "nor_gl",
+    "file": "wood_table_001_nor_gl.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_table_001/wood_table_001_nor_gl_1k.png",
+    "source": "https://polyhaven.com/a/wood_table_001",
+    "license": "CC0",
+    "sha256": "3d1dc2cc14cd9a3d2bc0035560aa715f4f8786902b4b72e78135f1d097428f98",
+    "robloxImageId": 139231777630345
+  },
+  {
+    "asset": "wood_table_001",
+    "channel": "rough",
+    "file": "wood_table_001_rough.png",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/wood_table_001/wood_table_001_rough_1k.png",
+    "source": "https://polyhaven.com/a/wood_table_001",
+    "license": "CC0",
+    "sha256": "951718ffcbfcc51610a8e89c56d5b9c0008c803c45e910f1dac396bc176c4876",
+    "robloxImageId": 123684916802915
+  }
+]

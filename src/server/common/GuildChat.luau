@@ -62,10 +62,14 @@ function GuildChat.onRemote(data: any)
 	if type(data) ~= "table" or data.j == game.JobId or type(data.id) ~= "string" or type(data.t) ~= "string" then
 		return
 	end
-	local payload = { k = if data.k == "a" then "a" else "g", id = data.id, n = tostring(data.n or "?"), t = string.sub(data.t, 1, MAX_TEXT) }
+	local payload =
+		{ k = if data.k == "t" then "t" elseif data.k == "a" then "a" else "g", id = data.id, n = tostring(data.n or "?"), t = string.sub(data.t, 1, MAX_TEXT) }
 	for _, player in Players:GetPlayers() do
 		local uid = player.UserId
-		local member = if payload.k == "a" then allianceOf[uid] == data.id else (verified[uid] ~= nil and verified[uid][data.id] == true)
+		local member = if payload.k == "t"
+			then require(script.Parent.Communication).allyId(player) == data.id
+			elseif payload.k == "a" then false
+			else (verified[uid] ~= nil and verified[uid][data.id] == true)
 		if member then
 			Net.event("CrossChat"):FireClient(player, payload)
 		end
@@ -167,7 +171,7 @@ function GuildChat.sync(player: Player, guildIds: { string })
 		local channel = GuildChat.channelOf(gid)
 		if not channel then
 			local made = Instance.new("TextChannel")
-			made.Name = "Guild" -- チャットのタブに出る名前
+			made.Name = "ギルド" -- チャットのタブに出る名前
 			made:SetAttribute("GuildId", gid)
 			made.Parent = channels
 			channel = made
@@ -211,84 +215,15 @@ end
 
 -- 同盟チャット（設計書 4.9）：選択中のギルドが同じ同盟に入っている人だけ（傭兵は含まない）。
 -- チャンネルの名前はタブに出るので「Alliance」、どの同盟かは属性 AllianceId で見分ける
-local function allianceChannel(allianceId: string): TextChannel?
-	local channels = TextChatService:FindFirstChild("TextChannels")
-	if not channels then
-		return nil
-	end
-	for _, c in channels:GetChildren() do
-		if c:IsA("TextChannel") and c:GetAttribute("AllianceId") == allianceId then
-			return c
-		end
-	end
-	return nil
+function GuildChat.relayAllies(message: TextChatMessage, id: string)
+	ensureSubscribed()
+	relayOnce(message, "t", id)
 end
-
--- allianceId：選択中のギルドの同盟（なければ nil。抜けた・切り替えた・同盟がなくなったときも nil を渡す）
+function GuildChat.listenAllies()
+	ensureSubscribed()
+end
 function GuildChat.syncAlliance(player: Player, allianceId: string?)
-	local userId = player.UserId
-	local before = allianceOf[userId]
-	allianceOf[userId] = allianceId
+	allianceOf[player.UserId] = nil
 	player:SetAttribute("VoiceAllianceId", allianceId)
-	-- 前の同盟のチャンネルから外す（誰もいなくなったら消す）
-	if before and before ~= allianceId then
-		local old = allianceChannel(before)
-		if old then
-			for _, source in old:GetChildren() do
-				if source:IsA("TextSource") and source.UserId == userId then
-					source:Destroy()
-				end
-			end
-			local anyone = false
-			for _, source in old:GetChildren() do
-				if source:IsA("TextSource") then
-					anyone = true
-				end
-			end
-			if not anyone then
-				old:Destroy()
-			end
-		end
-	end
-	if not allianceId then
-		return
-	end
-	local channels = TextChatService:FindFirstChild("TextChannels")
-	if not channels then
-		return
-	end
-	local channel = allianceChannel(allianceId)
-	if not channel then
-		local made = Instance.new("TextChannel")
-		made.Name = "Alliance" -- チャットのタブに出る名前
-		made:SetAttribute("AllianceId", allianceId)
-		made.Parent = channels
-		channel = made
-	end
-	assert(channel, "alliance channel")
-	local id = allianceId
-	channel.ShouldDeliverCallback = function(message: TextChatMessage, recipient: TextSource)
-		local sender: TextSource? = message.TextSource
-		if not sender then
-			return false
-		end
-		local ok = allianceOf[sender.UserId] == id
-		if ok then
-			relayOnce(message, "a", id)
-		end
-		return ok and ChatPolicy.canDeliver("alliance", { alliance = id }, { alliance = allianceOf[recipient.UserId] })
-	end
-	for _, source in channel:GetChildren() do
-		if source:IsA("TextSource") and source.UserId == userId then
-			return
-		end
-	end
-	local ok, source = pcall(function()
-		return channel:AddUserAsync(userId)
-	end)
-	if ok and source and allianceOf[userId] ~= id then
-		source:Destroy() -- 追加を待っている間に同盟から外れた
-	end
 end
-
 return GuildChat

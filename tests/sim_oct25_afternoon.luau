@@ -127,7 +127,13 @@ for _ = 1, 30 do
 	assert(id ~= previous, "同じヒントを連続させない")
 	previous = id
 	local picture = gui:FindFirstChild("RealisticHintPainting", true).Image
-	assert(picture:find("rbxassetid://", 1, true) or picture:find("rbxthumb://", 1, true), "each tutorial has its own uploaded realistic artwork")
+	assert(
+		id == "H-5" or picture:find("rbxassetid://", 1, true) or picture:find("rbxthumb://", 1, true),
+		"tutorial uses uploaded art or the equipment instructions diagram"
+	)
+	if id == "H-5" then
+		assert(gui:FindFirstChild("EquipmentStep3", true), "equipment guide has all three illustrated steps")
+	end
 	seen[id] = true
 	assert(gui:FindFirstChild("HintPainting", true) and gui:FindFirstChild("HintText", true).Text ~= "", "絵と説明文を表示")
 end

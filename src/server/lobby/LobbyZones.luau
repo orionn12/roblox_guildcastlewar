@@ -1,7 +1,7 @@
 --!strict
 -- ロビーの会話の範囲（設計書 #174。2026-10-17 ユーザー報告：部屋の外に会話が漏れないように）。
 --  ・それぞれの人がいまいる部屋を、属性 LobbyZone に書く（"room1"〜"room16"、部屋の外は "hall"）
---  ・通常チャット（RBXGeneral）は、同じ部屋の人にだけ届ける
+--  ・全体チャットは同じサーバーの全員。部屋で配送範囲を分けない（10/26改定）。
 --  ・近くのボイスは VoicePolicy が同じ部屋の人だけに絞る（VoiceService が LobbyZone を読む）
 --  ギルド・同盟チャットは所属の人だけに届くので、部屋の外にいても届く（そのまま）。
 --  傭兵（無所属）は、いる部屋の中の通常チャットと近くのボイスで話す。
@@ -70,12 +70,12 @@ function LobbyZones.start()
 			task.wait(0.5)
 		end
 		if general and general:IsA("TextChannel") then
-			general.ShouldDeliverCallback = function(message: TextChatMessage, recipient: TextSource)
+			general.ShouldDeliverCallback = function(message: TextChatMessage, _recipient: TextSource)
 				local sender = message.TextSource
 				if not sender then
 					return true
 				end
-				return LobbyZones.sameZone(sender.UserId, recipient.UserId)
+				return true -- 全体はルーム区切りを設けず、このロビーの全員。
 			end
 		end
 	end)

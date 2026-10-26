@@ -6,6 +6,21 @@
 type Entry = { ja: string, en: string }
 
 local S: { [string]: Entry } = {
+	["chat.channel.public"] = { ja = "全体", en = "Public" },
+	["chat.channel.team"] = { ja = "味方", en = "Allies" },
+	["chat.channel.guild"] = { ja = "ギルド", en = "Guild" },
+	["voice.allyOnly"] = {
+		ja = "ボイスは味方のみに届きます。ギルド・個別ルームでは室内の全員が味方です。マイクのオン・オフはRobloxメニューから変更できます。",
+		en = "Voice is allies-only. Everyone in a guild or private room is an ally. Use the Roblox menu to mute or unmute your microphone.",
+	},
+	["travel.loadout"] = {
+		ja = "ロビーの「装備」→職業→セットするボタン→装備を選択。説明を確認してアクティブ・パッシブをセットしよう",
+		en = "In the lobby: Equipment → Class → Slot → Equipment. Read its description and assign your active and passive skills.",
+	},
+	["travel.equip1"] = { ja = "① 装備を開く", en = "1. Equipment" },
+	["travel.equip2"] = { ja = "② 職業・ボタン", en = "2. Class & slot" },
+	["travel.equip3"] = { ja = "③ 装備を選ぶ", en = "3. Choose gear" },
+
 	["skill.noTarget"] = { ja = "狙える相手がいません", en = "No target in reach" },
 	["guild.celebrate"] = { ja = "ギルドを作成しました！", en = "Your guild has been created!" },
 	["guild.createAsk"] = { ja = "この内容でギルドを作成します。よろしいですか？", en = "Create a guild with these details?" },
@@ -648,7 +663,7 @@ local S: { [string]: Entry } = {
 	["invite.declined"] = { ja = "今回は参加を見送りました", en = "Invitation declined." },
 	["invite.joined"] = { ja = "ギルドに加入しました", en = "You joined the guild." },
 	["invite.requested"] = { ja = "加入申請を送りました。承認をお待ちください", en = "Membership requested. Please wait for approval." },
-	["voice.title"] = { ja = "ボイスで話す相手", en = "Voice channel" },
+	["voice.title"] = { ja = "ボイス：味方限定", en = "Voice: allies only" },
 	["voice.note"] = {
 		ja = "同じ声のチャンネルを選んだ人と話します。通常は近くの人、ほかは所属する仲間と距離に関係なく話せます。マイクのオン/オフはRobloxのボタンで切り替えます。",
 		en = "Talk to people on the same voice channel. Nearby uses distance; group channels reach your group anywhere in this server. Use Roblox's microphone button to mute.",

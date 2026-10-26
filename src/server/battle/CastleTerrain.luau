@@ -98,8 +98,12 @@ function Terrain.plateau(high: Instance, rails: Instance, map: MapGen.Map, dims:
 		if (map.seed + cx + cy) % 3 == 1 then
 			return -- 開放型の高台は飛び降りられる。
 		end
-		local size = Vector3.new(math.max(x2 - x1, 0.5), 1.4, math.max(z2 - z1, 0.5))
-		part(rails, "PlatformRail", size, CFrame.new(center + Vector3.new((x1 + x2) / 2, H + 0.7, (z1 + z2) / 2)), RAIL_STONE)
+		local size = Vector3.new(math.max(x2 - x1, 0.5), 2.8, math.max(z2 - z1, 0.5))
+		local cf = CFrame.new(center + Vector3.new((x1 + x2) / 2, H + 1.4, (z1 + z2) / 2))
+		local parapet = part(rails, "PlatformRail", size, cf, RAIL_STONE)
+		parapet.Material = Enum.Material.Cobblestone
+		local blocker = part(rails, "PlatformRailBlocker", Vector3.new(size.X, 14, size.Z), cf + Vector3.new(0, 5.6, 0), RAIL_STONE)
+		blocker.Transparency, blocker.CastShadow = 1, false
 	end
 	local sides = {
 		north = edgeOf("north"),
@@ -189,8 +193,7 @@ function Terrain.build(folder: Folder, high: Folder, map: MapGen.Map, dims: MapG
 	local z = -math.floor(map.height / 2) * S
 	local row = math.floor(map.height / 2)
 	local volume = part(water, "CanalWater", Vector3.new(map.width * S - 4, 0.12, 5.5), CFrame.new(0, 0.18, z), Color3.fromRGB(54, 117, 139))
-	volume.Material = Enum.Material.Glass
-	volume.Transparency = 0.25
+	require(script.Parent.Parent.Common.CastleWater).decorate(volume)
 	volume.CanCollide, volume.CanQuery, volume.CanTouch = false, false, false
 	EnvironmentalAudio.water(volume, volume.Size.X)
 	local bridges = 0

@@ -1,5 +1,5 @@
 --!strict
--- Q-3/P-13：近距離の声と、所属限定・距離なしの声を別経路にする。
+-- Voice is fixed to server-verified allies; no public or guild-only voice route.
 -- VoiceChatServiceのUseAudioApi=Enabled/EnableDefaultVoice=falseはPlace側で設定する。
 local Players = game:GetService("Players")
 local VoiceChatService = game:GetService("VoiceChatService")
@@ -10,7 +10,6 @@ local VoiceService = {}
 type Device = {
 	input: AudioDeviceInput,
 	output: AudioDeviceOutput,
-	emitter: AudioEmitter?,
 	connections: { [number]: Wire },
 	recipientKey: string?,
 }
@@ -19,14 +18,13 @@ local present: { [Player]: boolean } = {}
 local started, pending = false, false
 local root: Folder?
 local function identity(player: Player): Policy.Member
-	local mode = player:GetAttribute("VoiceMode")
 	return {
 		userId = player.UserId,
-		mode = (if Policy.valid(mode) then mode else "near") :: Policy.Mode,
+		mode = "team",
 		eligible = devices[player] ~= nil,
 		guild = player:GetAttribute("VoiceGuildId") :: string?,
 		alliance = player:GetAttribute("VoiceAllianceId") :: string?,
-		team = player:GetAttribute("GuildId") :: string?,
+		team = require(script.Parent.Communication).allyId(player),
 		zone = player:GetAttribute("LobbyZone") :: string?,
 	}
 end
@@ -34,7 +32,7 @@ local function wire(source: Instance, target: Instance): Wire
 	local connection = Instance.new("Wire")
 	connection.Name = "GuildVoiceWire"
 	connection.SourceInstance, connection.TargetInstance = source, target
-	-- 自分の近距離経路だけをクライアントで外せるよう、入力の子に置く。
+	-- Each microphone owns only its direct allied output connections.
 	connection.Parent = source
 	return connection
 end
@@ -66,19 +64,12 @@ function VoiceService.refresh()
 		end
 	end
 	for player, device in devices do
-		local source = identity(player)
 		local targets: { [number]: Instance } = {}
-		if source.mode == "near" then
-			if device.emitter and device.emitter.Parent then
-				targets[0] = device.emitter
-			end
-		else
-			for _, id in recipients[player] do
-				local listener = byId[id]
-				local output = if listener then devices[listener] else nil
-				if output then
-					targets[id] = output.output
-				end
+		for _, id in recipients[player] do
+			local listener = byId[id]
+			local output = if listener then devices[listener] else nil
+			if output then
+				targets[id] = output.output
 			end
 		end
 		-- Retain unchanged routes: one setting change must not recreate all 2450 wires.
@@ -105,32 +96,13 @@ local function schedule()
 		VoiceService.refresh()
 	end)
 end
-local function character(player: Player, model: Model)
-	local body = model:WaitForChild("HumanoidRootPart", 10)
-	local device = devices[player]
-	if not body or not device or player.Character ~= model then
-		return
-	end
-	if device.emitter then
-		device.emitter:Destroy()
-	end
-	local emitter = Instance.new("AudioEmitter")
-	emitter.Name = "GuildVoiceEmitter"
-	emitter:SetDistanceAttenuation({ [0] = 1, [40] = 1, [100] = 0 })
-	emitter.Parent = body
-	device.emitter = emitter
-	schedule()
-end
 local function join(player: Player)
 	present[player] = true
 	player:SetAttribute("VoiceReady", false)
-	player:SetAttribute("VoiceMode", "near")
-	for _, attr in { "VoiceMode", "VoiceGuildId", "VoiceAllianceId", "GuildId", "LobbyZone" } do
+	player:SetAttribute("VoiceMode", "team")
+	for _, attr in { "VoiceMode", "VoiceGuildId", "VoiceAllianceId", "GuildId", "LobbyZone", "VoiceAllyId", "AllyChatId" } do
 		player:GetAttributeChangedSignal(attr):Connect(schedule)
 	end
-	player.CharacterAdded:Connect(function(model)
-		task.spawn(character, player, model)
-	end)
 	task.spawn(function()
 		local ok, eligible = false, false
 		player:SetAttribute("VoiceConnectionState", "checking")
@@ -166,9 +138,6 @@ local function join(player: Player)
 		devices[player] = { input = input, output = output, connections = {} }
 		player:SetAttribute("VoiceReady", true)
 		player:SetAttribute("VoiceConnectionState", "ready")
-		if player.Character then
-			task.spawn(character, player, player.Character)
-		end
 		schedule()
 	end)
 end
@@ -201,9 +170,6 @@ function VoiceService.start()
 		if device then
 			device.input:Destroy()
 			device.output:Destroy()
-			if device.emitter then
-				device.emitter:Destroy()
-			end
 			devices[player] = nil
 		end
 		schedule()

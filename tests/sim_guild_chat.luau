@@ -7,30 +7,7 @@ rt:mountProject("lobby.project.json")
 local channels = roblox.Instance.new("Folder")
 channels.Name = "TextChannels"
 channels.Parent = rt.game:GetService("TextChatService")
-local callbacks = {}
-local onAdd = nil
-roblox.implementProperty("TextChannel", "ShouldDeliverCallback", function(self)
-	return callbacks[Runtime.keyOf(self)]
-end, function(self, fn)
-	callbacks[Runtime.keyOf(self)] = fn
-end)
-roblox.implementMethod("TextChannel", "AddUserAsync", function(self, id)
-	local name = tostring(id)
-	local existing = self:FindFirstChild(name)
-	if existing then
-		return existing, false
-	end
-	if onAdd then
-		local fn = onAdd
-		onAdd = nil
-		fn()
-	end
-	local source = roblox.Instance.new("TextSource")
-	source.Name = name
-	source.UserId = id
-	source.Parent = self
-	return source, true
-end)
+local callbacks = rt.chatCallbacks
 rt:runServerScript("Lobby")
 local master, member = rt:addPlayer("Master"), rt:addPlayer("Member")
 rt:run(2)
@@ -59,7 +36,7 @@ local function guildChannel(id)
 end
 local channel = guildChannel(gid)
 assert(channel ~= nil, "ギルドチャンネルが作られる")
-assert(channel.Name == "Guild", "チャットのタブには「Guild」と出る（ギルドの番号は出さない）")
+assert(channel.Name == "ギルド", "タブはギルドと表示し、内部IDを出さない")
 assert(channel:FindFirstChild(tostring(member.UserId)), "加入者の送受信元が作られる")
 local deliver = callbacks[Runtime.keyOf(channel)]
 local fromMaster = { TextSource = { UserId = master.UserId } }
@@ -103,7 +80,7 @@ req(member, "getState")
 assert(channel:FindFirstChild(tostring(member.UserId)) == nil, "脱退者の送受信元を削除する")
 assert(req(member, "joinGuild", gid).ok, "再加入申請できる")
 assert(guilds.decide(gid, master.UserId, member.UserId, true), "再加入を承認する")
-onAdd = function()
+rt.onChatAdd = function()
 	assert(guilds.leave(gid, member.UserId), "チャンネル追加待ちの間に脱退する")
 	players.update(member, function(d)
 		d.guildIds, d.guildId = {}, ""
@@ -113,7 +90,7 @@ req(member, "getState")
 assert(channel:FindFirstChild(tostring(member.UserId)) == nil, "遅れて完了した追加で脱退者を戻さない")
 assert(not deliver(fromMaster, { UserId = member.UserId }), "追加待ち中に脱退した人にも配信しない")
 -- 最後の1人（マスター）が抜けると、誰もいないチャンネルは消える（長く動くロビーで増え続けない）
-onAdd = nil
+rt.onChatAdd = nil
 rt:removePlayer(master)
 rt:run(2)
 assert(guildChannel(gid) == nil, "an empty guild channel is removed")
@@ -130,35 +107,11 @@ req(third, "getState")
 local first, second = guildChannel(firstId), guildChannel(secondId)
 assert(second ~= nil and second:FindFirstChild(tostring(third.UserId)) ~= nil, "主ギルドのチャットに入る")
 assert(first == nil or first:FindFirstChild(tostring(third.UserId)) == nil, "主ギルドでない所属ギルドのチャットには入らない")
--- 同盟チャット（設計書 4.9・#92）：主ギルドが同じ同盟の人だけ
-local x, y = rt:addPlayer("AllyX"), rt:addPlayer("AllyY")
-rt:run(2)
-local function sreq(p, action, payload)
-	rt:run(2.1)
-	return rt:invokeServer("LobbyRequest", p, action, payload)
+-- Alliance metadata must no longer create a fourth text channel.
+local chatService = rt.requireInstance(rt.game.ServerScriptService.Common.GuildChat)
+chatService.syncAlliance(third, "alliance-test")
+for _, channel in channels:GetChildren() do
+	assert(not channel:GetAttribute("AllianceId"), "no fourth alliance chat tab")
 end
-assert(sreq(x, "chooseStarter", "warrior").ok and sreq(y, "chooseStarter", "warrior").ok, "starters")
-assert(sreq(x, "createGuild", { name = "同盟チャット甲", color = 4 }).ok, "guild X")
-assert(sreq(y, "createGuild", { name = "同盟チャット乙", color = 5 }).ok, "guild Y")
-local gx, gy = sreq(x, "getState").profile.guildId, sreq(y, "getState").profile.guildId
-assert(sreq(x, "allianceInvite", { guildId = gx, target = gy }).ok, "X invites Y")
-assert(sreq(y, "allianceAccept", { guildId = gy, from = gx }).ok, "Y accepts")
-sreq(x, "getState")
-sreq(y, "getState")
-rt:run(1)
-local allianceId = sreq(x, "getState").profile.guild.allianceId
-rt:run(1)
-local ach = nil
-for _, ch in channels:GetChildren() do
-	if ch:GetAttribute("AllianceId") == allianceId then
-		ach = ch
-	end
-end
-assert(ach ~= nil and ach.Name == "Alliance", "an alliance channel exists (tab name Alliance)")
-assert(ach:FindFirstChild(tostring(x.UserId)) and ach:FindFirstChild(tostring(y.UserId)), "both allied guild members are in the alliance chat")
-assert(ach:FindFirstChild(tostring(third.UserId)) == nil, "a player outside the alliance is not in the alliance chat")
-local adeliver = callbacks[Runtime.keyOf(ach)]
-assert(adeliver({ TextSource = { UserId = x.UserId } }, { UserId = y.UserId }), "alliance chat delivers between allies")
-assert(not adeliver({ TextSource = { UserId = x.UserId } }, { UserId = third.UserId }), "alliance chat does not deliver to outsiders")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS ギルドチャット：加入・脱退後の権限解除")
+print("PASS guild membership, cross-server relay, leave and add-race revocation; no fourth channel")

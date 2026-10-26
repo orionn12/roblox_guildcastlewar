@@ -26,12 +26,12 @@ assert(not rt:invokeServer("AdminRoom", other, "enter"), "偽造した入室要�
 other.Character:PivotTo(R.CFrame.new(layout.Spawn))
 rt:run(0.5)
 assert(not layout.contains(other.Character:GetPivot().Position), "不正に侵入した通常プレイヤーを戻す")
-for _, mode in { "near", "guild", "alliance", "team" } do
+for _, mode in { "public", "guild", "team" } do
 	local rows = rt:invokeServer("AdminRoom", owner, "chat", mode, "room1")
-	assert(typeof(rows) == "table" and #rows == 5, "4経路の配送をプレビュー")
+	assert(typeof(rows) == "table" and #rows == 5, "3経路の配送をプレビュー")
 	assert(rows[1].delivered, "同じ部屋の所属メンバーへ届く")
-	assert(rows[2].delivered == (mode ~= "near"), "部屋の外の通常チャットだけを遮断")
-	assert(rows[4].delivered == (mode == "near"), "敵に所属チャットを漏らさない")
+	assert(rows[2].delivered, "場所をまたいでも全体と同じ所属のチャットは届く")
+	assert(rows[4].delivered == (mode == "public"), "敵には全体チャットだけ届く")
 	rt:run(0.6)
 end
 assert(rt:invokeServer("AdminRoom", owner, "skill", "staff_fireball"), "運営室で未所持の技を一時的に試せる")

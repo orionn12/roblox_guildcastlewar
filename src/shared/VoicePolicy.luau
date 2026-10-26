@@ -4,7 +4,7 @@ local VoicePolicy = {}
 export type Mode = "near" | "guild" | "alliance" | "team"
 -- zone：ロビーでいまいる部屋（#174）。近くのボイスは同じ部屋の人にだけ届く。戦場など部屋のない場所では nil
 export type Member = { userId: number, mode: Mode, eligible: boolean, guild: string?, alliance: string?, team: string?, zone: string? }
-VoicePolicy.Modes = { "near", "guild", "alliance", "team" }
+VoicePolicy.Modes = { "team" }
 local function group(member: Member, mode: Mode): string?
 	return if mode == "guild" then member.guild elseif mode == "alliance" then member.alliance elseif mode == "team" then member.team else nil
 end
@@ -13,7 +13,7 @@ function VoicePolicy.valid(mode: any): boolean
 end
 function VoicePolicy.available(member: Member, mode: Mode): boolean
 	local id = group(member, mode)
-	return member.eligible and (mode == "near" or (id ~= nil and id ~= ""))
+	return mode == "team" and member.eligible and id ~= nil and id ~= ""
 end
 function VoicePolicy.recipients(source: Member, members: { Member }): { number }
 	local ids = {}

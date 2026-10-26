@@ -9,6 +9,7 @@ function Invoke-Check([string]$Name, [string[]]$Arguments) {
 try {
     Invoke-Check lune @('run', 'tests/run.luau')
     Invoke-Check lune @('run', 'tests/sim_castle_refresh.luau')
+    Invoke-Check lune @('run', 'tests/sim_room_chat_revision.luau')
     Invoke-Check lune @('run', 'tests/sim_company_skills.luau')
     Invoke-Check lune @('run', 'tests/sim_oct25_mct.luau')
     Invoke-Check lune @('run', 'tests/sim_oct25_afternoon.luau')

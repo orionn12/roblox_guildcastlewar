@@ -102,7 +102,7 @@ function Room.start()
 			end
 			return false
 		elseif action == "chat" and inside then
-			if typeof(mode) ~= "string" or not table.find({ "near", "guild", "alliance", "team" }, mode) then
+			if typeof(mode) ~= "string" or not table.find({ "public", "guild", "team" }, mode) then
 				return false
 			end
 			if typeof(zone) ~= "string" or (zone ~= "hall" and not string.match(zone, "^room%d+$")) then

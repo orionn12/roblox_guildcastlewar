@@ -15,13 +15,28 @@ function Illustration.add(parent: GuiObject, kind: string, color: Color3?): View
 	local camera = Instance.new("Camera")
 	camera.FieldOfView, camera.CFrame = 32, CFrame.lookAt(Vector3.new(0, 0.5, 10), Vector3.zero)
 	camera.Parent, view.CurrentCamera = view, camera
-	local tint = color or Color3.fromRGB(205, 179, 121)
+	local tint = color or Color3.fromRGB(222, 182, 101)
 	local function p(size: Vector3, pos: Vector3, c: Color3, rotation: number?): Part
 		local part = Instance.new("Part")
 		part.Anchored, part.CanCollide, part.Size = true, false, size
 		part.CFrame, part.Color, part.Material = CFrame.new(pos) * CFrame.Angles(0, 0, rotation or 0), c, Enum.Material.Metal
 		part.Parent = view
 		return part
+	end
+	if kind == "gacha" then
+		local assets = game:GetService("ReplicatedStorage"):FindFirstChild("ArtAssets")
+		local furniture = assets and assets:FindFirstChild("CastleFurnitureDetailed")
+		local template = furniture and furniture:FindFirstChild("Chest")
+		if template and template:IsA("Model") then
+			local chest = template:Clone()
+			chest.Parent = view
+			local cf, size = chest:GetBoundingBox()
+			chest:ScaleTo(3.8 / math.max(size.X, size.Y, size.Z))
+			cf = chest:GetBoundingBox()
+			chest:PivotTo(CFrame.new(-cf.Position) * chest:GetPivot())
+			camera.CFrame = CFrame.lookAt(Vector3.new(6, 4, 9), Vector3.zero)
+			return view
+		end
 	end
 	local dark = Color3.fromRGB(40, 50, 66)
 	local steel = Color3.fromRGB(196, 205, 201)
@@ -53,7 +68,18 @@ function Illustration.add(parent: GuiObject, kind: string, color: Color3?): View
 			p(Vector3.new(1.2, 0.12, 0.15), Vector3.new(0.2, y, 0.3), steel)
 			p(Vector3.new(0.28, 0.28, 0.15), Vector3.new(-0.7, y, 0.3), tint, math.pi / 4)
 		end
-	elseif kind == "loadout" or string.find(kind, "sword") or string.find(kind, "axe") or string.find(kind, "dagger") then
+	elseif kind == "loadout" then
+		for _, side in { -1, 1 } do
+			local angle = side * 0.42
+			p(Vector3.new(0.38, 2.8, 0.16), Vector3.new(side * 0.4, 0.3, 0), steel, angle)
+			p(Vector3.new(0.08, 2.5, 0.2), Vector3.new(side * 0.4, 0.35, 0.12), Color3.fromRGB(245, 246, 236), angle)
+			p(Vector3.new(1.3, 0.2, 0.4), Vector3.new(side * 0.9, -0.8, 0.2), tint, angle)
+			p(Vector3.new(0.28, 0.8, 0.3), Vector3.new(side * 1.05, -1.25, 0.15), Color3.fromRGB(110, 42, 45), angle)
+		end
+		local crest = p(Vector3.new(1.4, 1.7, 0.6), Vector3.new(0, -0.3, 0.45), Color3.fromRGB(58, 99, 119))
+		crest.Shape = Enum.PartType.Ball
+		p(Vector3.new(0.5, 0.65, 0.7), Vector3.new(0, -0.1, 0.65), tint, math.pi / 4)
+	elseif string.find(kind, "sword") or string.find(kind, "axe") or string.find(kind, "dagger") then
 		p(Vector3.new(0.42, 2.9, 0.3), Vector3.new(0, 0.5, 0), steel, -0.35)
 		p(Vector3.new(1.6, 0.22, 0.45), Vector3.new(-0.35, -0.85, 0.1), tint, -0.35)
 		p(Vector3.new(0.3, 0.9, 0.4), Vector3.new(-0.57, -1.3, 0), dark, -0.35)

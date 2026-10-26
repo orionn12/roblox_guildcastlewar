@@ -45,6 +45,7 @@ export type Data = {
 	lastDailyWinDay: number,
 	recruitReadyAt: number,
 	lastResult: { [string]: any }?,
+	lastBattleTeam: { id: string }?,
 	receipts: { string },
 	tutorialDone: boolean,
 	starterGiftSeen: boolean,

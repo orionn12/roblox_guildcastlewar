@@ -12,6 +12,7 @@ local Screen = {}
 local started = false
 local current: ScreenGui? = nil
 local last: number? = nil
+local outgoingPlace: number? = nil
 local gold = Color3.fromRGB(215, 185, 124)
 local function clear()
 	if current then
@@ -19,12 +20,20 @@ local function clear()
 		current = nil
 	end
 end
-Screen.clear = clear
+function Screen.clear()
+	outgoingPlace = nil
+	clear()
+end
 function Screen.visible(): boolean
 	return current ~= nil and current.Parent ~= nil
 end
 function Screen.show(): ScreenGui
 	clear()
+	for _, duplicate in Ui.playerGui():GetChildren() do
+		if duplicate.Name == "TravelHint" then
+			duplicate:Destroy()
+		end
+	end
 	-- ローカルに前回を残し、ロビーと戦場を行き来しても同じ絵を連続させない。
 	local player = Players.LocalPlayer
 	local previous = last or player:GetAttribute("LastTravelHint")
@@ -82,6 +91,9 @@ function Screen.show(): ScreenGui
 			end)
 			return ok and loaded
 		end
+		if painting.Image == "" then
+			return
+		end
 		local loaded = preload(painting.Image)
 		if not loaded and painting.Parent then
 			painting.Image = hint.preview
@@ -108,7 +120,29 @@ function Screen.show(): ScreenGui
 	if hint.art ~= "charge" then
 		part(Vector3.new(24, 0.6, 12), Vector3.new(0, -0.3, 0), stone)
 	end
-	if hint.art == "charge" then
+	if hint.art == "loadout" then
+		image.Visible = false
+		for stage, art in { "loadout", "profile", "loadout" } do
+			local card = Ui.frame(panel, {
+				Name = "EquipmentStep" .. stage,
+				Position = UDim2.fromScale(0.06 + (stage - 1) * 0.3, 0.18),
+				Size = UDim2.fromScale(0.28, 0.47),
+				BackgroundColor3 = Color3.fromRGB(33, 42, 49),
+			})
+			Ui.corner(card, 12)
+			Ui.stroke(card, gold, 2)
+			local illustration = require(script.Parent.Illustration).add(card, art)
+			illustration.Position = UDim2.fromScale(0.05, 0.02)
+			illustration.Size = UDim2.fromScale(0.9, 0.7)
+			Ui.text(card, Locale.t("travel.equip" .. stage), {
+				Position = UDim2.fromScale(0.04, 0.75),
+				Size = UDim2.fromScale(0.92, 0.2),
+				TextScaled = true,
+				TextColor3 = gold,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			})
+		end
+	elseif hint.art == "charge" then
 		-- 実際の技アイコンと同じゲージを大きく図解する。
 		local Gauge = require(script.Parent.SkillGauge)
 		for stage = 1, 4 do
@@ -210,21 +244,37 @@ function Screen.start()
 		local arriving = TeleportService:GetArrivingTeleportGui()
 		if arriving then
 			Players.LocalPlayer:SetAttribute("LastTravelHint", arriving:GetAttribute("HintIndex"))
+			clear()
+			for _, duplicate in Ui.playerGui():GetChildren() do
+				if duplicate.Name == "TravelHint" then
+					duplicate:Destroy()
+				end
+			end
 			arriving.Parent = Ui.playerGui()
 			current = arriving
 		end
 	end)
-	Net.event("TravelScreen").OnClientEvent:Connect(function(show: boolean)
+	Net.event("TravelScreen").OnClientEvent:Connect(function(show: boolean, placeId: number?)
 		if show then
+			outgoingPlace = placeId
 			if not Screen.visible() then
 				Screen.show()
 			end
 		else
+			outgoingPlace = nil
 			clear()
 		end
 	end)
 	Net.event("BattleState").OnClientEvent:Connect(function(data: any)
-		if typeof(data) == "table" and data.phase and workspace:FindFirstChild("Castle") then
+		if
+			outgoingPlace == nil
+			and typeof(data) == "table"
+			and data.phase
+			and data.phase ~= "result"
+			and data.phase ~= "ended"
+			and data.phase ~= "rooms"
+			and workspace:FindFirstChild("Castle")
+		then
 			clear()
 		end
 	end)

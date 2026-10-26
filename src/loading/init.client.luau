@@ -25,5 +25,8 @@ gui:Destroy()
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local expected = if game.PlaceId == Config.BattlePlaceId then "Castle" else "Lobby"
+workspace:WaitForChild(expected, 30)
 task.wait(0.3)
 screen.clear()

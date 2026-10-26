@@ -30,21 +30,22 @@ local hp = a.Character.Humanoid.Health
 rt:fireServer("UseSkill", b, 1, { dir = roblox.Vector3.new(0, 0, -1) })
 rt:run(1)
 assert(a.Character.Humanoid.Health == hp, "skills cannot hurt gathering participants")
-local chat = rt.game:GetService("TextChatService")
-local channels = roblox.Instance.new("Folder")
-channels.Name, channels.Parent = "TextChannels", chat
-local general = roblox.Instance.new("TextChannel")
-general.Name, general.Parent = "RBXGeneral", channels
-local teamChannel = roblox.Instance.new("TextChannel")
-teamChannel.Name, teamChannel.Parent = "RBXTeam" .. a.Team.TeamColor.Name, channels
-local input = roblox.Instance.new("ChatInputBarConfiguration")
-input.Parent = chat
-local ctx = rt:createClient(a)
-local chatSetup = rt:require(ctx, rt.game:GetService("StarterPlayer").StarterPlayerScripts.BattleClient.ChatSetup)
-chatSetup.start()
-assert(input.TargetTextChannel == general, "gathering defaults to chat with all participants")
-a:SetAttribute("SocialRoom", false)
-rt:run(0.1)
-assert(input.TargetTextChannel == teamChannel, "next battle restores team chat")
+local common = rt.game.ServerScriptService.Common
+local communication = rt.requireInstance(common.Communication)
+communication.start()
+local channels = rt.game:GetService("TextChatService").TextChannels
+assert(channels.RBXGeneral:GetAttribute("ChatDestination") == "public", "public remains available after match")
+assert(communication.allyId(a) ~= communication.allyId(b), "opponents do not become allies in post-match lobby")
+assert(not communication.canDeliver("team", a, b), "post-match opponent cannot receive allied chat")
+local store = rt.requireInstance(common.PlayerStore)
+local result = store.get(a).lastResult
+assert(result and result.board and result.ranking, "lobby result retains standings and member statistics")
+for _, rows in { result.board, result.ranking } do
+	for _, row in rows do
+		for _, value in row do
+			assert(typeof(value) ~= "Color3" and typeof(value) ~= "Instance", "saved results contain DataStore-compatible values")
+		end
+	end
+end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("✓ 試合後に敵味方が同じ広場へ集合・倒れた参加者復活・戦闘不可 OK")
+print("PASS post-match lobby revival, no combat and distinct public/allied text")

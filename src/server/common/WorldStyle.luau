@@ -25,6 +25,14 @@ function Style.prop(parent: Instance, name: string, cf: CFrame, scale: number): 
 	model:ScaleTo(scale)
 	model:PivotTo(cf)
 	model.Parent = parent
+	if alias == "Table" or alias == "Cabinet" or alias == "Chest" then
+		local boxCF, boxSize = model:GetBoundingBox()
+		local collision = Instance.new("Part")
+		collision.Name, collision.Anchored, collision.Transparency = "FurnitureCollider", true, 1
+		collision.Size, collision.CFrame = boxSize, boxCF
+		collision.CanCollide, collision.CanQuery, collision.CanTouch = true, true, false
+		collision.CastShadow, collision.Parent = false, model
+	end
 	return model
 end
 function Style.tree(parent: Instance, pos: Vector3, scale: number): boolean
@@ -87,17 +95,61 @@ function Style.apply(root: Instance)
 		end
 	end
 end
+function Style.fountain(parent: Instance, pos: Vector3)
+	local model = Instance.new("Model")
+	model.Name, model.Parent = "CastleFountain", parent
+	local function stone(name: string, size: Vector3, offset: Vector3): Part
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.CFrame = name, size, CFrame.new(pos + offset)
+		p.Color, p.Material = Color3.fromRGB(206, 202, 183), Enum.Material.Cobblestone
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+		p.Parent = model
+		return p
+	end
+	for i = 0, 11 do
+		local a = i * math.pi / 6
+		local rim = stone("FountainRim", Vector3.new(1.7, 1.6, 0.7), Vector3.new(math.sin(a) * 3, 0.8, math.cos(a) * 3))
+		rim.CFrame *= CFrame.Angles(0, a, 0)
+	end
+	local water = stone("FountainWater", Vector3.new(0.15, 5.6, 5.6), Vector3.new(0, 0.65, 0))
+	water.Shape = Enum.PartType.Cylinder
+	water.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+	require(script.Parent.CastleWater).decorate(water)
+	local pillar = stone("FountainCore", Vector3.new(1.1, 3.6, 1.1), Vector3.new(0, 1.8, 0))
+	pillar.CanCollide = true
+	local bowl = stone("FountainBowl", Vector3.new(0.5, 3.4, 3.4), Vector3.new(0, 3.5, 0))
+	bowl.Shape = Enum.PartType.Cylinder
+	bowl.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name, emitter.Texture = "FountainSpray", "rbxasset://textures/particles/sparkles_main.dds"
+	emitter.Color = ColorSequence.new(Color3.fromRGB(186, 224, 227))
+	emitter.LightEmission, emitter.Rate = 0.15, 12
+	emitter.Lifetime, emitter.Speed = NumberRange.new(0.7, 1.1), NumberRange.new(4, 6)
+	emitter.Acceleration, emitter.SpreadAngle = Vector3.new(0, -12, 0), Vector2.new(25, 25)
+	emitter.Size = NumberSequence.new(0.13, 0.03)
+	emitter.Transparency = NumberSequence.new(0.3, 1)
+	emitter.Parent = bowl
+	local collision = stone("FountainCollider", Vector3.new(6.5, 2.2, 6.5), Vector3.new(0, 1.1, 0))
+	collision.Transparency, collision.CanCollide, collision.CanQuery, collision.CastShadow = 1, true, true, false
+	require(script.Parent.EnvironmentalAudio).water(water, 6)
+end
 function Style.battle(root: Instance)
 	local floors = root:FindFirstChild("Floors")
 	if not floors then
 		return
 	end
 	local count = 0
+	local props = root:FindFirstChild("Props") or root
 	for _, floor in floors:GetChildren() do
 		if floor:IsA("BasePart") and floor.Name:sub(1, 6) == "Floor_" then
 			count += 1
 			if count % 8 == 0 and count <= 96 then
-				Style.prop(root, "RoundChest", floor.CFrame * CFrame.new(floor.Size.X / 2 - 3, floor.Size.Y / 2, -floor.Size.Z / 2 + 3), 0.8)
+				local pos = floor.Position + Vector3.new(floor.Size.X / 2 - 6, floor.Size.Y / 2, -floor.Size.Z / 2 + 6)
+				if count % 24 == 0 then
+					Style.fountain(props, pos)
+				else
+					Style.prop(props, "RoundChest", CFrame.new(pos), 0.8)
+				end
 			end
 		end
 	end

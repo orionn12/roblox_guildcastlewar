@@ -50,7 +50,9 @@ local function send(players: { Player }, placeId: number, options: TeleportOptio
 	end
 	for _, p in players do
 		departing[p] = true
-		Net.event("TravelScreen"):FireClient(p, true)
+		Net.event("TravelScreen"):FireClient(p, true, placeId)
+	end
+	for _, p in players do
 		if not PlayerStore.release(p) then
 			for _, released in players do
 				restore(released)

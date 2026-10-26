@@ -24,6 +24,11 @@ function ProfilePanel.open(screen: ScreenGui)
 	local function renderMain()
 		Ui.clear(list)
 		local p = State.getProfile()
+		if p.lastResult then
+			Ui.button(list, L("result.reopen"), function()
+				require(game:GetService("ReplicatedStorage").ClientCommon.MatchResultPanel).open(screen, p.lastResult)
+			end, { Name = "PreviousMatchResult", LayoutOrder = 1 })
+		end
 		local s = p.stats or {}
 		local matches = s.matches or 0
 		local wins = s.wins or 0

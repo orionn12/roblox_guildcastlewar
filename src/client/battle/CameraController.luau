@@ -22,6 +22,7 @@ local faded: { [BasePart]: boolean } = {}
 local fadedDestroy: { [BasePart]: RBXScriptConnection } = {}
 local roofLobby: Instance? = nil
 local exteriorRoofs: { BasePart } = {}
+local occupiedRoom: Instance? = nil
 
 -- 見回しはPCの中ボタンのみ。スマホのスワイプは移動・照準と競合するため受け付けない。
 local PEEK_MAX = 48 -- ずらせる最大の距離（スタッド）
@@ -102,13 +103,32 @@ local function updateOcclusion(camPos: Vector3, target: Vector3)
 			end
 		end
 	end
+	local model = character()
+	local body = model and model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local roomTarget = if body then body.Position else target
 	if lobby then
 		for _, room in lobby:GetChildren() do
 			local center, size = room:GetAttribute("Center"), room:GetAttribute("RoomSize")
 			if room:GetAttribute("CameraCutawayRoom") and typeof(center) == "Vector3" and typeof(size) == "Vector3" then
-				if math.abs(target.X - center.X) <= size.X / 2 and math.abs(target.Z - center.Z) <= size.Z / 2 then
+				local margin = if occupiedRoom == room then 0.8 else 0
+				if math.abs(roomTarget.X - center.X) <= size.X / 2 + margin and math.abs(roomTarget.Z - center.Z) <= size.Z / 2 + margin then
 					rooms[room] = true
 				end
+			end
+		end
+	end
+	occupiedRoom = next(rooms)
+	-- Inside a room, structural walls use a stable room-level cutaway, never a moving ray.
+	for p in hits do
+		local parent = p.Parent
+		if parent and parent:GetAttribute("CameraCutawayRoom") and parent:GetAttribute("Center") ~= nil and not p:GetAttribute("RoomRoof") then
+			hits[p] = nil
+		end
+	end
+	for room in rooms do
+		for _, p in room:GetChildren() do
+			if p:IsA("BasePart") and (p.Name == "RoomDivider" or p.Name == "RoomPrivacyWall" or p.Name == "DoorArch") then
+				hits[p] = true
 			end
 		end
 	end

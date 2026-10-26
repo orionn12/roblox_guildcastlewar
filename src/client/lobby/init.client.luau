@@ -38,7 +38,9 @@ require(ClientCommon.SeatControls).start()
 WorldLocalizer.start()
 CameraController.start()
 require(ClientCommon.WorldEffects).start()
+require(ClientCommon.WaterMotion).start()
 require(ClientCommon.CrossChat).start()
+require(ClientCommon.ChatChannels).start()
 require(ClientCommon.VoiceClient).start()
 require(ClientCommon.GuildInviteClient).start()
 require(ClientCommon.Music).start("lobby")
@@ -156,9 +158,10 @@ for i, key in { "board", "loadout", "gacha", "exchange", "guild", "rooms", "rank
 		LayoutOrder = i,
 		BackgroundColor3 = if key == "board" then T.accent2 else T.panel,
 	})
+	require(ClientCommon.MenuTile).decorate(btn, key == "board")
 	local art = Illustration.add(btn, key)
-	art.Position = UDim2.fromScale(0, 0)
-	art.Size = UDim2.fromScale(1, 1)
+	art.Position = UDim2.fromScale(0.05, 0.01)
+	art.Size = UDim2.fromScale(0.9, 0.78)
 	Ui.text(btn, L("bar." .. key), {
 		Name = "MenuCaption",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -356,16 +359,19 @@ local function showLastResult()
 		Name = "LobbyRewardPopup",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 42),
-		Size = UDim2.fromOffset(320, 60),
+		Size = UDim2.fromOffset(320, 105),
 		BackgroundColor3 = T.panel,
 	})
 	Ui.corner(popup, 8)
 	Ui.text(
 		popup,
 		L("result.money", { amount = r.money or 0 }),
-		{ Size = UDim2.fromScale(1, 1), TextSize = 24, TextColor3 = T.good, TextXAlignment = Enum.TextXAlignment.Center }
+		{ Size = UDim2.fromScale(1, 0.5), TextSize = 24, TextColor3 = T.good, TextXAlignment = Enum.TextXAlignment.Center }
 	)
-	task.delay(6, function()
+	Ui.button(popup, L("result.reopen"), function()
+		require(ClientCommon.MatchResultPanel).open(screen, r)
+	end, { Name = "LobbyResultDetails", Position = UDim2.fromScale(0.05, 0.52), Size = UDim2.fromScale(0.9, 0.43) })
+	task.delay(12, function()
 		if popup.Parent then
 			popup:Destroy()
 		end

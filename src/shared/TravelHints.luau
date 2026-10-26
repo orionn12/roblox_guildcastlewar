@@ -1,6 +1,7 @@
 --!strict
 -- 文と絵の識別子を足すだけでヒントを増やせる。
 return {
+	{ id = "H-5", image = "", preview = "", art = "loadout", key = "travel.loadout" },
 	{
 		id = "H-1",
 		image = "rbxassetid://93569676307828",

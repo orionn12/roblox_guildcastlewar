@@ -1,0 +1,123 @@
+# Blender 4.0.2 MTL File: 'MedievalVillage_Modules_Standard.blend'
+# www.blender.org
+
+newmtl MedievalWindow_MI_Brick
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+map_Kd medieval_T_Brick_BaseColor.png
+map_Ns medieval_T_Brick_Roughness.png
+map_Bump medieval_T_Brick_Normal.png
+
+newmtl MedievalWindow_MI_Plaster
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+map_Kd medieval_T_Plaster_BaseColor.png
+map_Bump medieval_T_Plaster_Normal.png
+
+newmtl MedievalWindow_MI_WoodTrim
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+map_Kd medieval_T_WoodTrim_BaseColor.png
+map_Ns medieval_T_WoodTrim_Roughness.png
+map_Bump medieval_T_WoodTrim_Normal.png
+# Blender 4.0.2 MTL File: 'MedievalVillage_Modules_Standard.blend'
+# www.blender.org
+
+newmtl MedievalDoor_MI_RockTrim
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+map_Kd medieval_T_RockTrim_BaseColor.png
+map_Bump medieval_T_RockTrim_Normal.png
+# Blender 4.0.2 MTL File: 'MedievalVillage_Modules_Standard.blend'
+# www.blender.org
+
+newmtl MedievalCrate_MI_WoodTrim
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+map_Kd medieval_T_WoodTrim_BaseColor.png
+map_Ns medieval_T_WoodTrim_Roughness.png
+map_Bump medieval_T_WoodTrim_Normal.png
+# Blender 4.0.2 MTL File: 'MedievalVillage_Modules_Standard.blend'
+# www.blender.org
+
+newmtl MedievalStairs_MI_Brick
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+map_Kd medieval_T_Brick_BaseColor.png
+map_Ns medieval_T_Brick_Roughness.png
+map_Bump medieval_T_Brick_Normal.png
+
+newmtl MedievalStairs_MI_RockTrim
+Ns 250.000000
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+map_Kd medieval_T_RockTrim_BaseColor.png
+map_Bump medieval_T_RockTrim_Normal.png
+# Created by Kenney (www.kenney.nl)
+
+newmtl TownFountain_colormap
+Kd 1 1 1
+map_Kd town_colormap.png
+
+newmtl TownFountain_Water
+Kd 0.476415 0.86381 1
+
+# Created by Kenney (www.kenney.nl)
+
+newmtl TownLantern_colormap
+Kd 1 1 1
+map_Kd town_colormap.png
+
+# Created by Kenney (www.kenney.nl)
+
+newmtl TownHedge_colormap
+Kd 1 1 1
+map_Kd town_colormap.png
+
+# Created by Kenney (www.kenney.nl)
+
+newmtl TownTree_colormap
+Kd 1 1 1
+map_Kd town_colormap.png
+
+# Created by Kenney (www.kenney.nl)
+
+newmtl TownArch_colormap
+Kd 1 1 1
+map_Kd town_colormap.png
+
+# Created by Kenney (www.kenney.nl)
+
+newmtl TownCart_colormap
+Kd 1 1 1
+map_Kd town_colormap.png

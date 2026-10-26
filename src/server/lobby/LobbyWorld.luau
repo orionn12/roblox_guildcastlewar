@@ -154,11 +154,12 @@ function LobbyWorld.build(): Folder
 	weekly.Name, weekly.Parent = "WeeklyRankBanners", root
 	weeklyBannerFolder = weekly
 	for i = 1, 12 do
-		table.insert(RANK_BANNER_SPOTS, Vector3.new(if i <= 6 then -50 else 50, 0, -174 + ((i - 1) % 6) * 58))
+		table.insert(RANK_BANNER_SPOTS, Vector3.new((if (i - 1) % 6 < 3 then -1 else 1) * (22 + ((i - 1) % 3) * 16), 0, -214 + math.floor((i - 1) / 6) * 16))
 	end
 	for i = 1, 6 do
-		table.insert(WEEKLY_BANNER_SPOTS, Vector3.new((if i <= 3 then -1 else 1) * (26 + ((i - 1) % 3) * 14), 0, 220))
+		table.insert(WEEKLY_BANNER_SPOTS, Vector3.new((if i <= 3 then -1 else 1) * (22 + ((i - 1) % 3) * 16), 0, -182))
 	end
+	LobbyWorld.setFlagRooms({})
 	return root
 end
 
@@ -193,10 +194,10 @@ function LobbyWorld.setFlagRooms(teams: { any })
 		end
 		banner.model:SetAttribute("TeamId", if team then team.id else "")
 		MedievalArt.setBanner(banner, {
-			name = if team then team.name else "",
+			name = if team then team.name else "空き",
 			color = if team then Color3.fromRGB(team.color[1], team.color[2], team.color[3]) else Color3.fromRGB(97, 78, 67),
 			imageId = if mark then mark.image elseif team then team.image else nil,
-			symbolIcon = if definition then definition.icon else nil,
+			symbolIcon = if definition then definition.icon elseif not team then "—" else nil,
 		})
 	end
 end
@@ -296,6 +297,10 @@ end
 
 -- ルームの建物を建てる（room は MatchBridge.Room）
 function LobbyWorld.buildRoom(room: { [string]: any }): Folder
+	local old = workspace:FindFirstChild("Lobby")
+	if old then
+		old:Destroy()
+	end
 	local root = Instance.new("Folder")
 	root.Name = "Lobby"
 	root.Parent = workspace
@@ -477,7 +482,7 @@ function LobbyWorld.setRankBanners(list: { any }, weekly: boolean?) -- GuildStor
 		local g = list[i]
 		if g then
 			if not banner then
-				banner = MedievalArt.banner(folder, CFrame.lookAt(pos, Vector3.zero), 1.1)
+				banner = MedievalArt.banner(folder, CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), 1.1)
 				banners[i] = banner
 			end
 			assert(banner, "ranking banner")

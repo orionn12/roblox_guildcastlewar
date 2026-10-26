@@ -33,6 +33,7 @@ local function relationColor(guildId: any): Color3
 end
 local gui: ScreenGui
 local resultGui: ScreenGui
+local lastPersonalResult: { [string]: any }? = nil
 local state: { [string]: any } = {}
 local timerLabel: TextLabel
 local phaseLabel: TextLabel
@@ -749,6 +750,13 @@ local function showRoom()
 		Size = UDim2.fromOffset(180, 52),
 		TextSize = 20,
 	})
+	if game:GetService("RunService"):IsStudio() and lastPersonalResult then
+		Ui.button(resultGui, L("result.reopen"), function()
+			if lastPersonalResult then
+				showResult(lastPersonalResult)
+			end
+		end, { Name = "RoomResultButton", Position = UDim2.new(0, 24, 1, -76), Size = UDim2.fromOffset(180, 52) })
+	end
 	-- 2026-10-20 会社：戦場から戻る前からロビーの曲が鳴っていた。本番ではこのあとロビーへ移動するので、
 	-- ロビーの曲はロビーに着いてから鳴らす（Studio では同じ場所の雑談ルームに残るので切り替える）
 	if game:GetService("RunService"):IsStudio() then
@@ -929,16 +937,12 @@ local function onFeed(d: { [string]: any })
 	elseif d.t == "money" then
 		matchMoney = d.total
 	elseif d.t == "end" then
-		if d.winner then
-			showBanner(L(if d.reason == "hold" then "banner.holdWin" else "banner.win", { name = d.winner }), T.accent)
-		else
-			showBanner(L("banner.draw"), T.accent)
-		end
+		-- The per-player result already shows victory/defeat. Do not overwrite it with the winner's name.
+		return
 	elseif d.t == "result" then
+		lastPersonalResult = d
 		matchMoney = d.money or matchMoney
-		task.delay(1.5, function()
-			showResult(d)
-		end)
+		showBanner(L(if d.draw then "result.draw" elseif d.won then "result.win" else "result.lose"), if d.won then T.accent else T.text)
 	elseif d.t == "rooms" then
 		showRoom()
 	elseif d.t == "toast" then

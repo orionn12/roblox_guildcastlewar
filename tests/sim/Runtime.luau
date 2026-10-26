@@ -238,6 +238,27 @@ function Runtime.new(options)
 		return store
 	end
 
+	local chatCallbacks = {}
+	rt.chatCallbacks = chatCallbacks
+	roblox.implementProperty("TextChannel", "ShouldDeliverCallback", function(self)
+		return chatCallbacks[keyOf(self)]
+	end, function(self, fn)
+		chatCallbacks[keyOf(self)] = fn
+	end)
+	roblox.implementMethod("TextChannel", "AddUserAsync", function(self, id)
+		local existing = self:FindFirstChild(tostring(id))
+		if existing then
+			return existing, false
+		end
+		if rt.onChatAdd then
+			local fn = rt.onChatAdd
+			rt.onChatAdd = nil
+			fn()
+		end
+		local source = roblox.Instance.new("TextSource")
+		source.Name, source.UserId, source.Parent = tostring(id), id, self
+		return source, true
+	end)
 	-- イベント
 	signalProperty("Instance", "ChildAdded")
 	signalProperty("Sound", "Ended")
@@ -1103,6 +1124,13 @@ function Runtime.new(options)
 	end
 
 	function rt:mountProject(projectFile)
+		local chat = self.game:GetService("TextChatService")
+		for _, class in { "ChatInputBarConfiguration", "ChannelTabsConfiguration" } do
+			if not chat:FindFirstChild(class) then
+				local config = roblox.Instance.new(class)
+				config.Name, config.Parent = class, chat
+			end
+		end
 		local project = serde.decode("json", fs.readFile(projectFile))
 		local function walk(node, inst)
 			for key, child in node do

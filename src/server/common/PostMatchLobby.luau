@@ -121,6 +121,7 @@ function PostLobby.admit(player: Player): boolean
 	end
 	player.Team, player.Neutral = team, false
 	player:SetAttribute("GuildId", gid)
+	player:SetAttribute("AllyChatId", info.matchId .. ":" .. gid)
 	player:SetAttribute("SocialRoom", true)
 	player:SetAttribute("PostMatchLobby", true)
 	local function position(character: Model)

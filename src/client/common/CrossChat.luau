@@ -21,7 +21,7 @@ local function channelFor(kind: string, id: string): TextChannel?
 	end
 	local attr = if kind == "a" then "AllianceId" else "GuildId"
 	for _, c in channels:GetChildren() do
-		if c:IsA("TextChannel") and c:GetAttribute(attr) == id then
+		if c:IsA("TextChannel") and ((kind == "t" and c:GetAttribute("ChatDestination") == "team") or (kind ~= "t" and c:GetAttribute(attr) == id)) then
 			return c
 		end
 	end

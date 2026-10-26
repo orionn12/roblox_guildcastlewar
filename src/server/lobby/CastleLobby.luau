@@ -20,17 +20,21 @@ local Layout = require(Shared.LobbyLayout)
 CastleLobby.roomCenter = Layout.roomCenter
 
 local function vase(parent: Instance, pos: Vector3)
-	if require(script.Parent.Parent.Common.WorldStyle).prop(parent, "Vase", CFrame.new(pos), 1.4) then
-		return
-	end
-	local pot = piece(parent, "FlowerVase", Vector3.new(1.8, 2.4, 1.8), pos + Vector3.new(0, 1.2, 0), Color3.fromRGB(68, 106, 118), Enum.Material.SmoothPlastic)
+	local pot =
+		piece(parent, "FlowerVase", Vector3.new(0.95, 1.25, 0.95), pos + Vector3.new(0, 0.625, 0), Color3.fromRGB(68, 106, 118), Enum.Material.SmoothPlastic)
 	pot.Shape = Enum.PartType.Ball
-	piece(parent, "VaseRim", Vector3.new(1.3, 0.3, 1.3), pos + Vector3.new(0, 2.4, 0), trim, Enum.Material.Metal)
+	piece(parent, "VaseRim", Vector3.new(0.65, 0.18, 0.65), pos + Vector3.new(0, 1.25, 0), trim, Enum.Material.Metal)
 	for i = -1, 1 do
-		local stem = pos + Vector3.new(i * 0.55, 3.2, i * 0.35)
+		local stem = pos + Vector3.new(i * 0.3, 1.8, i * 0.22)
 		piece(parent, "FlowerStem", Vector3.new(0.14, 1.6, 0.14), stem, Color3.fromRGB(61, 97, 48), Enum.Material.Wood).CanCollide = false
-		local bloom =
-			piece(parent, "Flower", Vector3.new(1, 0.65, 1), stem + Vector3.new(0, 0.8, 0), Color3.fromRGB(195 + i * 20, 106, 117), Enum.Material.SmoothPlastic)
+		local bloom = piece(
+			parent,
+			"Flower",
+			Vector3.new(0.65, 0.4, 0.65),
+			stem + Vector3.new(0, 0.8, 0),
+			Color3.fromRGB(195 + i * 20, 106, 117),
+			Enum.Material.SmoothPlastic
+		)
 		bloom.Shape, bloom.CanCollide = Enum.PartType.Ball, false
 	end
 end
@@ -55,7 +59,7 @@ local function roomDetails(parent: Instance, center: Vector3, side: number)
 		detail(parent, "RoomWainscot", Vector3.new(57, 3.2, 0.4), center + Vector3.new(0, 1.8, dz), wood, Enum.Material.WoodPlanks)
 		detail(parent, "WainscotRail", Vector3.new(57, 0.3, 0.7), center + Vector3.new(0, 3.5, dz), trim, Enum.Material.Wood)
 	end
-	local ceiling = detail(parent, "RoomCeiling", Vector3.new(66, 2, 46), center + Vector3.new(0, 23, 0), stone, Enum.Material.Cobblestone)
+	local ceiling = detail(parent, "RoomCeiling", Vector3.new(72, 2, 46), center + Vector3.new(0, 23, 0), stone, Enum.Material.Cobblestone)
 	ceiling.CanQuery = true
 	ceiling:SetAttribute("RoomRoof", true)
 	ceiling.CastShadow = false
@@ -146,7 +150,7 @@ local function lounge(parent: Instance, center: Vector3, side: number)
 			end
 		end
 	end
-	if not require(script.Parent.Parent.Common.WorldStyle).prop(furniture, "Table", CFrame.new(center) * CFrame.Angles(0, math.pi / 2, 0), 1) then
+	if not require(script.Parent.Parent.Common.WorldStyle).prop(furniture, "Table", CFrame.new(center) * CFrame.Angles(0, math.pi / 2, 0), 1.35) then
 		piece(furniture, "CoffeeTable", Vector3.new(6, 0.6, 8), center + Vector3.new(0, 2.7, 0), wood, Enum.Material.WoodPlanks)
 		for _, dx in { -2.3, 2.3 } do
 			for _, dz in { -3.1, 3.1 } do
@@ -154,7 +158,7 @@ local function lounge(parent: Instance, center: Vector3, side: number)
 			end
 		end
 	end
-	vase(furniture, center + Vector3.new(0, 3, 0))
+	vase(furniture, center + Vector3.new(0, 4.1, 0))
 	detail(furniture, "TableBook", Vector3.new(1.6, 0.25, 2.1), center + Vector3.new(1, 3.15, -2.1), Color3.fromRGB(61, 84, 73), Enum.Material.Leather)
 	local cup = detail(
 		furniture,
@@ -241,7 +245,7 @@ local function exterior(rootFolder: Instance)
 			Art.part(f, "OuterMerlon", Vector3.new(3.4, 3, 4), CFrame.new(x, 33.5, z), trim, Enum.Material.Cobblestone)
 		end
 	end
-	for _, z in { -260, 320 } do
+	for _, z in { -260, 380 } do
 		for x = -156, 156, 8 do
 			Art.part(f, "OuterMerlon", Vector3.new(4, 3, 3.4), CFrame.new(x, 33.5, z), trim, Enum.Material.Cobblestone)
 		end
@@ -295,24 +299,33 @@ function CastleLobby.build(): Folder
 	local root = Instance.new("Folder")
 	root.Name, root.Parent = "Lobby", workspace
 	root:SetAttribute("CastleInterior", true)
-	piece(root, "CastleFloor", Vector3.new(324, 2, 580), Vector3.new(0, -1, 30), stone, Enum.Material.Slate)
-	piece(root, "RedCarpet", Vector3.new(16, 0.16, 400), Vector3.new(0, 0.18, -20), red, Enum.Material.Fabric).CanCollide = false
+	piece(root, "CastleFloor", Vector3.new(324, 2, 640), Vector3.new(0, -1, 60), stone, Enum.Material.Slate)
+	local carpetNorth, carpetSouth = Layout.SortiePosition.Z + 5, Layout.PracticeCenter.Z - 30
+	local carpetLength, carpetCenter = carpetSouth - carpetNorth, (carpetSouth + carpetNorth) / 2
+	piece(root, "RedCarpet", Vector3.new(16, 0.16, carpetLength), Vector3.new(0, 0.18, carpetCenter), red, Enum.Material.Fabric).CanCollide = false
 	for _, x in { -7.6, 7.6 } do
-		piece(root, "CarpetGoldBorder", Vector3.new(0.3, 0.18, 400), Vector3.new(x, 0.21, -20), Color3.fromRGB(185, 145, 67), Enum.Material.Fabric).CanCollide =
+		piece(
+			root,
+			"CarpetGoldBorder",
+			Vector3.new(0.3, 0.18, carpetLength),
+			Vector3.new(x, 0.21, carpetCenter),
+			Color3.fromRGB(185, 145, 67),
+			Enum.Material.Fabric
+		).CanCollide =
 			false
 	end
 
 	-- 外壁は高く（#171）。外側には城の棟が続く（exterior）
 	for _, x in { -162, 162 } do
-		piece(root, "OuterWall", Vector3.new(3, 32, 580), Vector3.new(x, 16, 30), stone, Enum.Material.Cobblestone)
+		piece(root, "OuterWall", Vector3.new(3, 32, 640), Vector3.new(x, 16, 60), stone, Enum.Material.Cobblestone)
 	end
-	for _, z in { -260, 320 } do
+	for _, z in { -260, 380 } do
 		piece(root, "OuterWall", Vector3.new(324, 32, 3), Vector3.new(0, 16, z), stone, Enum.Material.Cobblestone)
 	end
 	-- Seal the inaccessible perimeter behind the deployment gate and training room.
 	piece(root, "SortieBackWall", Vector3.new(324, 32, 3), Vector3.new(0, 16, -226.5), stone, Enum.Material.Cobblestone)
 	for _, side in { -1, 1 } do
-		piece(root, "PracticeSideSeal", Vector3.new(123, 22, 3), Vector3.new(side * 101.5, 11, 239), stone, Enum.Material.Cobblestone)
+		piece(root, "PracticeSideSeal", Vector3.new(123, 22, 3), Vector3.new(side * 101.5, 11, 299), stone, Enum.Material.Cobblestone)
 	end
 	exterior(root)
 	for i = 1, 16 do
@@ -324,7 +337,7 @@ function CastleLobby.build(): Folder
 		room:SetAttribute("RoomIndex", i)
 		room:SetAttribute("Center", c)
 		room:SetAttribute("Entrance", Layout.roomEntrance(i))
-		room:SetAttribute("RoomSize", Vector3.new(62, 18, 46))
+		room:SetAttribute("RoomSize", Vector3.new(72, 22, 46))
 		piece(room, "RoomCarpet", Vector3.new(50, 0.15, 36), c + Vector3.new(0, 0.18, 0), Color3.fromRGB(91, 41, 44), Enum.Material.Fabric).CanCollide = false
 		for _, dz in { -23, 23 } do
 			piece(room, "RoomDivider", Vector3.new(72, 22, 2), c + Vector3.new(0, 11, dz), stone, Enum.Material.Cobblestone)
@@ -354,7 +367,7 @@ function CastleLobby.build(): Folder
 			table.insert(edges, z - 6)
 			table.insert(edges, z + 6)
 		end
-		table.insert(edges, 236)
+		table.insert(edges, 296)
 		for k = 1, #edges, 2 do
 			local z1, z2 = edges[k], edges[k + 1]
 			if z2 - z1 > 0.5 then
@@ -373,25 +386,25 @@ function CastleLobby.build(): Folder
 			end
 		end
 		for _, z in { -3 * Layout.RoomPitch, Layout.RoomPitch, 3 * Layout.RoomPitch } do
-			lounge(root, Vector3.new(side * 39, 0, z), side)
+			lounge(root, Vector3.new(side * 39, 0, z + Layout.RoomOffsetZ), side)
 		end
 		for _, z in { -4 * Layout.RoomPitch, -Layout.RoomPitch, Layout.RoomPitch } do
-			vase(root, Vector3.new(side * 49, 0, z))
+			vase(root, Vector3.new(side * 49, 0, z + Layout.RoomOffsetZ))
 		end
 	end
 	local practice = Instance.new("Folder")
 	practice.Name, practice.Parent = "PracticeRoom", root
 	practice:SetAttribute("Center", Layout.PracticeCenter)
-	piece(practice, "PracticeRoomFloor", Vector3.new(76, 0.12, 60), Vector3.new(0, 0.06, 270), trim, Enum.Material.Slate).CanCollide = false
+	piece(practice, "PracticeRoomFloor", Vector3.new(76, 0.12, 60), Vector3.new(0, 0.06, 330), trim, Enum.Material.Slate).CanCollide = false
 	for _, x in { -39, 39 } do
-		piece(practice, "RoomDivider", Vector3.new(2, 18, 62), Vector3.new(x, 9, 270), stone, Enum.Material.Cobblestone)
+		piece(practice, "RoomDivider", Vector3.new(2, 18, 62), Vector3.new(x, 9, 330), stone, Enum.Material.Cobblestone)
 	end
-	piece(practice, "RoomDivider", Vector3.new(80, 18, 2), Vector3.new(0, 9, 301), stone, Enum.Material.Cobblestone)
+	piece(practice, "RoomDivider", Vector3.new(80, 18, 2), Vector3.new(0, 9, 361), stone, Enum.Material.Cobblestone)
 	for _, x in { -25, 25 } do
-		piece(practice, "RoomDivider", Vector3.new(30, 18, 2), Vector3.new(x, 9, 239), stone, Enum.Material.Cobblestone)
-		vase(practice, Vector3.new(x, 0, 233))
+		piece(practice, "RoomDivider", Vector3.new(30, 18, 2), Vector3.new(x, 9, 299), stone, Enum.Material.Cobblestone)
+		vase(practice, Vector3.new(x, 0, 293))
 	end
-	piece(practice, "DoorArch", Vector3.new(22, 4, 3), Vector3.new(0, 16, 239), trim, Enum.Material.Sandstone)
+	piece(practice, "DoorArch", Vector3.new(22, 4, 3), Vector3.new(0, 16, 299), trim, Enum.Material.Sandstone)
 	for _, x in { -58, 58 } do
 		-- 柱は部屋の入口の間（絨毯の道をふさがない）
 		for z = -4 * Layout.RoomPitch, 4 * Layout.RoomPitch, Layout.RoomPitch do
@@ -406,6 +419,20 @@ function CastleLobby.build(): Folder
 			light.Parent = lamp
 		end
 	end
+	local gold = Color3.fromRGB(220, 169, 64)
+	for _, x in { -15, 15 } do
+		piece(root, "GatePedestal", Vector3.new(5, 2, 5), Vector3.new(x, 1, -224), trim, Enum.Material.Marble)
+		for _, y in { 3, 17, 21 } do
+			piece(root, "GateGoldCapital", Vector3.new(4.2, 0.65, 4), Vector3.new(x, y, -223.8), gold, Enum.Material.Metal)
+		end
+		piece(root, "GateRoyalColumn", Vector3.new(2.6, 18, 2.6), Vector3.new(x, 11, -224), stone, Enum.Material.Marble)
+	end
+	for i = -3, 3 do
+		local crown =
+			piece(root, "GateCrown", Vector3.new(1.4, 2.4 + (3 - math.abs(i)) * 0.6, 1.2), Vector3.new(i * 2.8, 22, -223.3), gold, Enum.Material.Metal)
+		crown.CanCollide = false
+	end
+	piece(root, "GateGoldLintel", Vector3.new(33, 0.8, 3), Vector3.new(0, 20, -223.8), gold, Enum.Material.Metal)
 	for _, x in { -11, 11 } do
 		piece(root, "SortiePillar", Vector3.new(3, 18, 3), Vector3.new(x, 9, -224.5), trim, Enum.Material.Sandstone)
 	end
@@ -441,6 +468,15 @@ function CastleLobby.build(): Folder
 	label.Size, label.BackgroundTransparency, label.TextScaled, label.TextColor3 = UDim2.fromScale(1, 1), 1, true, trim
 	label.Parent = gui
 	WorldText.set(label, "world.deployGate")
+	for _, side in { -1, 1 } do
+		for _, z in { -140, -24, 92, 208 } do
+			local planter = Vector3.new(side * 54, 0, z)
+			piece(root, "StoneFlowerPlanter", Vector3.new(5, 1.4, 3.5), planter + Vector3.new(0, 0.7, 0), trim, Enum.Material.Cobblestone)
+			for dx = -1, 1 do
+				vase(root, planter + Vector3.new(dx * 1.4, 1.4, 0))
+			end
+		end
+	end
 	require(script.Parent.Parent.Common.ApprovedScenery).lobby(root)
 	require(script.Parent.Parent.Common.WorldStyle).apply(root)
 	return root

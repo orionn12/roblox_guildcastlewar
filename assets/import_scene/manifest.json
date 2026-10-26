@@ -1,0 +1,62 @@
+[
+  {
+    "key": "MedievalWindow",
+    "pack": "medieval",
+    "source": "assets\\import_sources\\medieval\\Medieval Village MegaKit[Standard]\\OBJ\\Wall_Plaster_Window_Wide_Round.obj",
+    "offset": 0
+  },
+  {
+    "key": "MedievalDoor",
+    "pack": "medieval",
+    "source": "assets\\import_sources\\medieval\\Medieval Village MegaKit[Standard]\\OBJ\\DoorFrame_Round_Brick.obj",
+    "offset": 12
+  },
+  {
+    "key": "MedievalCrate",
+    "pack": "medieval",
+    "source": "assets\\import_sources\\medieval\\Medieval Village MegaKit[Standard]\\OBJ\\Prop_Crate.obj",
+    "offset": 24
+  },
+  {
+    "key": "MedievalStairs",
+    "pack": "medieval",
+    "source": "assets\\import_sources\\medieval\\Medieval Village MegaKit[Standard]\\OBJ\\Stairs_Exterior_Straight.obj",
+    "offset": 36
+  },
+  {
+    "key": "TownFountain",
+    "pack": "town",
+    "source": "assets\\import_sources\\town\\Models\\OBJ format\\fountain-round.obj",
+    "offset": 48
+  },
+  {
+    "key": "TownLantern",
+    "pack": "town",
+    "source": "assets\\import_sources\\town\\Models\\OBJ format\\lantern.obj",
+    "offset": 60
+  },
+  {
+    "key": "TownHedge",
+    "pack": "town",
+    "source": "assets\\import_sources\\town\\Models\\OBJ format\\hedge.obj",
+    "offset": 72
+  },
+  {
+    "key": "TownTree",
+    "pack": "town",
+    "source": "assets\\import_sources\\town\\Models\\OBJ format\\tree.obj",
+    "offset": 84
+  },
+  {
+    "key": "TownArch",
+    "pack": "town",
+    "source": "assets\\import_sources\\town\\Models\\OBJ format\\wall-arch.obj",
+    "offset": 96
+  },
+  {
+    "key": "TownCart",
+    "pack": "town",
+    "source": "assets\\import_sources\\town\\Models\\OBJ format\\cart.obj",
+    "offset": 108
+  }
+]

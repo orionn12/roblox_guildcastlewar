@@ -54,7 +54,8 @@
     },
     "TextChatService": {
       "$properties": {
-        "ChatVersion": "TextChatService"
+        "ChatVersion": "TextChatService",
+        "CreateDefaultTextChannels": false
       }
     },
     "VoiceChatService": {

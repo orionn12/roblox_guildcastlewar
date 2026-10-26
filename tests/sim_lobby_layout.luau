@@ -85,12 +85,12 @@ assert(#lobby.RankBanners:GetChildren() == 12, "ランキングは通路脇の�
 local positions = {}
 for _, flag in lobby.RankBanners:GetChildren() do
 	local p = flag:GetPivot().Position
-	assert(math.abs(math.abs(p.X) - 50) < 12, "通路脇に配置: " .. tostring(p))
+	assert(math.abs(p.X) >= 15 and p.Z >= -221 and p.Z <= -174, "通路脇に配置: " .. tostring(p))
 	table.insert(positions, p)
 end
 for i = 1, #positions do
 	for j = i + 1, #positions do
-		assert((positions[i] - positions[j]).Magnitude > 20, "旗が重ならず十分な間隔がある")
+		assert((positions[i] - positions[j]).Magnitude > 14, "旗が重ならず十分な間隔がある")
 	end
 end
 world.setRankBanners({ entries[1], entries[2] })
@@ -100,7 +100,7 @@ assert(#lobby.WeeklyRankBanners:GetChildren() == 6, "週間は訓練室手前の
 local sides = { left = 0, right = 0 }
 for _, flag in lobby.WeeklyRankBanners:GetChildren() do
 	local p = flag:GetPivot().Position
-	assert(math.abs(p.X) >= 20 and math.abs(p.Z - 220) < 12, "訓練室への中央通路を塞がない: " .. tostring(p))
+	assert(math.abs(p.X) >= 15 and math.abs(p.Z + 182) < 2, "訓練室への中央通路を塞がない: " .. tostring(p))
 	local prompt = flag:FindFirstChild("RankInspect", true)
 	assert(prompt and prompt:GetAttribute("RankingWeekly"), "旗から週間功績の説明を開ける")
 	if p.X < 0 then

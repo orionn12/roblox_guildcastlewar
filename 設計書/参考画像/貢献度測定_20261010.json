@@ -1,0 +1,508 @@
+[
+  {
+    "castleSeed": 42,
+    "casts": 142,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 2770,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "warrior",
+    "kit": [
+      "sword_slash",
+      "sword_rush",
+      "fist_jab",
+      "shield_bash"
+    ],
+    "name": "戦士",
+    "score": 289,
+    "seconds": 120,
+    "starter": true,
+    "support": 126,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 142,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 13850,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "warrior",
+    "kit": [
+      "sword_slash",
+      "sword_rush",
+      "fist_jab",
+      "shield_bash"
+    ],
+    "name": "戦士",
+    "score": 1448,
+    "seconds": 120,
+    "starter": true,
+    "support": 630,
+    "targets": 5
+  },
+  {
+    "castleSeed": 42,
+    "casts": 100,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 4041,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "mage",
+    "kit": [
+      "staff_fireball",
+      "staff_ice",
+      "staff_thunder",
+      "staff_purify"
+    ],
+    "name": "魔法使い",
+    "score": 419,
+    "seconds": 120,
+    "starter": true,
+    "support": 150,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 100,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 7209,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "mage",
+    "kit": [
+      "staff_fireball",
+      "staff_ice",
+      "staff_thunder",
+      "staff_purify"
+    ],
+    "name": "魔法使い",
+    "score": 735,
+    "seconds": 120,
+    "starter": true,
+    "support": 150,
+    "targets": 5
+  },
+  {
+    "castleSeed": 42,
+    "casts": 144,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 3602,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "archer",
+    "kit": [
+      "bow_quick",
+      "bow_pierce",
+      "dagger_stab",
+      "dagger_throw"
+    ],
+    "name": "弓使い",
+    "score": 360,
+    "seconds": 120,
+    "starter": true,
+    "support": 0,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 144,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 11906,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "archer",
+    "kit": [
+      "bow_quick",
+      "bow_pierce",
+      "dagger_stab",
+      "dagger_throw"
+    ],
+    "name": "弓使い",
+    "score": 1190,
+    "seconds": 120,
+    "starter": true,
+    "support": 0,
+    "targets": 5
+  },
+  {
+    "castleSeed": 42,
+    "casts": 161,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 3301,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "scout",
+    "kit": [
+      "dagger_stab",
+      "dagger_throw",
+      "bow_quick",
+      "fist_jab"
+    ],
+    "name": "斥候",
+    "score": 330,
+    "seconds": 120,
+    "starter": true,
+    "support": 0,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 161,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 11321,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "scout",
+    "kit": [
+      "dagger_stab",
+      "dagger_throw",
+      "bow_quick",
+      "fist_jab"
+    ],
+    "name": "斥候",
+    "score": 1132,
+    "seconds": 120,
+    "starter": true,
+    "support": 0,
+    "targets": 5
+  },
+  {
+    "castleSeed": 42,
+    "casts": 70,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 1400,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "engineer",
+    "kit": [
+      "tool_barricade",
+      "tool_trap",
+      "sword_slash",
+      "shield_guard"
+    ],
+    "name": "工兵",
+    "score": 164,
+    "seconds": 120,
+    "starter": false,
+    "support": 240,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 70,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 5080,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "engineer",
+    "kit": [
+      "tool_barricade",
+      "tool_trap",
+      "sword_slash",
+      "shield_guard"
+    ],
+    "name": "工兵",
+    "score": 532,
+    "seconds": 120,
+    "starter": false,
+    "support": 240,
+    "targets": 5
+  },
+  {
+    "castleSeed": 42,
+    "casts": 86,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 2324,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "bannerman",
+    "kit": [
+      "banner_rally",
+      "sword_slash",
+      "shield_guard",
+      "staff_fireball"
+    ],
+    "name": "旗手",
+    "score": 245,
+    "seconds": 120,
+    "starter": false,
+    "support": 128,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 86,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 6208,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "bannerman",
+    "kit": [
+      "banner_rally",
+      "sword_slash",
+      "shield_guard",
+      "staff_fireball"
+    ],
+    "name": "旗手",
+    "score": 654,
+    "seconds": 120,
+    "starter": false,
+    "support": 332,
+    "targets": 5
+  },
+  {
+    "castleSeed": 42,
+    "casts": 126,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 2953,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "monk",
+    "kit": [
+      "fist_jab",
+      "fist_palm",
+      "staff_fireball",
+      "shield_bash"
+    ],
+    "name": "僧兵",
+    "score": 314,
+    "seconds": 120,
+    "starter": false,
+    "support": 191,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 126,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 9309,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "monk",
+    "kit": [
+      "fist_jab",
+      "fist_palm",
+      "staff_fireball",
+      "shield_bash"
+    ],
+    "name": "僧兵",
+    "score": 1026,
+    "seconds": 120,
+    "starter": false,
+    "support": 959,
+    "targets": 5
+  },
+  {
+    "castleSeed": 42,
+    "casts": 109,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 2474,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "trapper",
+    "kit": [
+      "tool_barricade",
+      "tool_trap",
+      "bow_quick",
+      "dagger_stab"
+    ],
+    "name": "罠師",
+    "score": 271,
+    "seconds": 120,
+    "starter": false,
+    "support": 240,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 109,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 7874,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "trapper",
+    "kit": [
+      "tool_barricade",
+      "tool_trap",
+      "bow_quick",
+      "dagger_stab"
+    ],
+    "name": "罠師",
+    "score": 811,
+    "seconds": 120,
+    "starter": false,
+    "support": 240,
+    "targets": 5
+  },
+  {
+    "castleSeed": 42,
+    "casts": 123,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 4026,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "gunner",
+    "kit": [
+      "cannon_shell",
+      "cannon_grape",
+      "bow_quick",
+      "dagger_stab"
+    ],
+    "name": "砲術師",
+    "score": 402,
+    "seconds": 120,
+    "starter": false,
+    "support": 0,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 123,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 17610,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "gunner",
+    "kit": [
+      "cannon_shell",
+      "cannon_grape",
+      "bow_quick",
+      "dagger_stab"
+    ],
+    "name": "砲術師",
+    "score": 1761,
+    "seconds": 120,
+    "starter": false,
+    "support": 0,
+    "targets": 5
+  },
+  {
+    "castleSeed": 42,
+    "casts": 73,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 991,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "healer",
+    "kit": [
+      "staff_heal",
+      "staff_sanctuary",
+      "staff_purify",
+      "shield_guard"
+    ],
+    "name": "ヒーラー",
+    "score": 430,
+    "seconds": 120,
+    "starter": true,
+    "support": 3310,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 73,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 1035,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "healer",
+    "kit": [
+      "staff_heal",
+      "staff_sanctuary",
+      "staff_purify",
+      "shield_guard"
+    ],
+    "name": "ヒーラー",
+    "score": 1758,
+    "seconds": 120,
+    "starter": true,
+    "support": 16550,
+    "targets": 5
+  },
+  {
+    "castleSeed": 42,
+    "casts": 122,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 3820,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "twinblade",
+    "kit": [
+      "sword_slash",
+      "sword_rush",
+      "dagger_stab",
+      "dagger_shadow"
+    ],
+    "name": "双剣士",
+    "score": 382,
+    "seconds": 120,
+    "starter": false,
+    "support": 0,
+    "targets": 1
+  },
+  {
+    "castleSeed": 42,
+    "casts": 122,
+    "cell": [
+      1,
+      1
+    ],
+    "damage": 19100,
+    "healScenario": "each ally stays at half of normal max HP",
+    "job": "twinblade",
+    "kit": [
+      "sword_slash",
+      "sword_rush",
+      "dagger_stab",
+      "dagger_shadow"
+    ],
+    "name": "双剣士",
+    "score": 1910,
+    "seconds": 120,
+    "starter": false,
+    "support": 0,
+    "targets": 5
+  }
+]
