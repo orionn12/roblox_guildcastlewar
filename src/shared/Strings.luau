@@ -15,12 +15,12 @@ local S: { [string]: Entry } = {
 		en = "Voice is allies-only. Everyone in a guild or private room is an ally. Use the Roblox menu to mute or unmute your microphone.",
 	},
 	["travel.loadout"] = {
-		ja = "ロビーの「装備」→職業→セットするボタン→装備を選択。説明を確認してアクティブ・パッシブをセットしよう",
-		en = "In the lobby: Equipment → Class → Slot → Equipment. Read its description and assign your active and passive skills.",
+		ja = "装備はここから！ ボタンを押して発動するアクティブスキル、いつも効果があるパッシブスキルを4つずつセットしよう。職業ごとに使える武器種が決まっているぞ",
+		en = "Start here: Equipment! Set four button-activated skills and four always-active passives. Each class has its own weapon types.",
 	},
-	["travel.equip1"] = { ja = "① 装備を開く", en = "1. Equipment" },
-	["travel.equip2"] = { ja = "② 職業・ボタン", en = "2. Class & slot" },
-	["travel.equip3"] = { ja = "③ 装備を選ぶ", en = "3. Choose gear" },
+	["travel.equip1"] = { ja = "装備はここから", en = "1. Equipment" },
+	["travel.equip2"] = { ja = "アクティブを4つ", en = "4 active skills" },
+	["travel.equip3"] = { ja = "パッシブを4つ", en = "4 passive skills" },
 
 	["skill.noTarget"] = { ja = "狙える相手がいません", en = "No target in reach" },
 	["guild.celebrate"] = { ja = "ギルドを作成しました！", en = "Your guild has been created!" },

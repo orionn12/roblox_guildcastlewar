@@ -169,14 +169,18 @@ function Terrain.railed(rails: Folder, map: MapGen.Map, dims: MapGeometry.Dims, 
 		-- Long diagonal fences occupy opposite quarters, preserving the central
 		-- cross used by all map edges and bot paths. Both ends remain accessible.
 		local fenceCF = cf * CFrame.new(side * dims.cellSize / 4, 0, side * dims.cellSize / 4) * CFrame.Angles(0, math.pi / 4, 0)
-		local rail = part(rails, "CorridorRail", Vector3.new(0.8, 5.5, reach * 2), fenceCF * CFrame.new(0, 2.75, 0), RAIL_STONE)
+		local rail = part(rails, "CorridorRail", Vector3.new(1.1, 2.5, reach * 2), fenceCF * CFrame.new(0, 1.25, 0), RAIL_STONE)
+		rail.Material = Enum.Material.Cobblestone
 		rail:SetAttribute("RailedCell", `{cx},{cy}`)
+		local cap = part(rails, "StoneBalustradeCap", Vector3.new(1.5, 0.4, reach * 2 + 0.5), fenceCF * CFrame.new(0, 2.7, 0), PLATEAU_STONE)
+		cap.Material = Enum.Material.Slate
+
 		-- A continuous collider prevents stepping, climbing or sprinting over the fence.
 		local blocker = part(rails, "CorridorRailBlocker", Vector3.new(0.8, 12, reach * 2), fenceCF * CFrame.new(0, 6, 0), RAIL_STONE)
 		blocker.Transparency = 1
 		blocker:SetAttribute("RailedCell", `{cx},{cy}`)
 		for _, endZ in { -reach, reach } do
-			local post = part(rails, "CorridorRailPost", Vector3.new(1.1, 6, 1.1), fenceCF * CFrame.new(0, 3, endZ), PLATEAU_STONE)
+			local post = part(rails, "CorridorRailPost", Vector3.new(1.7, 3.4, 1.7), fenceCF * CFrame.new(0, 1.7, endZ), PLATEAU_STONE)
 			post.Material = Enum.Material.Cobblestone
 		end
 	end

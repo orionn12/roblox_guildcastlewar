@@ -1005,35 +1005,6 @@ end
 function Art.symbolShrine(parent: Instance, center: Vector3, cellSize: number)
 	local f = Instance.new("Folder")
 	f.Name, f.Parent = "SymbolShrine", parent
-	local teal = Color3.fromRGB(70, 205, 235)
-	for i, r in { 7, 5.6 } do
-		local ring = Art.part(
-			f,
-			"RuneRing",
-			Vector3.new(0.06, r * 2, r * 2),
-			CFrame.new(center + Vector3.new(0, 0.04 + i * 0.01, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-			if i == 1 then teal else Color3.fromRGB(40, 48, 62),
-			if i == 1 then Enum.Material.Neon else Enum.Material.Slate
-		)
-		ring.Shape = Enum.PartType.Cylinder
-		ring.CastShadow = false
-		if i == 1 then
-			ring.Transparency = 0.55
-		end
-	end
-	for k = 0, 7 do
-		local a = k * math.pi / 4
-		local rune = Art.part(
-			f,
-			"RuneMark",
-			Vector3.new(0.9, 0.07, 0.3),
-			CFrame.new(center + Vector3.new(math.cos(a) * 6.3, 0.08, math.sin(a) * 6.3)) * CFrame.Angles(0, -a, 0),
-			teal,
-			Enum.Material.Neon
-		)
-		rune.Transparency = 0.25
-		rune.CastShadow = false
-	end
 	local q = cellSize / 2 - 6
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do

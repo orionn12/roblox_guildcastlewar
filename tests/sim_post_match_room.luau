@@ -34,7 +34,7 @@ local common = rt.game.ServerScriptService.Common
 local communication = rt.requireInstance(common.Communication)
 communication.start()
 local channels = rt.game:GetService("TextChatService").TextChannels
-assert(channels.RBXGeneral:GetAttribute("ChatDestination") == "public", "public remains available after match")
+assert(channels.Public:GetAttribute("ChatDestination") == "public", "public remains available after match")
 assert(communication.allyId(a) ~= communication.allyId(b), "opponents do not become allies in post-match lobby")
 assert(not communication.canDeliver("team", a, b), "post-match opponent cannot receive allied chat")
 local store = rt.requireInstance(common.PlayerStore)

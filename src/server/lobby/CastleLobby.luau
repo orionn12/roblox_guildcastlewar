@@ -91,29 +91,12 @@ local function roomDetails(parent: Instance, center: Vector3, side: number)
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Shadows, light.Parent = flame.Color, 24, 1.1, false, flame
 	end
-	require(script.Parent.Parent.Common.WorldStyle).prop(parent, "Cabinet", CFrame.new(center + Vector3.new(-side * 20, 0, -19.5)), 1)
-	require(script.Parent.Parent.Common.WorldStyle).prop(parent, "RoundChest", CFrame.new(center + Vector3.new(side * 17, 0, 19.3)), 1.15)
-	local shelf = center + Vector3.new(side * 22, 0, -20.7)
-	for _, y in { 1, 3, 5 } do
-		detail(parent, "BookShelf", Vector3.new(10, 0.35, 1.6), shelf + Vector3.new(0, y, 0), wood, Enum.Material.Wood)
-	end
-	for i = 1, 8 do
-		local book = detail(
-			parent,
-			"BoundBook",
-			Vector3.new(0.8, 1.2 + i % 3 * 0.2, 1.1),
-			shelf + Vector3.new(i - 4.5, 3.8, 0),
-			if i % 2 == 0 then Color3.fromRGB(55, 80, 73) else Color3.fromRGB(113, 47, 42),
-			Enum.Material.Leather
-		)
-		book.CFrame *= CFrame.Angles(0, 0, math.rad((i % 3 - 1) * 5))
-	end
 end
 
 local function lounge(parent: Instance, center: Vector3, side: number)
 	local furniture = Instance.new("Folder")
 	furniture.Name, furniture.Parent = "ConversationSpace", parent
-	piece(furniture, "LoungeRug", Vector3.new(25, 0.14, 22), center + Vector3.new(0, 0.16, 0), Color3.fromRGB(94, 62, 58), Enum.Material.Fabric).CanCollide =
+	piece(furniture, "LoungeRug", Vector3.new(25, 0.14, 22), center + Vector3.new(0, 0.16, 0), Color3.fromRGB(91, 41, 44), Enum.Material.Fabric).CanCollide =
 		false
 	local sofa = center + Vector3.new(side * 9, 0, 0)
 	piece(furniture, "SofaBase", Vector3.new(4, 1, 12), sofa + Vector3.new(0, 1, 0), wood, Enum.Material.Wood)
@@ -159,17 +142,6 @@ local function lounge(parent: Instance, center: Vector3, side: number)
 		end
 	end
 	vase(furniture, center + Vector3.new(0, 4.1, 0))
-	detail(furniture, "TableBook", Vector3.new(1.6, 0.25, 2.1), center + Vector3.new(1, 3.15, -2.1), Color3.fromRGB(61, 84, 73), Enum.Material.Leather)
-	local cup = detail(
-		furniture,
-		"CeramicCup",
-		Vector3.new(0.7, 0.8, 0.7),
-		center + Vector3.new(-1.8, 3.5, 2),
-		Color3.fromRGB(205, 190, 159),
-		Enum.Material.SmoothPlastic
-	)
-	cup.Shape = Enum.PartType.Cylinder
-	cup.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
 end
 
 -- 城の外側（#171・#172：ロビーの端や上から空が見えないよう、外壁の外にも城の棟・屋根・塔・地面を置く）
@@ -266,7 +238,7 @@ local function exterior(rootFolder: Instance)
 	end
 	for _, z in { -302, 362 } do
 		Art.part(f, "CastleWing", Vector3.new(326, 28, 82), CFrame.new(0, 14, z), stone, Enum.Material.Cobblestone)
-		roofRidge(f, Vector3.new(0, 0, z), 82, 326, 28, false)
+		roofRidge(f, Vector3.new(0, 0, if z > 0 then z + 100 else z), 82, 326, 28, false)
 	end
 	for _, x in { -204, 204 } do
 		for _, z in { -302, 362 } do
@@ -338,14 +310,14 @@ function CastleLobby.build(): Folder
 		room:SetAttribute("Center", c)
 		room:SetAttribute("Entrance", Layout.roomEntrance(i))
 		room:SetAttribute("RoomSize", Vector3.new(72, 22, 46))
-		piece(room, "RoomCarpet", Vector3.new(50, 0.15, 36), c + Vector3.new(0, 0.18, 0), Color3.fromRGB(91, 41, 44), Enum.Material.Fabric).CanCollide = false
+		piece(room, "RoomCarpet", Vector3.new(69, 0.15, 44), c + Vector3.new(0, 0.18, 0), Color3.fromRGB(91, 41, 44), Enum.Material.Fabric).CanCollide = false
 		for _, dz in { -23, 23 } do
 			piece(room, "RoomDivider", Vector3.new(72, 22, 2), c + Vector3.new(0, 11, dz), stone, Enum.Material.Cobblestone)
 		end
 		-- 部屋の入口は中心の高さ。大広間から短い入口の通路で、まっすぐ入る（#173：縦の長い通路は撤去）
 		doorway(room, side * 95, c.Z - 23, c.Z + 23, c.Z, "RoomPrivacyWall")
 		-- 大広間から部屋の中までの赤い絨毯（金の縁）
-		local x1, x2 = side * 8, side * 121
+		local x1, x2 = side * 8, side * 94
 		local mid = Vector3.new((x1 + x2) / 2, 0, c.Z)
 		local len = math.abs(x2 - x1)
 		piece(room, "RoomCarpetPath", Vector3.new(len, 0.2, 6.5), mid + Vector3.new(0, 0.2, 0), red, Enum.Material.Fabric).CanCollide = false
@@ -357,6 +329,12 @@ function CastleLobby.build(): Folder
 		roomDetails(room, c, side)
 		for _, dz in { -15, 15 } do
 			vase(room, c + Vector3.new(side * 24, 0, dz))
+		end
+	end
+	for _, side in { -1, 1 } do
+		for i = 1, 7 do
+			local center = Layout.roomCenter(if side < 0 then i else i + 8)
+			detail(root, "RoomCoverJoin", Vector3.new(72, 2, 12), center + Vector3.new(0, 23, 29), stone, Enum.Material.Slate)
 		end
 	end
 	-- 大広間と部屋の間は厚い石組み（通路は作らない）。部屋ごとの入口の通路だけを空ける
@@ -374,14 +352,7 @@ function CastleLobby.build(): Folder
 				local mass =
 					piece(root, "HallMasonry", Vector3.new(31, 22, z2 - z1), Vector3.new(side * 79.5, 11, (z1 + z2) / 2), stone, Enum.Material.Cobblestone)
 				CollectionService:AddTag(mass, "CameraOccluder")
-				local cap = detail(
-					root,
-					"MasonryCoping",
-					Vector3.new(32, 0.8, z2 - z1 + 0.4),
-					Vector3.new(side * 79.5, 22.4, (z1 + z2) / 2),
-					trim,
-					Enum.Material.Sandstone
-				)
+				local cap = detail(root, "MasonryCoping", Vector3.new(26, 2, z2 - z1), Vector3.new(side * 77, 23, (z1 + z2) / 2), trim, Enum.Material.Sandstone)
 				CollectionService:AddTag(cap, "CameraOccluder")
 			end
 		end
@@ -419,26 +390,22 @@ function CastleLobby.build(): Folder
 			light.Parent = lamp
 		end
 	end
-	local gold = Color3.fromRGB(220, 169, 64)
-	for _, x in { -15, 15 } do
-		piece(root, "GatePedestal", Vector3.new(5, 2, 5), Vector3.new(x, 1, -224), trim, Enum.Material.Marble)
-		for _, y in { 3, 17, 21 } do
-			piece(root, "GateGoldCapital", Vector3.new(4.2, 0.65, 4), Vector3.new(x, y, -223.8), gold, Enum.Material.Metal)
+	local gold = Color3.fromRGB(183, 146, 78)
+	for _, side in { -1, 1 } do
+		local x = side * 6
+		piece(root, "RoyalDoorLeaf", Vector3.new(11.7, 18, 0.5), Vector3.new(x, 9, -224.7), Color3.fromRGB(58, 37, 30), Enum.Material.Wood)
+		for _, y in { 3.5, 14.5 } do
+			piece(root, "DoorRaisedPanel", Vector3.new(8.5, 5.4, 0.3), Vector3.new(x, y, -224.3), Color3.fromRGB(84, 53, 35), Enum.Material.Wood)
 		end
-		piece(root, "GateRoyalColumn", Vector3.new(2.6, 18, 2.6), Vector3.new(x, 11, -224), stone, Enum.Material.Marble)
+		for _, y in { 1, 9, 17 } do
+			piece(root, "DoorMetalBand", Vector3.new(11.3, 0.24, 0.2), Vector3.new(x, y, -224), gold, Enum.Material.Metal)
+		end
+		piece(root, "DoorHandle", Vector3.new(0.22, 1.4, 0.35), Vector3.new(side * 0.9, 8, -223.8), gold, Enum.Material.Metal)
+		piece(root, "SortiePillar", Vector3.new(2.4, 21, 2), Vector3.new(side * 13.2, 10.5, -224), trim, Enum.Material.Slate)
 	end
-	for i = -3, 3 do
-		local crown =
-			piece(root, "GateCrown", Vector3.new(1.4, 2.4 + (3 - math.abs(i)) * 0.6, 1.2), Vector3.new(i * 2.8, 22, -223.3), gold, Enum.Material.Metal)
-		crown.CanCollide = false
-	end
-	piece(root, "GateGoldLintel", Vector3.new(33, 0.8, 3), Vector3.new(0, 20, -223.8), gold, Enum.Material.Metal)
-	for _, x in { -11, 11 } do
-		piece(root, "SortiePillar", Vector3.new(3, 18, 3), Vector3.new(x, 9, -224.5), trim, Enum.Material.Sandstone)
-	end
-	piece(root, "SortieArch", Vector3.new(25, 3, 3), Vector3.new(0, 18, -224.5), trim, Enum.Material.Sandstone)
-	local glow = piece(root, "SortieGlow", Vector3.new(18, 14, 0.2), Vector3.new(0, 7, -225), Color3.fromRGB(233, 178, 91), Enum.Material.Neon)
-	glow.CanCollide, glow.Transparency = false, 0.75
+	piece(root, "SortieArch", Vector3.new(29, 2.2, 2), Vector3.new(0, 20, -224), trim, Enum.Material.Slate)
+	piece(root, "DoorLintelInset", Vector3.new(24, 0.18, 0.2), Vector3.new(0, 20, -222.9), gold, Enum.Material.Metal)
+
 	for _, p in root:GetDescendants() do
 		if
 			p:IsA("BasePart")
@@ -468,18 +435,12 @@ function CastleLobby.build(): Folder
 	label.Size, label.BackgroundTransparency, label.TextScaled, label.TextColor3 = UDim2.fromScale(1, 1), 1, true, trim
 	label.Parent = gui
 	WorldText.set(label, "world.deployGate")
-	for _, side in { -1, 1 } do
-		for _, z in { -140, -24, 92, 208 } do
-			local planter = Vector3.new(side * 54, 0, z)
-			piece(root, "StoneFlowerPlanter", Vector3.new(5, 1.4, 3.5), planter + Vector3.new(0, 0.7, 0), trim, Enum.Material.Cobblestone)
-			for dx = -1, 1 do
-				vase(root, planter + Vector3.new(dx * 1.4, 1.4, 0))
-			end
-		end
-	end
+
 	require(script.Parent.Parent.Common.ApprovedScenery).lobby(root)
 	require(script.Parent.Parent.Common.WorldStyle).apply(root)
 	return root
 end
 
+CastleLobby.furnish = lounge
+CastleLobby.vase = vase
 return CastleLobby

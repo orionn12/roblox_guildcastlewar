@@ -822,7 +822,7 @@ local function onState(s: { [string]: any })
 		Minimap.setOwner(if s.owner then colors[s.owner] else nil)
 	end
 	renderScores()
-	if s.phase == "rooms" then
+	if s.phase == "rooms" and game:GetService("RunService"):IsStudio() then
 		showRoom()
 	elseif prevPhase ~= s.phase and s.phase ~= "ended" then
 		if resultPanel then
@@ -944,7 +944,9 @@ local function onFeed(d: { [string]: any })
 		matchMoney = d.money or matchMoney
 		showBanner(L(if d.draw then "result.draw" elseif d.won then "result.win" else "result.lose"), if d.won then T.accent else T.text)
 	elseif d.t == "rooms" then
-		showRoom()
+		if game:GetService("RunService"):IsStudio() then
+			showRoom()
+		end
 	elseif d.t == "toast" then
 		-- 象徴の危機・攻め時の知らせ（C-65）など、サーバーからの短い知らせ
 		Ui.toast(d.message, d.kind)

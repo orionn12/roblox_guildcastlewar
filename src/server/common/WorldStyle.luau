@@ -75,7 +75,21 @@ function Style.apply(root: Instance)
 		if p.Name == "HearthOpening" then
 			continue
 		end
-		local paving = p.Name:sub(1, 6) == "Floor_" or p.Name == "CastleFloor" or p.Name == "RoomFloor" or p.Name == "StartFloor" or p.Name == "WornPaving"
+		local masonry = p.Name == "RoomCeiling"
+			or p.Name == "RoomCoverJoin"
+			or p.Name == "RoomDivider"
+			or p.Name == "HallMasonry"
+			or p.Name == "MasonryCoping"
+			or p.Name == "RoomPrivacyWall"
+			or p.Name == "RoomWall"
+			or p.Name == "StoneSurround"
+			or p.Name == "Ground"
+		local paving = masonry
+			or p.Name:sub(1, 6) == "Floor_"
+			or p.Name == "CastleFloor"
+			or p.Name == "RoomFloor"
+			or p.Name == "StartFloor"
+			or p.Name == "WornPaving"
 		if material == Enum.Material.Slate and (p.Name:find("Roof") or p.Name == "CastleSpire") then
 			continue
 		end

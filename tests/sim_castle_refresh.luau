@@ -26,7 +26,7 @@ end
 for i = 1, 16 do
 	local roof = lobby["FlagRoom" .. i].RoomCeiling
 	assert(roof.Size.X >= 62 and roof.Size.Z >= 46, "stone cover reaches every room edge")
-	assert(roof.Material == lobby.OuterWall.Material and roof.Color == lobby.OuterWall.Color, "roof matches masonry")
+	assert(roof.Material == lobby.CastleFloor.Material and roof.Color == lobby.CastleFloor.Color, "roof matches masonry")
 end
 local player = rt:addPlayer("CastleViewer")
 player:LoadCharacterAsync()
@@ -96,7 +96,7 @@ for _, kind in { "guild", "private" } do
 	assert(not rt:invokeServer("AdminRoom", player, "enter"), "even an admin cannot enter management from a reserved room")
 	rt:run(0.6)
 	assert(not room:FindFirstChild("DoorLintel") and not room:FindFirstChild("RoofBeam"), "reserved room has no exterior doorway or ceiling timber")
-	assert(room.Ground.Material == R.Enum.Material.Cobblestone, "outside is stone, not grass")
+	assert(room.Ground.Material == room.RoomFloor.Material and room.Ground.Color == room.RoomFloor.Color, "outside is stone, not grass")
 	assert(
 		room.RoomCollisionCeiling.CanCollide and room.RoomCollisionCeiling.Transparency == 1,
 		"invisible ceiling prevents jumping over the sealed walls using furniture"

@@ -1125,7 +1125,7 @@ function Runtime.new(options)
 
 	function rt:mountProject(projectFile)
 		local chat = self.game:GetService("TextChatService")
-		for _, class in { "ChatInputBarConfiguration", "ChannelTabsConfiguration" } do
+		for _, class in { "ChatInputBarConfiguration", "ChannelTabsConfiguration", "ChatWindowConfiguration" } do
 			if not chat:FindFirstChild(class) then
 				local config = roblox.Instance.new(class)
 				config.Name, config.Parent = class, chat
@@ -1271,6 +1271,7 @@ function Runtime.new(options)
 			GamepadEnabled = false,
 			GamepadConnected = Signal.new(rt),
 			GamepadDisconnected = Signal.new(rt),
+			LastInputTypeChanged = Signal.new(rt),
 			InputBegan = Signal.new(rt),
 			InputChanged = Signal.new(rt),
 			InputEnded = Signal.new(rt),

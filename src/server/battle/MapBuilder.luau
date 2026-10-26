@@ -290,16 +290,16 @@ function MapBuilder.build(map: MapGen.Map): Built
 	for _, plan in fencePlans do
 		local along = plan.alongX
 		local length = plan.span + 1
-		local railSize = if along then Vector3.new(length, 0.5, 0.5) else Vector3.new(0.5, 0.5, length)
+		local railSize = if along then Vector3.new(length, 0.35, 0.9) else Vector3.new(0.9, 0.35, length)
 		for _, y in { 1.2, 2.6 } do
 			local railPart =
 				part(rails, "CorridorRail", railSize, CFrame.new(plan.center + Vector3.new(0, y, 0)), Color3.fromRGB(185, 177, 158), Enum.Material.Cobblestone)
 			railPart:SetAttribute("RailedCell", plan.cell)
 		end
-		for i = -6, 6 do
-			local offset = i * plan.span / 12
+		for i = -4, 4 do
+			local offset = i * plan.span / 8
 			local postPos = plan.center + (if along then Vector3.new(offset, 1.6, 0) else Vector3.new(0, 1.6, offset))
-			local post = part(rails, "CorridorRailPost", Vector3.new(0.9, 3.2, 0.9), CFrame.new(postPos), COLORS.pillar, Enum.Material.Cobblestone)
+			local post = part(rails, "CorridorRailPost", Vector3.new(1.3, 3.2, 1.3), CFrame.new(postPos), COLORS.pillar, Enum.Material.Cobblestone)
 			post:SetAttribute("RailedCell", plan.cell)
 			for _, trim in { { name = "FenceFoot", y = 0.2, height = 0.45 }, { name = "FenceCrown", y = 3.3, height = 0.3 } } do
 				local piece = part(

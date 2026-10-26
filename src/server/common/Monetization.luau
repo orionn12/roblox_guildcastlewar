@@ -43,7 +43,7 @@ end
 local POLICY_RETRY_SECONDS = 60
 local POLICY_REFRESH_SECONDS = 30 * 60
 
-function Monetization.canBuy(player: Player): boolean
+function Monetization.canReceivePaidItem(player: Player): boolean
 	local cached = allowed[player]
 	local t = os.clock()
 	if cached ~= nil and t < cached.untilAt then
@@ -57,7 +57,14 @@ function Monetization.canBuy(player: Player): boolean
 	return result
 end
 
+function Monetization.canBuy(player: Player): boolean
+	return Config.PaidGachaEnabled and Monetization.canReceivePaidItem(player)
+end
+
 function Monetization.anyProductConfigured(): boolean
+	if not Config.PaidGachaEnabled then
+		return false
+	end
 	for _, p in PRODUCTS do
 		if p.productId ~= 0 then
 			return true
@@ -67,6 +74,9 @@ function Monetization.anyProductConfigured(): boolean
 end
 
 function Monetization.prompt(player: Player, key: string): (boolean, string?)
+	if not Config.PaidGachaEnabled then
+		return false, "shop.notReady"
+	end
 	local product = productByKey(key)
 	if not product or product.productId == 0 then
 		return false, "shop.notReady"
@@ -101,8 +111,8 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		warn("[Monetization] 知らない商品:", receipt.ProductId)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	-- 地域制限の変化/取得失敗時は抽選せず未処理のまま保持する。
-	if not Monetization.canBuy(player) then
+	-- Existing receipts are fulfilled even while new sales are suspended.
+	if not Monetization.canReceivePaidItem(player) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	data = PlayerStore.get(player)

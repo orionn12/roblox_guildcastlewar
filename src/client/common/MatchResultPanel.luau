@@ -3,8 +3,8 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Locale = require(Shared.Locale)
 local Ui = require(script.Parent.Ui)
 local Panel = {}
-function Panel.open(screen: ScreenGui, r: { [string]: any })
-	local _, body = Ui.panel(screen, Locale.t(if r.draw then "result.draw" elseif r.won then "result.win" else "result.lose"))
+function Panel.open(screen: ScreenGui, r: { [string]: any }, closed: (() -> ())?)
+	local _, body = Ui.panel(screen, Locale.t(if r.draw then "result.draw" elseif r.won then "result.win" else "result.lose"), closed)
 	local list = Ui.scroll(body)
 	Ui.list(list, 8)
 	local function line(text: string, color: Color3?)

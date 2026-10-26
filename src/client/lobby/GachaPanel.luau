@@ -137,7 +137,7 @@ function GachaPanel.open(screen: ScreenGui)
 		local g = p.gold or { free = 0, paid = 0 }
 		goldLabel.Text = L("gacha.gold", { total = g.free + g.paid, free = g.free, paid = g.paid, points = p.points or 0 })
 		Ui.clear(buyBox)
-		if p.canBuyGold then
+		if Config.PaidGachaEnabled and p.canBuyGold then
 			Ui.text(buyBox, L("gacha.buyNote"), { TextSize = 13, TextColor3 = T.subtext, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
 			local r = Ui.frame(buyBox, { Name = "PaidProducts", Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1 })
 			Ui.list(r, 8, true)

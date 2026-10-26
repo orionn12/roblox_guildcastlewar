@@ -345,6 +345,7 @@ end
 
 -- 前回の大戦の結果（10 分以内のものだけ）
 local resultShown = false
+local resultOpen = false
 local function showLastResult()
 	local p = State.profile
 	if resultShown or not p or not p.lastResult then
@@ -355,6 +356,12 @@ local function showLastResult()
 		return
 	end
 	resultShown = true
+	require(ClientCommon.TravelScreen).clear()
+	resultOpen = true
+	require(ClientCommon.MatchResultPanel).open(screen, r, function()
+		resultOpen = false
+		task.defer(State.refresh)
+	end)
 	local popup = Ui.frame(screen, {
 		Name = "LobbyRewardPopup",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -439,8 +446,11 @@ State.Changed:Connect(function(what)
 		elseif not p.tutorialDone then
 			showTutorial()
 		else
-			if not giftOpen and not showQuestGift() then
+			if not giftOpen then
 				showLastResult()
+				if not resultOpen then
+					showQuestGift()
+				end
 			end
 		end
 	end

@@ -46,7 +46,9 @@ local function apply(tag: BillboardGui)
 		end
 	end
 	if plate:IsA("Frame") then
-		plate.BackgroundColor3 = color:Lerp(Color3.fromRGB(20, 24, 28), 0.75)
+		local flag = Progression.FlagColors[tonumber(tag:GetAttribute("MarkColor")) or 1] or Progression.FlagColors[1]
+		plate.BackgroundColor3 = Color3.fromRGB(flag.rgb[1], flag.rgb[2], flag.rgb[3])
+		plate.BackgroundTransparency = 0
 	end
 	side.Text = Locale.t(if ally then "tag.ally" else "tag.enemy")
 	local stroke = plate:FindFirstChild("AllyStroke") :: UIStroke?
@@ -76,7 +78,8 @@ local function apply(tag: BillboardGui)
 			made.Position = UDim2.fromScale(0.5, 0.5)
 			made.Size = UDim2.fromScale(1, 1)
 			made.SizeConstraint = Enum.SizeConstraint.RelativeXY
-			made.ZIndex = markLabel.ZIndex - 1
+			made.ZIndex = markLabel.ZIndex
+			markLabel.ZIndex += 1
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(0.25, 0)
 			corner.Parent = made
@@ -205,6 +208,9 @@ local function watch(inst: Instance)
 		tags[inst] = true
 		apply(inst)
 		inst:GetAttributeChangedSignal("Job"):Connect(function()
+			apply(inst)
+		end)
+		inst:GetAttributeChangedSignal("MarkColor"):Connect(function()
 			apply(inst)
 		end)
 		inst:GetAttributeChangedSignal("Symbol"):Connect(function()

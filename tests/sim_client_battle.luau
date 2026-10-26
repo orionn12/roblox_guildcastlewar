@@ -337,55 +337,6 @@ do
 	local holdBar = gui.Hud:FindFirstChild("HoldBar", true)
 	check(holdBar == nil, "removed defense meter stays absent")
 
-	-- 試合終了まで。結果の画面が出たかを見張る
-	local sawResult = false
-	for _ = 1, 360 do
-		rt:run(0.5, 0.1)
-		if findText(ctx.playerGui, "お金 +") then
-			sawResult = true
-			break
-		end
-	end
-	check(sawResult, "戦場: 結果の画面が出ていない")
-	rt:run(0.5, 0.1)
-	check(findText(ctx.playerGui, "全員の成績") ~= nil, "戦場: 結果に全員の成績表がない")
-	check(findText(ctx.playerGui, "活躍した人") ~= nil, "戦場: 結果に活躍した人のランキングがない（#110）")
-	check(findText(ctx.playerGui, "表彰") == nil, "戦場: 結果に表彰タイトルがない")
-	check(findText(ctx.playerGui, "MVP") == nil, "removed MVP award stays absent")
-	-- C-57: リザルト詳細スタッツタブの検証
-	local detailsTab = findText(ctx.playerGui, "詳細スタッツ")
-	check(detailsTab ~= nil, "戦場: 結果画面に詳細スタッツタブがない")
-	if detailsTab then
-		rt:click(detailsTab)
-		rt:run(0.2)
-		check(findText(ctx.playerGui, "戦闘スタッツ内訳") ~= nil, "戦場: 詳細スタッツタブに戦闘スタッツ内訳がない")
-		check(findText(ctx.playerGui, "K/D/A") ~= nil, "戦場: 詳細スタッツ表にK/D/A列がない")
-		local summaryTab = findText(ctx.playerGui, "概要")
-		if summaryTab then
-			rt:click(summaryTab)
-			rt:run(0.2)
-			check(findText(ctx.playerGui, "全員の成績") ~= nil, "summary tab displays battle records")
-		end
-	end
-
-	-- C-71: 結果画面のクイック帰還ボタンと閉じる・再表示ボタンの検証
-	local leaveResultBtn = ctx.playerGui:FindFirstChild("LeaveResultBtn", true)
-	check(leaveResultBtn ~= nil, "戦場: 結果画面にクイックロビー帰還ボタン（LeaveResultBtn）がない")
-	local closeResultBtn = ctx.playerGui:FindFirstChild("CloseResultBtn", true)
-	check(closeResultBtn ~= nil, "戦場: 結果画面に閉じるボタン（CloseResultBtn）がない")
-	local reopenResultBtn = ctx.playerGui:FindFirstChild("ReopenResultBtn", true) :: TextButton?
-	check(
-		reopenResultBtn ~= nil and not reopenResultBtn.Visible,
-		"戦場: 再表示ボタン（ReopenResultBtn）が初期状態で非表示になっていない"
-	)
-	if closeResultBtn and reopenResultBtn then
-		rt:click(closeResultBtn)
-		rt:run(0.2)
-		check(reopenResultBtn.Visible == true, "戦場: 結果画面を閉じた後に再表示ボタンが表示されない")
-		rt:click(reopenResultBtn)
-		rt:run(0.2)
-		check(reopenResultBtn.Visible == false, "戦場: 結果画面再表示後に再表示ボタンが非表示に戻らない")
-	end
 	-- C-59: キルフィード敵味方識別表示の検証
 	local feedList = gui:FindFirstChild("Hud") and gui.Hud:FindFirstChild("FeedList", true)
 	check(feedList ~= nil, "戦場: キルフィード枠（FeedList）が存在する")
@@ -481,13 +432,19 @@ do
 		-- 死亡時の観戦バー表示と味方切り替え検証
 		local aHum = alice.Character and alice.Character:FindFirstChildOfClass("Humanoid")
 		if aHum and prevBtn and nextBtn and textLabel then
+			-- Keep two live allies for this isolated spectator-input check.
+			for _, ally in { charlie, dana } do
+				ally:SetAttribute("GuildId", myGuild)
+				ally:LoadCharacterAsync()
+				ally:SetAttribute("RespawnAt", 0)
+			end
 			local oldHealth = aHum.Health
 			aHum.Health = 0
 			alice:SetAttribute("RespawnAt", rt.workspace:GetServerTimeNow() + 10)
 			rt:run(0.2, 0.1)
 			check(spectateBar.Visible == true, "戦場: 死亡時に観戦バーが表示されない")
 			check(
-				string.find(textLabel.Text, "Charlie") ~= nil or string.find(textLabel.Text, "味方") ~= nil,
+				string.find(textLabel.Text, "Charlie") ~= nil or string.find(textLabel.Text, "Dana") ~= nil,
 				"戦場: 観戦バーに対象が表示されていない"
 			)
 			-- 職業は名前で出す（文言のキーのまま「job.mage」などと出さない）
@@ -524,6 +481,61 @@ do
 		end
 	end
 
+	-- 試合終了まで。結果の画面が出たかを見張る
+	local sawResult = false
+	for _ = 1, 360 do
+		rt:run(0.5, 0.1)
+		if findText(ctx.playerGui, "お金 +") then
+			sawResult = true
+			break
+		end
+	end
+	check(sawResult, "戦場: 結果の画面が出ていない")
+	rt:run(0.5, 0.1)
+	local roomResult = gui:FindFirstChild("RoomResultButton", true)
+	check(roomResult ~= nil, "Studio offers an explicit result preview after the return")
+	if roomResult then
+		rt:click(roomResult)
+		rt:run(0.1)
+	end
+	check(findText(ctx.playerGui, "全員の成績") ~= nil, "戦場: 結果に全員の成績表がない")
+	check(findText(ctx.playerGui, "活躍した人") ~= nil, "戦場: 結果に活躍した人のランキングがない（#110）")
+	check(findText(ctx.playerGui, "表彰") == nil, "戦場: 結果に表彰タイトルがない")
+	check(findText(ctx.playerGui, "MVP") == nil, "removed MVP award stays absent")
+	-- C-57: リザルト詳細スタッツタブの検証
+	local detailsTab = findText(ctx.playerGui, "詳細スタッツ")
+	check(detailsTab ~= nil, "戦場: 結果画面に詳細スタッツタブがない")
+	if detailsTab then
+		rt:click(detailsTab)
+		rt:run(0.2)
+		check(findText(ctx.playerGui, "戦闘スタッツ内訳") ~= nil, "戦場: 詳細スタッツタブに戦闘スタッツ内訳がない")
+		check(findText(ctx.playerGui, "K/D/A") ~= nil, "戦場: 詳細スタッツ表にK/D/A列がない")
+		local summaryTab = findText(ctx.playerGui, "概要")
+		if summaryTab then
+			rt:click(summaryTab)
+			rt:run(0.2)
+			check(findText(ctx.playerGui, "全員の成績") ~= nil, "summary tab displays battle records")
+		end
+	end
+
+	-- C-71: 結果画面のクイック帰還ボタンと閉じる・再表示ボタンの検証
+	local leaveResultBtn = ctx.playerGui:FindFirstChild("LeaveResultBtn", true)
+	check(leaveResultBtn ~= nil, "戦場: 結果画面にクイックロビー帰還ボタン（LeaveResultBtn）がない")
+	local closeResultBtn = ctx.playerGui:FindFirstChild("CloseResultBtn", true)
+	check(closeResultBtn ~= nil, "戦場: 結果画面に閉じるボタン（CloseResultBtn）がない")
+	local reopenResultBtn = ctx.playerGui:FindFirstChild("ReopenResultBtn", true) :: TextButton?
+	check(
+		reopenResultBtn ~= nil and not reopenResultBtn.Visible,
+		"戦場: 再表示ボタン（ReopenResultBtn）が初期状態で非表示になっていない"
+	)
+	if closeResultBtn and reopenResultBtn then
+		rt:click(closeResultBtn)
+		rt:run(0.2)
+		check(reopenResultBtn.Visible == true, "戦場: 結果画面を閉じた後に再表示ボタンが表示されない")
+		rt:click(reopenResultBtn)
+		rt:run(0.2)
+		check(reopenResultBtn.Visible == false, "戦場: 結果画面再表示後に再表示ボタンが非表示に戻らない")
+	end
 	local skillEvents = 0
 	for _, f in rt:remoteFired("SkillResult") do
 		if f.args[1].t == "cooldown" and f.to == alice then

@@ -4,11 +4,26 @@ local Chat = game:GetService("TextChatService")
 local Locale = require(game:GetService("ReplicatedStorage").Shared.Locale)
 local Channels = {}
 local started = false
+local Input = game:GetService("UserInputService")
+local Ui = require(script.Parent.Ui)
+function Channels.fit()
+	local phone = Input.TouchEnabled and not Input.KeyboardEnabled and not Input.GamepadEnabled
+	pcall(function()
+		local window = Chat.ChatWindowConfiguration
+		window.WidthScale, window.HeightScale = if phone then 0.6 else 0.43, if phone then 0.24 else 0.36
+		window.TextSize = if phone then 16 elseif Ui.isGamepad() then 26 else 22
+		Chat.ChatInputBarConfiguration.TextSize = window.TextSize
+		Chat.ChannelTabsConfiguration.TextSize = if phone then 16 else 22
+		window.BackgroundTransparency = 0.12
+	end)
+end
 function Channels.start()
 	if started then
 		return
 	end
 	started = true
+	Channels.fit()
+	Input.LastInputTypeChanged:Connect(Channels.fit)
 	pcall(function()
 		Chat.ChannelTabsConfiguration.Enabled = true
 	end)
@@ -35,6 +50,12 @@ function Channels.start()
 		end
 		folder.ChildAdded:Connect(function(channel)
 			task.defer(apply, channel)
+			channel:GetAttributeChangedSignal("ChatDestination"):Connect(function()
+				apply(channel)
+			end)
+			channel:GetAttributeChangedSignal("GuildId"):Connect(function()
+				apply(channel)
+			end)
 		end)
 	end
 	mount()

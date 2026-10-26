@@ -16,7 +16,7 @@ function Gauge.create(parent: GuiObject): any
 		piece.Name = "Arc" .. i
 		piece.AnchorPoint = Vector2.new(0.5, 0.5)
 		piece.Position = UDim2.fromScale(0.5 + math.sin(a) * 0.48, 0.5 - math.cos(a) * 0.48)
-		piece.Size = UDim2.fromScale(0.045, 0.075)
+		piece.Size = UDim2.fromScale(0.042, 0.022)
 		piece.Rotation = math.deg(a)
 		piece.BorderSizePixel = 0
 		piece.ZIndex = 4
@@ -47,15 +47,15 @@ function Gauge.update(gauge: any, ratio: number, red: boolean, full: boolean, _n
 	for i, segment in gauge.segments do
 		local lit = i <= count
 		local base = if red then Color3.fromRGB(235, 12, 45) else Color3.fromRGB(15, 85, 255)
-		local color = if full then base:Lerp(Color3.new(1, 1, 1), 0.78) else base
+		local color = if full then base:Lerp(Color3.new(1, 1, 1), 0.95) else base
 		segment.piece.BackgroundColor3 = if lit then color else Color3.fromRGB(52, 51, 58)
 		segment.piece.BackgroundTransparency = if lit then 0 else 0.65
-		segment.glow.Color = color
+		segment.glow.Color = if full then Color3.new(1, 1, 1) else base
 		segment.glow.Transparency = if lit then 0 else 1
-		segment.glow.Thickness = 3
-		segment.halo.Color = color
-		segment.halo.Transparency = if lit and full then 0.28 elseif lit then 0.72 else 1
-		segment.halo.Thickness = 7
+		segment.glow.Thickness = 0.8
+		segment.halo.Color = base
+		segment.halo.Transparency = if lit and full then 0.04 elseif lit then 0.32 else 1
+		segment.halo.Thickness = 8
 	end
 end
 return Gauge

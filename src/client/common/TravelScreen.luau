@@ -122,7 +122,7 @@ function Screen.show(): ScreenGui
 	end
 	if hint.art == "loadout" then
 		image.Visible = false
-		for stage, art in { "loadout", "profile", "loadout" } do
+		for stage, art in { "loadout", "sword_slash", "onehand_sword_p1" } do
 			local card = Ui.frame(panel, {
 				Name = "EquipmentStep" .. stage,
 				Position = UDim2.fromScale(0.06 + (stage - 1) * 0.3, 0.18),
@@ -134,6 +134,17 @@ function Screen.show(): ScreenGui
 			local illustration = require(script.Parent.Illustration).add(card, art)
 			illustration.Position = UDim2.fromScale(0.05, 0.02)
 			illustration.Size = UDim2.fromScale(0.9, 0.7)
+			if stage > 1 then
+				for slot = 1, 4 do
+					local box = Ui.frame(card, {
+						Name = "EquipmentSlot" .. slot,
+						Position = UDim2.fromScale(0.06 + (slot - 1) * 0.23, 0.63),
+						Size = UDim2.fromScale(0.19, 0.1),
+						BackgroundColor3 = if stage == 2 then blue else gold,
+					})
+					Ui.corner(box, 3)
+				end
+			end
 			Ui.text(card, Locale.t("travel.equip" .. stage), {
 				Position = UDim2.fromScale(0.04, 0.75),
 				Size = UDim2.fromScale(0.92, 0.2),

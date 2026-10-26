@@ -40,8 +40,12 @@ function Communication.start()
 		channels = Instance.new("Folder")
 		channels.Name, channels.Parent = "TextChannels", TextChatService
 	end
+	local legacy = channels:FindFirstChild("RBXGeneral")
+	if legacy then
+		legacy:Destroy()
+	end
 	local destinations: { TextChannel } = {}
-	for _, definition in { { "RBXGeneral", "public", "全体" }, { "Allies", "team", "味方" } } do
+	for _, definition in { { "Public", "public", "全体" }, { "Allies", "team", "味方" } } do
 		local channel = channels:FindFirstChild(definition[1]) :: TextChannel?
 		if not channel then
 			local created = Instance.new("TextChannel")

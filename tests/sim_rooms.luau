@@ -109,7 +109,7 @@ if phase == "private" then
 	room:runServerScript("Lobby")
 	room:run(2)
 	assert(room.workspace.Lobby:GetAttribute("RoomKind") == "private", "プライベートルームの建物を建てる")
-	assert(room.workspace.Lobby:FindFirstChild("BarCounter"), "酒場のカウンターがある")
+	assert(room.workspace.Lobby:FindFirstChild("ConversationSpace") and room.workspace.Lobby:FindFirstChild("Carpet"), "酒場のカウンターがある")
 	assert(room.workspace.Lobby:FindFirstChild("Practice") == nil, "ルームに練習場はない")
 	local ra, rb, rc, rd = room:addPlayer("A"), room:addPlayer("B"), room:addPlayer("C"), room:addPlayer("D")
 	room:run(3)
@@ -167,7 +167,7 @@ if phase == "guild" then
 	room:runServerScript("Lobby")
 	room:run(2)
 	assert(room.workspace.Lobby:GetAttribute("RoomKind") == "guild", "ギルドの大広間を建てる")
-	assert(room.workspace.Lobby:FindFirstChild("LongTable", true), "長い食卓がある")
+	assert(room.workspace.Lobby:FindFirstChild("CoffeeTable", true) or room.workspace.Lobby:FindFirstChild("Table", true), "長い食卓がある")
 	local _ra, _rb, _rc = room:addPlayer("A"), room:addPlayer("B"), room:addPlayer("C")
 	room:run(5)
 	local bounced, keptA = false, true

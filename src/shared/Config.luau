@@ -12,6 +12,8 @@ Config.BattlePlaceId = 102033014751775
 
 -- #146：無料と同じ抽選を1回直接引く。販売価格10 Robux。通貨は付与しない。
 -- 0は未登録。別の有料抽選・限定商品・大口ゴールドパックは設けない。
+Config.PaidGachaEnabled = false -- Public beta: free draws remain available; no new paid draws.
+
 Config.Products = {
 	GachaOnce = { productId = 3718119482, robux = 10, draws = 1 },
 	GachaEleven = { productId = 3722244880, robux = 100, draws = 11 },
