@@ -1,0 +1,230 @@
+--!strict
+-- 防具の一覧（設計書 4.2）。回復は防具で賄う（自然回復・吸収・癒しのオーラ）。
+-- 強さの合計は横並び：Balance.armorScore で ±30% 以内かを検査する。
+
+local Types = require("./Types")
+
+type Armor = Types.Armor
+
+local list: { Armor } = {
+	-- 重装
+	{
+		id = "heavy_iron",
+		name = "鉄の鎧",
+		armorType = "heavy",
+		hp = 30,
+		damageReduction = 0.05,
+		rarity = 1,
+		source = "starter",
+		description = "丈夫な鎧。",
+	},
+	{ id = "heavy_helm", name = "騎士の兜", armorType = "heavy", hp = 70, rarity = 1, source = "starter", description = "頭を守る兜。" },
+	{
+		id = "heavy_regen",
+		name = "再生の鎧",
+		armorType = "heavy",
+		hp = 20,
+		regen = 3.5,
+		rarity = 2,
+		source = "starter",
+		description = "しばらく攻撃を受けないと傷が癒える。",
+	},
+	{
+		id = "heavy_bulwark",
+		name = "城壁の具足",
+		armorType = "heavy",
+		damageReduction = 0.08,
+		speed = -0.02,
+		hp = 10,
+		rarity = 2,
+		source = "gacha",
+		description = "重いが、よく防ぐ。",
+	},
+	{
+		id = "heavy_steadfast",
+		name = "不動の鎧",
+		armorType = "heavy",
+		hp = 35,
+		statusResist = 0.3,
+		rarity = 3,
+		source = "gacha",
+		description = "状態異常の時間を短くする。",
+	},
+	-- 法衣
+	{
+		id = "robe_sage",
+		name = "賢者のローブ",
+		armorType = "robe",
+		hp = 30,
+		castReduction = 0.12,
+		rarity = 1,
+		source = "gacha",
+		description = "詠唱が速くなる。",
+	},
+	{
+		id = "robe_mend",
+		name = "癒しの法衣",
+		armorType = "robe",
+		hp = 20,
+		healAura = 8,
+		rarity = 2,
+		source = "gacha",
+		description = "周りの味方を少しずつ回復する。",
+	},
+	{
+		id = "robe_guard",
+		name = "守護のローブ",
+		armorType = "robe",
+		hp = 40,
+		castResist = 0.25,
+		rarity = 1,
+		source = "gacha",
+		description = "被弾で詠唱が中断されにくい。妨害技は防げない。",
+	},
+	{
+		id = "robe_leech",
+		name = "吸魂の法衣",
+		armorType = "robe",
+		hp = 20,
+		lifesteal = 0.08,
+		rarity = 3,
+		source = "gacha",
+		description = "与えたダメージの一部を吸い取る。",
+	},
+	-- 軽装
+	{
+		id = "light_leather",
+		name = "革の軽鎧",
+		armorType = "light",
+		hp = 40,
+		speed = 0.03,
+		rarity = 1,
+		source = "gacha",
+		description = "動きやすい革鎧。",
+	},
+	{ id = "light_boots", name = "疾風の靴", armorType = "light", speed = 0.08, rarity = 2, source = "gacha", description = "足が速くなる。" },
+	{
+		id = "light_cloak",
+		name = "狩人の外套",
+		armorType = "light",
+		hp = 30,
+		lifesteal = 0.05,
+		rarity = 2,
+		source = "gacha",
+		description = "少しだけ吸収する外套。",
+	},
+	{
+		id = "light_vest",
+		name = "鎖かたびら",
+		armorType = "light",
+		hp = 30,
+		damageReduction = 0.04,
+		rarity = 1,
+		source = "gacha",
+		description = "服の下に着る鎖。",
+	},
+	-- アクセサリ
+	{ id = "acc_life", name = "生命の指輪", armorType = "accessory", hp = 70, rarity = 1, source = "starter", description = "最大HPが増える。" },
+	{
+		id = "acc_vamp",
+		name = "吸血の指輪",
+		armorType = "accessory",
+		lifesteal = 0.1,
+		rarity = 2,
+		source = "gacha",
+		description = "与えたダメージの一部を回復する。",
+	},
+	{
+		id = "acc_ward",
+		name = "守りの首飾り",
+		armorType = "accessory",
+		damageReduction = 0.07,
+		rarity = 1,
+		source = "starter",
+		description = "受けるダメージを減らす。",
+	},
+	{
+		id = "acc_vigor",
+		name = "活力の首飾り",
+		armorType = "accessory",
+		regen = 4,
+		rarity = 2,
+		source = "starter",
+		description = "しばらく攻撃を受けないと回復する。",
+	},
+	{
+		id = "acc_wind",
+		name = "疾風の護符",
+		armorType = "accessory",
+		speed = 0.07,
+		rarity = 1,
+		source = "gacha",
+		description = "足が少し速くなる。",
+	},
+	{
+		id = "acc_resolve",
+		name = "不屈の護符",
+		armorType = "accessory",
+		statusResist = 0.35,
+		hp = 10,
+		rarity = 2,
+		source = "gacha",
+		description = "状態異常の時間を短くする。",
+	},
+	{
+		id = "acc_focus",
+		name = "集中の腕輪",
+		armorType = "accessory",
+		castReduction = 0.15,
+		rarity = 2,
+		source = "gacha",
+		description = "詠唱が速くなる。",
+	},
+	{
+		id = "acc_aid",
+		name = "救護の護符",
+		armorType = "accessory",
+		healAura = 7,
+		rarity = 3,
+		source = "gacha",
+		description = "周りの味方を少しずつ回復する。",
+	},
+	-- ポイント交換専用
+	{
+		id = "acc_crown",
+		name = "旗主の冠",
+		armorType = "accessory",
+		hp = 40,
+		damageReduction = 0.03,
+		rarity = 3,
+		source = "exchange",
+		description = "ギルドの長にふさわしい冠。",
+	},
+	{
+		id = "light_phantom",
+		name = "幻影の装束",
+		armorType = "light",
+		speed = 0.05,
+		hp = 20,
+		rarity = 3,
+		source = "exchange",
+		description = "影のように軽い。",
+	},
+}
+
+local byId: { [string]: Armor } = {}
+for _, a in list do
+	assert(byId[a.id] == nil, "防具IDが重複しています: " .. a.id)
+	byId[a.id] = a
+end
+
+return {
+	list = list,
+	byId = byId,
+	typeNames = {
+		heavy = "重装",
+		robe = "法衣",
+		light = "軽装",
+		accessory = "アクセ",
+	} :: { [string]: string },
+}

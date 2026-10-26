@@ -1,0 +1,466 @@
+--!strict
+-- ロビー間・ロビーと戦場の情報の受け渡し（MemoryStoreService）。設計書 7。
+--  Flags     : 募集中のフラッグ（ギルドID → 参加者）。すべてのロビーで共有
+--  Control   : 開始のカウントダウンと、開始を決めるロック
+--  MatchInfo : 戦場サーバー（PrivateServerId）→ 対戦情報。テレポートデータでは渡さない
+--  Battles   : 進行中の大戦の状況（戦場サーバーが定期的に書く）
+--  Tickets   : 途中参加の参加券（ユーザーID → 戦場）
+-- Studio で使えないときはメモリ上の代わりで動く。
+
+local MemoryStoreService = game:GetService("MemoryStoreService")
+local RunService = game:GetService("RunService")
+
+local MatchBridge = {}
+
+export type Member = { lobby: string, name: string, at: number, merc: boolean? }
+
+export type Flag = {
+	guildId: string,
+	name: string,
+	color: { number },
+	members: { [string]: Member },
+	createdAt: number,
+	boost: number, -- 使っていない（旧版の重ねがけの名残）
+	boostUntil: number, -- 募集効果が出ている期限
+	recruitCdUntil: number?, -- ギルドの募集クールタイム（設計書 4.12）
+	recruitQueue: { [string]: number }?, -- 募集クールタイム中に使われた募集（userId → 効果の期限）
+	level: number?, -- ギルドレベル（掲示板に称号とレベルを出す）
+	temporary: boolean?, -- ギルド未所属の臨時フラッグ（name は持ち主の表示名）
+	scope: string?, -- 参加範囲 "open"（傭兵も可）| "members"
+	status: "recruiting" | "launching",
+	accessCode: string?,
+	privateServerId: string?,
+	updatedAt: number,
+	readyAt: number?, -- 次試合の仲間の到着を短時間待つ。
+	partyKeys: { [string]: boolean }?,
+}
+
+export type MatchInfo = {
+	debugOwner: number?,
+	debugServerId: string?,
+	debugBots: number?,
+	matchId: string,
+	accessCode: string,
+	seed: number,
+	createdAt: number,
+	flags: { [string]: { name: string, color: { number }, temporary: boolean?, open: boolean? } },
+	members: { [string]: string }, -- userId → guildId
+	mercenaries: { [string]: boolean },
+}
+
+export type Battle = {
+	privateServerId: string,
+	matchId: string,
+	accessCode: string,
+	remainingSeconds: number,
+	totalPlayers: number,
+	flags: { [string]: number },
+	names: { [string]: string },
+	open: { [string]: boolean }?, -- 傭兵を受け入れるフラッグ
+	owner: string?,
+	updatedAt: number,
+}
+
+export type Ticket = {
+	privateServerId: string,
+	guildId: string,
+	guildName: string,
+	color: { number },
+	mercenary: boolean,
+	chosen: boolean?, -- 傭兵が参加先を選んだ（設計書 4.11）。戦場側で、その参加先に入れる
+	temporary: boolean?,
+	open: boolean?,
+	requeue: boolean?, -- 前のチームの名簿を検証済み。元の傭兵扱いは保持。
+}
+
+-- メモリ上の代わり（SortedMap と同じ使い方の一部だけ）
+local FakeMap = {}
+FakeMap.__index = FakeMap
+function FakeMap.new()
+	return setmetatable({ data = {} :: { [string]: { value: any, expires: number } } }, FakeMap)
+end
+function FakeMap:GetAsync(k: string)
+	local e = self.data[k]
+	if e and e.expires > os.clock() then
+		return e.value
+	end
+	return nil
+end
+function FakeMap:SetAsync(k: string, v: any, ttl: number)
+	self.data[k] = { value = v, expires = os.clock() + ttl }
+	return true
+end
+function FakeMap:UpdateAsync(k: string, fn: (any) -> any, ttl: number)
+	local v = fn(self:GetAsync(k))
+	if v ~= nil then
+		self:SetAsync(k, v, ttl)
+	end
+	return v
+end
+function FakeMap:RemoveAsync(k: string)
+	self.data[k] = nil
+end
+function FakeMap:GetRangeAsync(_direction: any, count: number)
+	local list = {}
+	for k, e in self.data do
+		if e.expires > os.clock() then
+			table.insert(list, { key = k, value = e.value })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.key < b.key
+	end)
+	while #list > count do
+		table.remove(list)
+	end
+	return list
+end
+
+local maps: { [string]: any } = {}
+local fake = false
+
+local function map(name: string): any
+	if maps[name] then
+		return maps[name]
+	end
+	if not fake then
+		local ok, m = pcall(function()
+			return MemoryStoreService:GetSortedMap(name)
+		end)
+		if ok then
+			maps[name] = m
+			return m
+		end
+	end
+	maps[name] = FakeMap.new()
+	return maps[name]
+end
+
+-- 失敗したら Studio ではメモリ上の代わりに切り替える
+local function call<T>(name: string, fn: (any) -> T): (boolean, T?)
+	local ok, result = pcall(fn, map(name))
+	if ok then
+		return true, result
+	end
+	if RunService:IsStudio() and not fake then
+		warn("[MatchBridge] MemoryStore が使えないため、メモリ上の代わりで動きます:", result)
+		fake = true
+		table.clear(maps)
+		local ok2, result2 = pcall(fn, map(name))
+		return ok2, if ok2 then result2 else nil
+	end
+	warn("[MatchBridge]", name, result)
+	return false, nil
+end
+
+local FLAGS = "Flags_v1"
+local CONTROL = "Control_v1"
+local MATCHES = "MatchInfo_v1"
+local BATTLES = "Battles_v1"
+local TICKETS = "Tickets_v1"
+
+local FLAG_TTL = 90
+local MATCH_TTL = 60 * 60
+local BATTLE_TTL = 30
+local TICKET_TTL = 120
+
+-- フラッグ -----------------------------------------------------------
+
+function MatchBridge.listFlags(): { Flag }
+	local ok, items = call(FLAGS, function(m)
+		return m:GetRangeAsync(Enum.SortDirection.Ascending, 200)
+	end)
+	local list = {}
+	if ok and items then
+		for _, item in items :: any do
+			table.insert(list, item.value)
+		end
+	end
+	return list
+end
+
+function MatchBridge.getFlag(guildId: string): Flag?
+	local _, v = call(FLAGS, function(m)
+		return m:GetAsync(guildId)
+	end)
+	return v
+end
+
+-- fn が nil を返したら更新しない。メンバーが 0 人になったら消す
+function MatchBridge.updateFlag(guildId: string, fn: (Flag?) -> Flag?): Flag?
+	local removed = false
+	local _, v = call(FLAGS, function(m)
+		return m:UpdateAsync(guildId, function(old: Flag?)
+			local new = fn(old)
+			if new then
+				new.updatedAt = os.time()
+				if next(new.members) == nil then
+					removed = true
+				end
+			end
+			return new
+		end, FLAG_TTL)
+	end)
+	if removed then
+		MatchBridge.removeFlag(guildId)
+		return nil
+	end
+	return v
+end
+
+function MatchBridge.removeFlag(guildId: string)
+	call(FLAGS, function(m)
+		m:RemoveAsync(guildId)
+		return nil
+	end)
+end
+
+-- 開始の管理 ---------------------------------------------------------
+
+-- カウントダウンの開始時刻（なければ now + seconds で作る）
+function MatchBridge.ensureCountdown(seconds: number): number?
+	local _, v = call(CONTROL, function(m)
+		return m:UpdateAsync("countdown", function(old: any): any
+			if old and old.startsAt then
+				return nil
+			end
+			return { startsAt = os.time() + seconds }
+		end, 120)
+	end)
+	if v then
+		return (v :: any).startsAt
+	end
+	local _, cur = call(CONTROL, function(m)
+		return m:GetAsync("countdown")
+	end)
+	return if cur then (cur :: any).startsAt else nil
+end
+
+function MatchBridge.getCountdown(): number?
+	local _, cur = call(CONTROL, function(m)
+		return m:GetAsync("countdown")
+	end)
+	return if cur then (cur :: any).startsAt else nil
+end
+
+function MatchBridge.clearCountdown()
+	call(CONTROL, function(m)
+		m:RemoveAsync("countdown")
+		return nil
+	end)
+end
+
+-- 試合の開始を決めるのは 1 か所だけ（UpdateAsync でロックを取れたロビー）
+function MatchBridge.tryLock(owner: string, seconds: number): boolean
+	local got = false
+	call(CONTROL, function(m)
+		return m:UpdateAsync("lock", function(old: any): any
+			if old and old.owner ~= owner and old.expiresAt > os.time() then
+				return nil
+			end
+			got = true
+			return { owner = owner, expiresAt = os.time() + seconds }
+		end, seconds + 5)
+	end)
+	return got
+end
+
+function MatchBridge.unlock()
+	call(CONTROL, function(m)
+		m:RemoveAsync("lock")
+		return nil
+	end)
+end
+
+-- 対戦情報 -----------------------------------------------------------
+
+function MatchBridge.setMatch(privateServerId: string, info: MatchInfo)
+	call(MATCHES, function(m)
+		return m:SetAsync(privateServerId, info, MATCH_TTL)
+	end)
+end
+
+function MatchBridge.getMatch(privateServerId: string): MatchInfo?
+	local _, v = call(MATCHES, function(m)
+		return m:GetAsync(privateServerId)
+	end)
+	return v
+end
+
+-- 大戦の状況 ---------------------------------------------------------
+
+function MatchBridge.publishBattle(b: Battle)
+	call(BATTLES, function(m)
+		return m:SetAsync(b.privateServerId, b, BATTLE_TTL)
+	end)
+end
+
+function MatchBridge.removeBattle(privateServerId: string)
+	if privateServerId == "" then
+		return
+	end
+	call(BATTLES, function(m)
+		m:RemoveAsync(privateServerId)
+		return nil
+	end)
+end
+
+function MatchBridge.listBattles(): { Battle }
+	local ok, items = call(BATTLES, function(m)
+		return m:GetRangeAsync(Enum.SortDirection.Ascending, 50)
+	end)
+	local list = {}
+	if ok and items then
+		for _, item in items :: any do
+			table.insert(list, item.value)
+		end
+	end
+	return list
+end
+
+-- 途中参加の参加券 ---------------------------------------------------
+
+export type PartyBattle = Ticket & { accessCode: string }
+
+function MatchBridge.setPartyBattle(key: string, ticket: PartyBattle)
+	call("PartyBattles_v1", function(m)
+		return m:SetAsync(key, ticket, 60 * 60)
+	end)
+end
+
+function MatchBridge.getPartyBattle(key: string): PartyBattle?
+	local _, value = call("PartyBattles_v1", function(m)
+		return m:GetAsync(key)
+	end)
+	return value
+end
+
+function MatchBridge.setTicket(userId: number, t: Ticket)
+	call(TICKETS, function(m)
+		return m:SetAsync(tostring(userId), t, TICKET_TTL)
+	end)
+end
+
+function MatchBridge.takeTicket(userId: number): Ticket?
+	local _, v = call(TICKETS, function(m)
+		local t = m:GetAsync(tostring(userId))
+		if t then
+			m:RemoveAsync(tostring(userId))
+		end
+		return t
+	end)
+	return v
+end
+
+-- ルーム（設計書 4.13・#122）--------------------------------------------
+--  Rooms    : "g_<ギルドID>"（ギルドルーム）／"p_<4桁のキー>"（プライベートルーム）→ ルームの情報
+--  RoomInfo : ルームのサーバー（PrivateServerId）→ ルームの情報（ルームのサーバーが起動時に読む）
+-- 予約サーバーの番号（accessCode）は何度でも使えるので、閉じた後に同じ番号で入れば新しく開く。
+
+export type Room = {
+	kind: "guild" | "private" | "party",
+	key: string, -- Rooms のキー
+	guildId: string?,
+	pin: string?, -- プライベートルームの4桁のキー
+	owner: number?, -- プライベートルームを作った人
+	accessCode: string,
+	privateServerId: string,
+	banned: { [string]: boolean }?, -- 追い出された人（userId）
+	createdAt: number,
+	allowed: { [string]: boolean }?,
+	team: { guildId: string, name: string, color: { number }, temporary: boolean, open: boolean, mercenaries: { [string]: boolean } }?,
+}
+
+local ROOMS = "Rooms_v1"
+local ROOM_INFO = "RoomInfo_v1"
+MatchBridge.GUILD_ROOM_TTL = 24 * 60 * 60
+MatchBridge.PRIVATE_ROOM_TTL = 5 * 60 -- 誰かがいる間はルームのサーバーが延ばす。いなくなって5分で、キーは別の部屋に使える
+
+function MatchBridge.getRoom(key: string): Room?
+	local _, v = call(ROOMS, function(m): any
+		return m:GetAsync(key)
+	end)
+	return v
+end
+
+-- 無ければ room を登録する。すでにあれば今ある方を返す（同時に作られても1つにそろう）
+function MatchBridge.claimRoom(room: Room, ttl: number): Room?
+	local _, v = call(ROOMS, function(m): any
+		return m:UpdateAsync(room.key, function(old: Room?): Room?
+			return old or room
+		end, ttl)
+	end)
+	if v then
+		call(ROOM_INFO, function(m): any
+			local info = m:GetAsync((v :: Room).privateServerId)
+			if not info then
+				m:SetAsync((v :: Room).privateServerId, v, MatchBridge.GUILD_ROOM_TTL)
+			end
+			return nil
+		end)
+	end
+	return v
+end
+
+-- ルームのサーバーが、誰かいる間に定期的に呼ぶ（キーの期限を延ばす）
+function MatchBridge.refreshRoom(room: Room, ttl: number)
+	call(ROOMS, function(m): any
+		m:UpdateAsync(room.key, function(old: Room?): Room?
+			if old and old.privateServerId ~= room.privateServerId then
+				return nil -- キーが別の部屋に使われている（期限切れの後に作り直された）
+			end
+			return old or room
+		end, ttl)
+		return nil
+	end)
+	call(ROOM_INFO, function(m): any
+		m:SetAsync(room.privateServerId, room, MatchBridge.GUILD_ROOM_TTL)
+		return nil
+	end)
+end
+
+function MatchBridge.roomInfo(privateServerId: string): Room?
+	local _, v = call(ROOM_INFO, function(m): any
+		return m:GetAsync(privateServerId)
+	end)
+	return v
+end
+
+-- 追い出した人を記録する（同じキーで入り直せないように）
+function MatchBridge.banFromRoom(room: Room, userId: number, ttl: number): Room?
+	local _, v = call(ROOMS, function(m): any
+		return m:UpdateAsync(room.key, function(old: Room?): Room?
+			if not old or old.privateServerId ~= room.privateServerId then
+				return nil
+			end
+			old.banned = old.banned or {}
+			(old.banned :: any)[tostring(userId)] = true
+			return old
+		end, ttl)
+	end)
+	return v
+end
+
+-- 試合後ロビーはルーム/次試合の再利用キーとは独立し、参加名簿を固定する。
+function MatchBridge.setPostLobby(privateServerId: string, info: any): boolean
+	if privateServerId == "" then
+		return false
+	end
+	local ok = call("PostMatchLobbies_v1", function(m)
+		m:SetAsync(privateServerId, info, 24 * 60 * 60)
+		m:SetAsync("match_" .. info.matchId, info, 24 * 60 * 60)
+		return true
+	end)
+	return ok
+end
+function MatchBridge.getPostLobby(privateServerId: string): any
+	if privateServerId == "" then
+		return nil
+	end
+	local _, info = call("PostMatchLobbies_v1", function(m)
+		return m:GetAsync(privateServerId)
+	end)
+	return info
+end
+
+return MatchBridge

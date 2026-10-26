@@ -1,0 +1,79 @@
+--!strict
+-- 設定（設計書 11.8 U-1）のクライアント側。サーバーが Player の属性 "Settings"（JSON）で渡す値を読み、
+-- 変わったら Changed で知らせる。保存は save（サーバーへ送る）。
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Settings = require(Shared.Settings)
+local Net = require(Shared.Net)
+
+local ClientSettings = {}
+
+local current: Settings.Settings = Settings.default()
+local changed = Instance.new("BindableEvent")
+ClientSettings.Changed = changed.Event -- (settings)
+local started = false
+
+function ClientSettings.get(): Settings.Settings
+	return current
+end
+
+local function same(a: Settings.Settings, b: Settings.Settings): boolean
+	return a.zoom == b.zoom
+		and a.buttonScale == b.buttonScale
+		and a.volume == b.volume
+		and a.music == b.music
+		and a.language == b.language
+		and a.postEffects == b.postEffects
+		and a.routeGuide == b.routeGuide
+		and table.concat(a.buttonOrder, ",") == table.concat(b.buttonOrder, ",")
+end
+
+local function read()
+	local json = Players.LocalPlayer:GetAttribute("Settings")
+	if typeof(json) ~= "string" then
+		return
+	end
+	local ok, decoded = pcall(function()
+		return HttpService:JSONDecode(json)
+	end)
+	local s = Settings.sanitize(if ok then decoded else nil)
+	if not same(s, current) then
+		current = s
+		changed:Fire(current)
+	end
+end
+
+function ClientSettings.start()
+	if started then
+		return
+	end
+	started = true
+	read()
+	Players.LocalPlayer:GetAttributeChangedSignal("Settings"):Connect(read)
+end
+
+-- 画面ですぐ反映し、サーバーに保存を頼む。
+-- 続けて押したときは、押し終わってから最後の値だけを送る（サーバーの回数制限で最後の値が落ちないように）
+local SAVE_DELAY = 0.4
+local saveToken = 0
+
+function ClientSettings.save(s: Settings.Settings)
+	s = Settings.sanitize(s)
+	if same(s, current) then
+		return
+	end
+	current = s
+	changed:Fire(current)
+	saveToken += 1
+	local token = saveToken
+	task.delay(SAVE_DELAY, function()
+		if token == saveToken then
+			Net.event("SaveSettings"):FireServer(current)
+		end
+	end)
+end
+
+return ClientSettings

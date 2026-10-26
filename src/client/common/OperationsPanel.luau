@@ -1,0 +1,194 @@
+--!strict
+local Rep = game:GetService("ReplicatedStorage")
+local Net = require(Rep.Shared.Net)
+local Locale = require(Rep.Shared.Locale)
+local Catalog = require(Rep.Shared.ShowcaseCatalog)
+local Ui = require(script.Parent.Ui)
+local Panel = {}
+local L = Locale.t
+local function request(action: string, payload: any?): any
+	local ok, result = pcall(function()
+		return Net.func("Operations"):InvokeServer(action, payload)
+	end)
+	if not ok or typeof(result) ~= "table" then
+		Ui.toast("ops.saveFailed", "error")
+		return { ok = false }
+	end
+	if result.message then
+		Ui.toast(if result.ok and result.temporary then "ops.temporary" else result.message, if result.ok then "good" else "error")
+	end
+	return result
+end
+local function input(parent: Instance, placeholder: string, height: number): TextBox
+	local box = Instance.new("TextBox")
+	box.Name, box.Size = "OperationsInput", UDim2.new(1, -8, 0, height)
+	box.Text, box.PlaceholderText, box.ClearTextOnFocus, box.MultiLine = "", placeholder, false, true
+	box.TextWrapped, box.TextSize, box.Font = true, 20, Enum.Font.Gotham
+	box.TextColor3, box.BackgroundColor3 = Ui.Theme.text, Ui.Theme.panel2
+	box.TextXAlignment, box.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+	box.Parent = parent
+	Ui.corner(box, 8)
+	return box
+end
+function Panel.feedback(screen: ScreenGui)
+	Ui.closePanels(screen)
+	local _, body = Ui.panel(screen, L("ops.feedback"))
+	local list = Ui.scroll(body)
+	Ui.list(list, 10)
+	Ui.text(list, L("ops.privacy"), { Size = UDim2.new(1, -8, 0, 90), TextWrapped = true })
+	local kinds, index = { "bug", "request", "other" }, 1
+	local kindButton: TextButton
+	kindButton = Ui.button(list, L("ops.kind.bug"), function()
+		index = index % #kinds + 1
+		kindButton.Text = L("ops.kind." .. kinds[index])
+	end, { Name = "FeedbackKind" })
+	local box = input(list, L("ops.feedbackHint"), 160)
+	local busy = false
+	Ui.button(list, L("ops.send"), function()
+		if busy then
+			return
+		end
+		busy = true
+		local result = request("submit", { kind = kinds[index], text = box.Text })
+		if result.ok then
+			box.Text = ""
+		end
+		busy = false
+	end, { Name = "FeedbackSend" })
+end
+function Panel.inbox(screen: ScreenGui)
+	Ui.closePanels(screen)
+	local _, body = Ui.panel(screen, L("ops.inbox"))
+	local list = Ui.scroll(body)
+	Ui.list(list, 10)
+	local result = request("snapshot")
+	if not result.ok then
+		return
+	end
+	local page = 1
+	local function render()
+		Ui.clear(list)
+		local pages = math.max(1, math.ceil(#result.feedback / 50))
+		Ui.text(list, L(if result.temporary then "ops.temporary" else "ops.persisted"), { Size = UDim2.new(1, -8, 0, 65), TextWrapped = true })
+		Ui.text(list, L("ops.page", { page = page, pages = pages }))
+		if page > 1 then
+			Ui.button(list, L("ops.previous"), function()
+				page -= 1
+				render()
+			end)
+		end
+		if page < pages then
+			Ui.button(list, L("ops.next"), function()
+				page += 1
+				render()
+			end)
+		end
+		for i = (page - 1) * 50 + 1, math.min(page * 50, #result.feedback) do
+			local row = result.feedback[i]
+			Ui.text(list, os.date("!%m/%d %H:%M", row.at) .. " UTC / " .. L("ops.kind." .. row.kind) .. "\n" .. row.text, {
+				Size = UDim2.new(1, -8, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				TextWrapped = true,
+			})
+		end
+		if #result.feedback == 0 then
+			Ui.text(list, L("ops.empty"))
+		end
+	end
+	render()
+end
+function Panel.showcase(screen: ScreenGui, onSelect: (string) -> ())
+	Ui.closePanels(screen)
+	local _, body = Ui.panel(screen, L("ops.showcase"))
+	local list = Ui.scroll(body)
+	Ui.list(list, 8)
+	local saved = request("reviews")
+	for _, item in Catalog.list do
+		local decision = if saved.ok then saved.reviews[item.id] else nil
+		local use = Catalog.use(item, Locale.language())
+		local caption = Catalog.name(item, Locale.language())
+			.. " / "
+			.. L("ops.status." .. (if decision then decision.status else "pending"))
+			.. (if use ~= "" then " / " .. L("ops.useFor", { place = use }) else "")
+		Ui.button(list, caption, function()
+			onSelect(item.id)
+			Panel.review(screen, item)
+		end, { Name = "ShowcaseSelect_" .. item.id })
+	end
+end
+function Panel.review(screen: ScreenGui, item: any)
+	Ui.closePanels(screen)
+	local sound: Sound? = nil
+	local Music = require(script.Parent.Music)
+	local function stopPreview()
+		if sound then
+			sound:Destroy()
+			sound = nil
+			Music.setAudition(false)
+		end
+	end
+	local _, body = Ui.panel(screen, L("ops.showcase"), stopPreview)
+	body.Destroying:Connect(stopPreview)
+	local list = Ui.scroll(body)
+	Ui.list(list, 8)
+	if item.kind == "thumbnail" and item.assetId then
+		local picture = Instance.new("ImageLabel")
+		picture.Name, picture.Size, picture.BackgroundTransparency = "ThumbnailCandidate", UDim2.new(1, -8, 0, 240), 1
+		picture.Image, picture.ScaleType, picture.Parent = "rbxassetid://" .. item.assetId, Enum.ScaleType.Fit, list
+	end
+	local use = Catalog.use(item, Locale.language())
+	local heading = Catalog.name(item, Locale.language()) .. (if use ~= "" then "\n" .. L("ops.useFor", { place = use }) else "")
+	Ui.text(
+		list,
+		heading
+			.. "\n"
+			.. item.author
+			.. " / "
+			.. tostring(item.assetId or item.id)
+			.. "\n"
+			.. (if Locale.language() == "ja" then item.audit else (item.auditEn or item.audit)),
+		{
+			Size = UDim2.new(1, -8, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			TextSize = if Ui.isGamepad() then 24 else 21,
+			TextWrapped = true,
+		}
+	)
+	local result = request("reviews")
+	local review = if result.ok then result.reviews[item.id] else nil
+	Ui.text(list, L(if result.temporary then "ops.temporary" else "ops.persisted"), { Size = UDim2.new(1, -8, 0, 65), TextWrapped = true })
+	local status = Ui.text(list, L("ops.status." .. (if review then review.status else "pending")))
+	local box = input(list, L("ops.comment"), 80)
+	box.Text = if review then review.comment else ""
+	if item.kind == "audio" then
+		Ui.button(list, L("ops.listen"), function()
+			if sound then
+				stopPreview()
+				return
+			end
+			local sample = Instance.new("Sound")
+			sample.SoundId, sample.Volume, sample.Looped = "rbxassetid://" .. item.assetId, 0.4, item.category ~= "sfx"
+			local soundService = game:GetService("SoundService")
+			sample.Parent = if typeof(soundService) == "Instance" then soundService else workspace
+			Music.setAudition(true)
+			sample:Play()
+			sound = sample
+			sample.Ended:Connect(function()
+				if sound == sample then
+					sound = nil
+					Music.setAudition(false)
+				end
+				sample:Destroy()
+			end)
+		end, { Name = "ShowcaseListen" })
+	end
+	for _, state in { "adopt", "reject", "pending" } do
+		Ui.button(list, L("ops.status." .. state), function()
+			local saved = request("review", { id = item.id, status = state, comment = box.Text })
+			if saved.ok then
+				status.Text = L("ops.status." .. state)
+			end
+		end, { Name = "Review_" .. state })
+	end
+end
+return Panel

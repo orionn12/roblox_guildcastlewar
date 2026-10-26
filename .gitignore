@@ -1,0 +1,11 @@
+build/
+sourcemap*.json
+roblox.yml
+roblox_guildcastlewar_backups/
+assets/import_sources/
+assets/packs/*.zip
+*.rbxl.lock
+*.rbxm.lock
+.env
+.env.*
+__pycache__/

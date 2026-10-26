@@ -1,0 +1,495 @@
+--!strict
+-- プレイヤーの永続データ（所持品・装備・チケット・ポイント・戦績）。
+-- DataStore に保存する。ロビーと戦場を行き来するので、セッションロックで二重書き込みを防ぐ。
+-- Studio で API が使えないときはメモリ上だけで動く。
+
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Loadout = require(Shared.Loadout)
+local Jobs = require(Shared.Data.Jobs)
+local SystemProfile = require(Shared.SystemProfile)
+local Catalog = require(Shared.SystemCatalog)
+local LegacyArmors = require(Shared.Data.Armors)
+local Settings = require(Shared.Settings)
+local Quests = require(Shared.Quests)
+local Locale = require(Shared.Locale)
+
+export type JobLoadout = Loadout.JobLoadout
+export type EquipmentSet = Loadout.EquipmentSet
+
+export type Data = {
+	version: number,
+	equipmentVersion: number,
+	retiredItems: { [string]: boolean },
+	items: { [string]: boolean },
+	specialJobs: { [string]: boolean },
+	job: string,
+	loadouts: { [string]: JobLoadout },
+	activeSet: number, -- 1, 2, 3（設計書 4.3・4.5 E-9）
+	equipmentSets: { EquipmentSet }, -- 3 つの装備セット（職業＋装備一式）
+	gold: { free: number, paid: number }, -- お金。無料で得た分と購入した分を分けて持つ（設計書 6）
+	starterChosen: boolean, -- 最初の職業を選んで初期装備を受け取ったか（設計書 4.10）
+	points: number,
+	guildId: string, -- 現在選択中のメインギルド
+	guildIds: { string }, -- 最大3つまでの所属ギルド（設計書 11.1b）
+	pendingGuild: string, -- 加入申請中のギルド（互換用）
+	pendingGuilds: { string }, -- 加入申請中のギルド一覧
+	stats: { matches: number, wins: number, kills: number, assists: number, captures: number, damage: number, support: number },
+	quests: Quests.State,
+	settings: { [string]: any }, -- 設定（shared/Settings。設計書 11.8 U-1）
+	lastMatchDay: number,
+	lastDailyWinDay: number,
+	recruitReadyAt: number,
+	lastResult: { [string]: any }?,
+	receipts: { string },
+	tutorialDone: boolean,
+	starterGiftSeen: boolean,
+}
+
+local STORE_NAME = "PlayerData_v1"
+local LOCK_STALE_SECONDS = 90
+local AUTOSAVE_SECONDS = 60
+
+local PlayerStore = {}
+
+local store: DataStore? = nil
+local memoryOnly = false
+local closing = false
+local profiles: { [Player]: Data } = {}
+local saving: { [Player]: boolean } = {}
+local releasing: { [Player]: boolean } = {}
+local beforeRelease: { (Player) -> () } = {}
+local changedEvent = Instance.new("BindableEvent")
+PlayerStore.Changed = changedEvent.Event -- (player, data)
+
+do
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(STORE_NAME)
+	end)
+	if ok then
+		store = result
+	else
+		memoryOnly = RunService:IsStudio()
+		warn("[PlayerStore] DataStore が使えないため、メモリ上だけで動きます:", result)
+	end
+end
+
+local DATA_VERSION = 9
+
+local function defaultData(): Data
+	return {
+		version = DATA_VERSION,
+		equipmentVersion = 1,
+		retiredItems = {},
+		items = {},
+		specialJobs = {},
+		job = Jobs.starterJob,
+		loadouts = {},
+		activeSet = 1,
+		equipmentSets = Loadout.defaultSets(Jobs.starterJob, nil),
+		gold = { free = Config.Gacha.StarterGold, paid = 0 },
+		starterChosen = false,
+		points = 0,
+		guildId = "",
+		guildIds = {},
+		pendingGuild = "",
+		pendingGuilds = {},
+		stats = { matches = 0, wins = 0, kills = 0, assists = 0, captures = 0, damage = 0, support = 0 },
+		quests = Quests.default(os.time()),
+		settings = Settings.default() :: any,
+		lastMatchDay = 0,
+		lastDailyWinDay = 0,
+		recruitReadyAt = 0,
+		lastResult = nil,
+		receipts = {},
+		tutorialDone = false,
+		starterGiftSeen = false,
+	}
+end
+
+-- 古いデータを今の形にそろえる
+local function reconcile(data: any): Data
+	-- 版 1 → 2：チケットをお金に（1 枚 = ガチャ 1 回分）。版 1 の人は戦士の初期装備を持っているので選択済み扱い
+	if (data.version or 1) < 2 then
+		local t = data.tickets or { free = 0, paid = 0 }
+		data.gold = { free = t.free * Config.Gacha.PullCost, paid = t.paid * Config.Gacha.PullCost }
+		data.tickets = nil
+		data.starterChosen = next(data.items or {}) ~= nil
+		data.version = 2
+	end
+	local discarded: { [string]: boolean } = {}
+	for id in LegacyArmors.byId do
+		discarded[id] = true
+	end
+	local migrated, why = SystemProfile.migrate(data, Catalog, discarded)
+	assert(migrated, why)
+	data = migrated
+	data.xp, data.achievements, data.title = nil, nil, nil
+	-- 旧単一所属は既定の空配列で上書きする前に移行する。
+	if data.guildIds == nil then
+		data.guildIds = if data.guildId and data.guildId ~= "" then { data.guildId } else {}
+	end
+	if data.pendingGuilds == nil then
+		data.pendingGuilds = if data.pendingGuild and data.pendingGuild ~= "" then { data.pendingGuild } else {}
+	end
+	local base = defaultData() :: any
+	for k, v in base do
+		if data[k] == nil then
+			data[k] = v
+		end
+	end
+	for k, v in base.stats do
+		if data.stats[k] == nil then
+			data.stats[k] = v
+		end
+	end
+	if not data.guildIds then
+		data.guildIds = if data.guildId and data.guildId ~= "" then { data.guildId } else {}
+	end
+	if not data.pendingGuilds then
+		data.pendingGuilds = if data.pendingGuild and data.pendingGuild ~= "" then { data.pendingGuild } else {}
+	end
+	if not data.guildId and #data.guildIds > 0 then
+		data.guildId = data.guildIds[1]
+	end
+	data.quests = Quests.normalize(data.quests, os.time())
+	return data
+end
+
+-- 最初の職業を選び、その初期装備一式を受け取る。すでに選んでいたら false
+function PlayerStore.chooseStarter(data: Data, jobId: string): boolean
+	local kit = Loadout.randomStarterKit(jobId)
+	if not kit then
+		return false
+	end
+	local selected = SystemProfile.chooseStarter(data, jobId, kit, Catalog)
+	if not selected then
+		return false
+	end
+	for k, v in selected do
+		(data :: any)[k] = v
+	end
+	return true
+end
+
+-- 装備セットを切り替える（設計書 4.3・4.5 E-9）
+function PlayerStore.setActiveSet(data: Data, setIndex: number): boolean
+	if setIndex < 1 or setIndex > 3 or setIndex ~= math.floor(setIndex) then
+		return false
+	end
+	data.activeSet = setIndex
+	local s = data.equipmentSets[setIndex]
+	if s then
+		data.job = s.job
+		data.loadouts[s.job] = s.loadout
+	end
+	return true
+end
+
+local function key(userId: number): string
+	return "u_" .. userId
+end
+
+local function now(): number
+	return os.time()
+end
+
+-- ロックを取りつつ読み込む。ほかのサーバーが持っていれば少し待つ
+local function loadFromStore(userId: number): (Data?, string?)
+	if memoryOnly then
+		return defaultData()
+	end
+	if store == nil then
+		return nil
+	end
+	local ds = store :: DataStore
+	for _ = 1, 8 do
+		local lockedByOther = false
+		local newerVersion = false
+		local ok, result = pcall(function()
+			return ds:UpdateAsync(key(userId), function(old: any)
+				lockedByOther, newerVersion = false, false
+				if type(old) == "table" and type(old.version) == "number" and old.version > DATA_VERSION then
+					newerVersion = true
+					return nil -- 新しい形式の所持品/セットやロックを変更しない。
+				end
+				local data = old
+				if data == nil then
+					data = defaultData()
+				end
+				local lock = data.lock
+				if lock and lock.jobId ~= game.JobId and now() - lock.at < LOCK_STALE_SECONDS then
+					lockedByOther = true
+					return nil -- 書き込まない
+				end
+				data.lock = { jobId = game.JobId, at = now() }
+				return data
+			end)
+		end)
+		if ok and newerVersion then
+			return nil, "kick.newerData"
+		end
+		if ok and not lockedByOther and result then
+			local data = result :: any
+			data.lock = nil
+			return reconcile(data)
+		end
+		if not ok then
+			warn("[PlayerStore] 読み込み失敗:", result)
+			if RunService:IsStudio() then
+				-- Studio で API アクセスが許可されていない：メモリ上だけで続ける
+				memoryOnly = true
+				return defaultData()
+			end
+		end
+		task.wait(2)
+	end
+	return nil
+end
+
+local function saveToStore(userId: number, data: Data, release: boolean): boolean
+	if memoryOnly then
+		return true
+	end
+	if store == nil then
+		return false
+	end
+	local ds = store :: DataStore
+	for _ = 1, 3 do
+		local ok, result = pcall(function()
+			return ds:UpdateAsync(key(userId), function(old: any)
+				if type(old) == "table" and type(old.version) == "number" and old.version > DATA_VERSION then
+					return nil -- 更新前のサーバーから新形式を上書きしない。
+				end
+				if not old or not old.lock or old.lock.jobId ~= game.JobId then
+					-- ほかのサーバーがロックを持っている：上書きしない
+					return nil
+				end
+				local copy = table.clone(data) :: any
+				copy.lock = if release then nil else { jobId = game.JobId, at = now() }
+				return copy
+			end)
+		end)
+		if ok then
+			return result ~= nil
+		end
+		warn("[PlayerStore] 保存失敗:", result)
+		task.wait(1)
+	end
+	return false
+end
+
+function PlayerStore.load(player: Player): Data?
+	local data, reason = loadFromStore(player.UserId)
+	if not data then
+		player:Kick(Locale.t(reason or "kick.loadFailed", nil, Locale.fromLocaleId(player.LocaleId)))
+		return nil
+	end
+	if player.Parent == nil then
+		saveToStore(player.UserId, data, true)
+		return nil
+	end
+	profiles[player] = data
+	changedEvent:Fire(player, data)
+	return data
+end
+
+function PlayerStore.get(player: Player): Data?
+	return if releasing[player] then nil else profiles[player]
+end
+
+-- データを変更する。fn の中で data を書き換える
+function PlayerStore.update(player: Player, fn: (Data) -> ())
+	local data = profiles[player]
+	if not data or releasing[player] then
+		return
+	end
+	fn(data)
+	changedEvent:Fire(player, data)
+end
+
+local function copyData(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for k, v in value do
+		copy[k] = copyData(v)
+	end
+	return copy
+end
+
+-- 移動・退出直前に、戦場の未精算報酬などを同じ保存に含める。コールバックは yield しない。
+function PlayerStore.onBeforeRelease(fn: (Player) -> ())
+	table.insert(beforeRelease, fn)
+end
+
+function PlayerStore.save(player: Player, release: boolean?): boolean
+	if release then
+		return PlayerStore.release(player)
+	end
+	while saving[player] do
+		task.wait(0.05)
+	end
+	local data = profiles[player]
+	if not data or releasing[player] then
+		return false
+	end
+	saving[player] = true
+	local ok = saveToStore(player.UserId, copyData(data), false)
+	saving[player] = nil
+	return ok
+end
+
+-- テレポート直前などに呼ぶ：保存してロックを外す
+function PlayerStore.release(player: Player): boolean
+	while saving[player] do
+		task.wait(0.05)
+	end
+	local data = profiles[player]
+	if not data then
+		return true
+	end
+	for _, fn in beforeRelease do
+		fn(player)
+	end
+	releasing[player] = true
+	saving[player] = true
+	local ok = saveToStore(player.UserId, copyData(data), true)
+	if ok then
+		profiles[player] = nil
+	end
+	saving[player] = nil
+	releasing[player] = nil
+	return ok
+end
+
+-- データ消去（Roblox の Right to Erasure の依頼。設計書 7）：その人の保存データを消す。
+-- 消す前に入っていた（申請していた）ギルドを返す（ギルドの記録からも名前を消すため）。サーバーにいる人は先に退出させておくこと
+function PlayerStore.erase(userId: number): (boolean, { string })
+	local guilds: { string } = {}
+	if memoryOnly then
+		return true, guilds
+	end
+	local ds = store
+	if ds == nil then
+		return false, guilds
+	end
+	local function add(id: any)
+		if type(id) == "string" and id ~= "" and not table.find(guilds, id) then
+			table.insert(guilds, id)
+		end
+	end
+	local ok, err = pcall(function()
+		local old = (ds :: DataStore):GetAsync(key(userId))
+		if type(old) == "table" then
+			for _, id in old.guildIds or {} do
+				add(id)
+			end
+			add(old.guildId)
+			for _, id in old.pendingGuilds or {} do
+				add(id)
+			end
+			add(old.pendingGuild)
+		end
+		(ds :: DataStore):RemoveAsync(key(userId))
+	end)
+	if not ok then
+		warn("[PlayerStore] データ消去に失敗:", err)
+	end
+	return ok, guilds
+end
+
+function PlayerStore.isMemoryOnly(): boolean
+	return memoryOnly
+end
+
+-- Owner-only test changes; retain shared membership and receipt idempotency.
+function PlayerStore.testAccount(player: Player, action: string): boolean
+	if player.UserId ~= 9704392268 or closing or saving[player] or releasing[player] then
+		return false
+	end
+	local current = profiles[player]
+	if not current or (action ~= "reset" and action ~= "grant") then
+		return false
+	end
+	local candidate = if action == "reset" then defaultData() else copyData(current)
+	if action == "reset" then
+		for _, field in { "receipts", "guildId", "guildIds", "pendingGuild", "pendingGuilds" } do
+			(candidate :: any)[field] = copyData((current :: any)[field])
+		end
+	else
+		if not candidate.starterChosen then
+			PlayerStore.chooseStarter(candidate, Jobs.starterJob)
+		end
+		for id in Catalog do
+			candidate.items[id] = true
+		end
+		for _, job in Jobs.list do
+			candidate.specialJobs[job.id] = true
+		end
+	end
+	saving[player], releasing[player] = true, true
+	local ok = saveToStore(player.UserId, candidate, false)
+	if ok then
+		profiles[player] = candidate
+	end
+	saving[player], releasing[player] = nil, nil
+	if ok then
+		changedEvent:Fire(player, candidate)
+	end
+	return ok
+end
+
+function PlayerStore.markClosing()
+	closing = true
+end
+function PlayerStore.isClosing(): boolean
+	return closing
+end
+
+function PlayerStore.start()
+	Players.PlayerRemoving:Connect(function(player)
+		PlayerStore.release(player)
+	end)
+	task.spawn(function()
+		-- 各プレイヤーを AUTOSAVE_SECONDS ごとに保存する。全員を同時に保存すると DataStore の順番待ちが詰まり、
+		-- そのとき操作した人の保存（購入の確定など）が待たされるので、ユーザーIDで 1 秒ずつずらして散らす。
+		-- 変更のないプレイヤーもロックを更新する（90秒で失効させない）。
+		local tick = 0
+		while true do
+			task.wait(1)
+			tick += 1
+			local slot = tick % AUTOSAVE_SECONDS
+			for player in profiles do
+				if profiles[player] and player.UserId % AUTOSAVE_SECONDS == slot then
+					task.spawn(PlayerStore.save, player, false)
+				end
+			end
+		end
+	end)
+	game:BindToClose(function()
+		PlayerStore.markClosing()
+		if RunService:IsStudio() and memoryOnly then
+			return
+		end
+		local pending = 0
+		for player in profiles do
+			pending += 1
+			task.spawn(function()
+				PlayerStore.release(player)
+				pending -= 1
+			end)
+		end
+		local deadline = os.clock() + 25
+		while pending > 0 and os.clock() < deadline do
+			task.wait(0.2)
+		end
+	end)
+end
+
+return PlayerStore

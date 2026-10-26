@@ -1,0 +1,398 @@
+--!strict
+-- 練習用の bot（Studio 単独テスト用）。
+-- 1 人でも攻城戦の流れ（出撃→交戦→象徴を壊す→城主になる→守る）を確かめられるように、
+-- テスト用の 2 ギルドをそれぞれ最低人数まで bot で埋める。
+-- 本番の大戦には出さない（人数が少ないときの補充は設計書の未決定事項）。
+
+local Players = game:GetService("Players")
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared.Config)
+local MapGen = require(Shared.MapGen)
+local MapGeometry = require(Shared.MapGeometry)
+local Loadout = require(Shared.Loadout)
+local Weapons = require(Shared.Data.Weapons)
+local Passives = require(Shared.Data.Passives)
+local Jobs = require(Shared.Data.Jobs)
+
+local CombatService = require(game:GetService("ServerScriptService"):WaitForChild("Common").CombatService)
+local MatchService = require(script.Parent.MatchService)
+
+local BotService = {}
+
+local SIDES = {
+	{ id = "TEST_A", name = "Test Red", color = Color3.fromRGB(200, 60, 60) },
+	{ id = "TEST_B", name = "Test Blue", color = Color3.fromRGB(60, 110, 210) },
+}
+local perSide = 3
+local SIGHT = 45
+
+type Bot = {
+	model: Model,
+	entity: CombatService.Entity,
+	side: string,
+	job: string,
+	strafeSign: number?, -- 戦闘中に回り込む向き（1 か -1）
+	strafeUntil: number?, -- 回り込む向きを変える時刻
+}
+
+local bots: { Bot } = {}
+local spawning = 0
+local function trimBudget()
+	local allowed = math.max(0, Config.Server.MaxPlayers - #Players:GetPlayers())
+	while #bots > allowed do
+		local removed = table.remove(bots)
+		assert(removed, "bot budget cannot remove an empty list")
+		CombatService.unregister(removed.model)
+		removed.model:Destroy()
+	end
+end
+local counter = 0
+local allOwned: { [string]: boolean } = {}
+for _, w in Weapons.list do
+	allOwned[w.id] = true
+end
+for _, a in Passives.list do
+	allOwned[a.id] = true
+end
+
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Include
+
+local function refreshParams()
+	local castle = workspace:FindFirstChild("Castle")
+	wallParams.FilterDescendantsInstances = if castle then { castle:FindFirstChild("Walls") :: Instance } else {}
+end
+
+local function countSide(side: string): number
+	local n = 0
+	for _, p in Players:GetPlayers() do
+		if workspace:GetAttribute("PrivateDebugBots") == nil and p:GetAttribute("GuildId") == side then
+			n += 1
+		end
+	end
+	for _, b in bots do
+		if b.side == side and b.entity.alive then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function spawnBot(side: typeof(SIDES[1])): boolean
+	if #Players:GetPlayers() + #bots + spawning >= Config.Server.MaxPlayers then
+		return false
+	end
+	MatchService.ensureGuild(side.id, side.name, side.color)
+	counter += 1
+	local jobs = Jobs.starterChoices
+	local job = jobs[(counter - 1) % #jobs + 1]
+	local lo = Loadout.starterKit(job)
+	assert(lo, "練習兵の装備")
+	spawning += 1
+	local ok, model = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	end)
+	spawning -= 1
+	if not ok or not model then
+		warn("[Bot] モデルを作れませんでした:", model)
+		return false
+	end
+	local m = model :: Model
+	if #Players:GetPlayers() + #bots >= Config.Server.MaxPlayers then
+		m:Destroy()
+		return false
+	end
+	m.Name = `練習兵{counter}（{Jobs.byId[job].name}）`
+	local cf = MatchService.spawnCFrameFor(side.id) or CFrame.new(0, 5, 20)
+	m:PivotTo(cf + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
+	m.Parent = workspace
+	local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		root:SetNetworkOwner(nil)
+	end
+	local entity = CombatService.register(m, {
+		player = nil,
+		name = m.Name,
+		job = job,
+		guildId = side.id,
+		actives = lo.actives,
+		passives = lo.passives,
+	})
+	MatchService.decorate(m, side.id, nil, job) -- 頭上の札にボットの職業を出す（2026-10-20：全員ウォーリアーと表示されていた）
+	table.insert(bots, { model = m, entity = entity, side = side.id, job = job })
+	return true
+end
+
+-- マス目の上の最短経路で、次に向かうマスの中心
+local function nextWaypoint(map: MapGen.Map, dims: MapGeometry.Dims, from: Vector3, goalX: number, goalY: number): Vector3?
+	local cx, cy = MapGeometry.worldToCell(dims, from.X, from.Z)
+	if not cx or not cy then
+		return nil
+	end
+	local sx, sy = cx :: number, cy :: number
+	if sy == 0 then
+		-- スタート地点：一番近い入口へ
+		local best, bestD = map.entrances[1], math.huge
+		for _, ex in map.entrances do
+			local x = MapGeometry.cellCenter(dims, ex, 1)
+			local d = math.abs(x - from.X)
+			if d < bestD then
+				best, bestD = ex, d
+			end
+		end
+		local x, z = MapGeometry.cellCenter(dims, best, 1)
+		if math.abs(x - from.X) > 3 then
+			return Vector3.new(x, from.Y, math.max(from.Z, 4))
+		end
+		return Vector3.new(x, from.Y, z)
+	end
+	if sy == map.height + 1 then
+		-- 城主の復活広場：目隠しの壁を回り込んで、北の門から象徴の部屋へ
+		local symX, symZ = MapGeometry.cellCenter(dims, map.symbol.x, map.symbol.y)
+		local northZ = -map.height * dims.cellSize
+		if from.Z < northZ - 10 then
+			local side = if from.X >= symX then 1 else -1
+			if math.abs(from.X - symX) < 8.5 then
+				return Vector3.new(symX + side * 10, from.Y, from.Z)
+			end
+			return Vector3.new(symX + side * 10, from.Y, northZ - 7)
+		end
+		if math.abs(from.X - symX) > 2 then
+			return Vector3.new(symX, from.Y, northZ - 7)
+		end
+		return Vector3.new(symX, from.Y, symZ)
+	end
+	if sx == goalX and sy == goalY then
+		return nil
+	end
+	-- BFS
+	local key = function(x: number, y: number)
+		return y * 100 + x
+	end
+	local prev: { [number]: number } = { [key(sx, sy)] = -1 }
+	local queue = { { sx, sy } }
+	local head = 1
+	local found = false
+	while head <= #queue do
+		local c = queue[head]
+		head += 1
+		if c[1] == goalX and c[2] == goalY then
+			found = true
+			break
+		end
+		for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			local nx, ny = c[1] + d[1], c[2] + d[2]
+			if nx >= 1 and nx <= map.width and ny >= 1 and ny <= map.height and prev[key(nx, ny)] == nil then
+				if MapGen.edge(map, c[1], c[2], nx, ny) then
+					prev[key(nx, ny)] = key(c[1], c[2])
+					table.insert(queue, { nx, ny })
+				end
+			end
+		end
+	end
+	if not found then
+		return nil
+	end
+	local k = key(goalX, goalY)
+	local start = key(sx, sy)
+	while prev[k] ~= start and prev[k] ~= -1 do
+		k = prev[k]
+	end
+	local nx, ny = k % 100, math.floor(k / 100)
+	-- いまのマスの中心を通ってから次のマスへ（角で壁に引っかからないように）
+	local ccx, ccz = MapGeometry.cellCenter(dims, sx, sy)
+	local off = Vector2.new(from.X - ccx, from.Z - ccz)
+	local horizontal = ny == sy
+	if (horizontal and math.abs(off.Y) > 3) or (not horizontal and math.abs(off.X) > 3) then
+		return Vector3.new(ccx, from.Y, ccz)
+	end
+	local x, z = MapGeometry.cellCenter(dims, nx, ny)
+	return Vector3.new(x, from.Y, z)
+end
+
+local function lineOfSight(a: Vector3, b: Vector3): boolean
+	return workspace:Raycast(a, b - a, wallParams) == nil
+end
+
+local function think(bot: Bot)
+	local e = bot.entity
+	if not e.alive or MatchService.getPhase() ~= "running" then
+		return
+	end
+	local map, built = MatchService.getMap()
+	if not map or not built then
+		return
+	end
+	local pos = e.root.Position
+	local owner = MatchService.getOwner()
+	local inStart = MapGeometry.isStartArea(built.dims, pos.X, pos.Z)
+	-- 近くの敵（無敵エリア内の敵は攻撃が効かないので狙わない。自身が無敵エリアにいる間はまず出撃を優先）
+	local target: CombatService.Entity? = nil
+	local bestD = SIGHT
+	if not inStart then
+		for _, other in CombatService.allEntities() do
+			if other.alive and other.guildId ~= e.guildId and CombatService.canSee(e, other) then
+				local otherInStart = MapGeometry.isStartArea(built.dims, other.root.Position.X, other.root.Position.Z)
+				if not (otherInStart and owner ~= other.guildId) then
+					local d = (other.root.Position - pos).Magnitude
+					if d < bestD and lineOfSight(pos, other.root.Position) then
+						target, bestD = other, d
+					end
+				end
+			end
+		end
+	end
+	local aimAt: Vector3? = nil
+	local moveTo: Vector3? = nil
+	if target then
+		aimAt = target.root.Position
+	elseif owner ~= bot.side then
+		local sp = built.symbolPosition
+		if (sp - pos).Magnitude < 16 and not inStart then
+			aimAt = sp
+		else
+			moveTo = nextWaypoint(map, built.dims, pos, map.symbol.x, map.symbol.y)
+		end
+	else
+		-- 城主：象徴の部屋の手前で守る
+		local x, z = MapGeometry.cellCenter(built.dims, map.symbol.x, map.symbol.y - 1)
+		local guardPos = Vector3.new(x, pos.Y, z)
+		if (guardPos - pos).Magnitude > 10 then
+			moveTo = nextWaypoint(map, built.dims, pos, map.symbol.x, map.symbol.y - 1) or guardPos
+		end
+	end
+	if aimAt then
+		local dist = (Vector3.new(aimAt.X, 0, aimAt.Z) - Vector3.new(pos.X, 0, pos.Z)).Magnitude
+		local dir = Vector3.new(aimAt.X - pos.X, 0, aimAt.Z - pos.Z)
+		-- 使える技のうち、射程が合うもの
+		local now = workspace:GetServerTimeNow()
+		local bestSlot: number? = nil
+		local bestRange = 0
+		for slot, id in e.actives do
+			local w = Weapons.byId[id]
+			if w and (e.cooldowns[slot] or 0) <= now then
+				local reach = if w.kind == "self" then 12 elseif w.kind == "place" then 20 else w.range + 2
+				if dist <= reach and (w.damage > 0 or math.random() < 0.2) then
+					if w.range > bestRange or bestSlot == nil then
+						bestSlot, bestRange = slot, w.range
+					end
+				end
+			end
+		end
+		if bestSlot then
+			CombatService.useSkill(e, bestSlot, dir, aimAt)
+		end
+		-- 近接職は詰め、遠距離職は距離を取る
+		local preferred = if bot.job == "mage" or bot.job == "archer" or bot.job == "gunner" then 30 else 6
+		if dist > preferred + 2 then
+			moveTo = aimAt
+		elseif dist < preferred - 8 then
+			moveTo = pos - dir.Unit * 8
+		elseif dir.Magnitude > 0.01 then
+			-- 2026-10-20 会社：止まって撃つだけでなく、動きながら戦う。
+			-- 相手の周りを回り込み、1.5〜3秒ごとに向きを変える。壁に当たるなら逆へ
+			local clock = os.clock()
+			if not bot.strafeSign or clock >= (bot.strafeUntil or 0) then
+				bot.strafeSign = if math.random() < 0.5 then -1 else 1
+				bot.strafeUntil = clock + 1.5 + math.random() * 1.5
+			end
+			local sign = bot.strafeSign :: number
+			local tangent = Vector3.new(-dir.Z, 0, dir.X).Unit * sign
+			local radial = if dist > preferred then dir.Unit * 2 else -dir.Unit * 1
+			local step = pos + tangent * 7 + radial
+			if not lineOfSight(pos, step) then
+				bot.strafeSign = -sign
+				step = pos - tangent * 7 + radial
+			end
+			moveTo = step
+		end
+	end
+	if moveTo then
+		e.humanoid:MoveTo(moveTo)
+	end
+end
+
+-- 各ギルドの最低人数（プレイヤー＋bot）。練習用のコマンドから変える
+function BotService.setPerSide(n: number)
+	perSide = math.clamp(math.floor(n), 0, Config.Server.MaxPlayers / #SIDES)
+	trimBudget()
+	for _, side in SIDES do
+		for i = #bots, 1, -1 do
+			local b = bots[i]
+			if b.side == side.id and countSide(side.id) > perSide then
+				CombatService.unregister(b.model)
+				b.model:Destroy()
+				table.remove(bots, i)
+			end
+		end
+		local phase = MatchService.getPhase()
+		local _, map = MatchService.getMap()
+		if map and (phase == "running" or phase == "countdown") then
+			while countSide(side.id) < perSide do
+				if not spawnBot(side) then
+					break
+				end
+			end
+		end
+	end
+end
+
+function BotService.start()
+	if not MatchService.isTest() then
+		return
+	end
+	local configured = workspace:GetAttribute("PrivateDebugBots")
+	if typeof(configured) == "number" then
+		perSide = math.clamp(math.floor(configured), 0, 24)
+	end
+	refreshParams()
+	Players.PlayerAdded:Connect(function()
+		task.defer(trimBudget)
+	end)
+	MatchService.Reset:Connect(function()
+		refreshParams()
+		for _, b in bots do
+			if b.entity.alive then
+				local cf = MatchService.spawnCFrameFor(b.side)
+				if cf then
+					b.model:PivotTo(cf + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
+				end
+			end
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			for i = #bots, 1, -1 do
+				local b = bots[i]
+				if not b.model.Parent then
+					table.remove(bots, i)
+				else
+					task.spawn(think, b)
+				end
+			end
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(Config.Match.RespawnSeconds)
+			local phase = MatchService.getPhase()
+			if phase == "running" or phase == "countdown" then
+				for _, side in SIDES do
+					while countSide(side.id) < perSide do
+						if not spawnBot(side) then
+							break
+						end
+						if workspace:GetAttribute("PrivateDebugBots") == nil then
+							break
+						end
+						task.wait()
+					end
+				end
+			end
+		end
+	end)
+end
+
+return BotService

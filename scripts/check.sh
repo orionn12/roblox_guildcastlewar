@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# すべての検査：テスト → lint → 整形 → 型 → ビルド
+set -euo pipefail
+cd "$(dirname "$0")/.."
+T="${RBXTOOLS:-$HOME/.local/rbxtools}"
+
+echo "== テスト (Lune)"
+"$T/lune" run tests/run.luau
+"$T/lune" run tests/sim_castle_refresh.luau
+"$T/lune" run tests/sim_company_skills.luau
+"$T/lune" run tests/sim_oct25_mct.luau
+"$T/lune" run tests/sim_oct25_afternoon.luau
+"$T/lune" run tests/sim_oct25_mercenary_bonus.luau
+"$T/lune" run tests/sim_oct25_decoy_target.luau
+for device in pc phone pad; do
+    "$T/lune" run tests/sim_oct25_gauge.luau "$device"
+done
+"$T/lune" run tests/sim_oct23_target_rules.luau
+"$T/lune" run tests/sim_company_effects.luau
+for device in pad phone; do
+  "$T/lune" run tests/sim_defeat_details.luau "$device"
+  "$T/lune" run tests/sim_defeat_details.luau "$device" en
+done
+"$T/lune" run tests/sim_company_magic.luau
+"$T/lune" run tests/sim_basic_company.luau
+"$T/lune" run tests/sim_basic_effects.luau
+"$T/lune" run tests/system_equipment.luau
+"$T/lune" run tests/sim_profile_version.luau
+"$T/lune" run tests/sim_test_account.luau
+"$T/lune" run tests/sim_test_account_ui.luau
+"$T/lune" run tests/sim_seat_controls.luau
+"$T/lune" run tests/sim_console_sortie_live.luau
+"$T/lune" run tests/sim_account_reset_screen.luau
+"$T/lune" run tests/sim_admin_room.luau
+"$T/lune" run tests/sim_practice_button_order.luau
+"$T/lune" run tests/sim_operations.luau
+"$T/lune" run tests/sim_showcase.luau
+"$T/lune" run tests/sim_oct21_menus.luau pad
+"$T/lune" run tests/sim_oct21_menus.luau phone
+"$T/lune" run tests/sim_content_release.luau
+"$T/lune" run tests/sim_alliance_failure.luau
+"$T/lune" run tests/sim_oct19_visuals.luau
+"$T/lune" run tests/sim_system_combat.luau
+"$T/lune" run tests/sim_system_visuals.luau
+"$T/lune" run tests/sim_test_portal_roundtrip.luau
+for system_device in pc phone portrait pad; do
+    "$T/lune" run tests/sim_system_loadout.luau "$system_device"
+    "$T/lune" run tests/sim_system_loadout.luau "$system_device" en
+done
+"$T/lune" run tests/quests.luau
+"$T/lune" run tests/sim_quests.luau
+"$T/lune" run tests/sim_quest_view.luau
+"$T/lune" run tests/sim_art_assets.luau
+"$T/lune" run tests/sim_studio_storage.luau
+"$T/lune" run tests/sim_studio_storage.luau transient
+"$T/lune" run tests/sim_music.luau
+"$T/lune" run tests/sim_spell_obstacles.luau
+"$T/lune" run tests/sim_lobby_battle_revision.luau
+"$T/lune" run tests/sim_castle_lobby_return.luau
+"$T/lune" run tests/sim_reserved_lobby_failure.luau
+"$T/lune" run tests/sim_private_debug.luau lobby
+"$T/lune" run tests/sim_private_debug.luau battle
+"$T/lune" run tests/sim_entity_lifecycle.luau
+"$T/lune" run tests/sim_meteor.luau
+"$T/lune" run tests/sim_studio_departure.luau
+"$T/lune" run tests/sim_guild_results.luau
+"$T/lune" run tests/sim_guild_memberships.luau
+"$T/lune" run tests/sim_activity_rewards.luau
+"$T/lune" run tests/sim_camera.luau
+"$T/lune" run tests/sim_controls.luau
+"$T/lune" run tests/sim_controls.luau phone
+for pad in pc xbox ps phone; do
+  "$T/lune" run tests/sim_gamepad.luau "$pad"
+done
+"$T/lune" run tests/sim_gamepad_lobby.luau
+"$T/lune" run tests/sim_world_readability.luau
+"$T/lune" run tests/sim_lobby_layout.luau
+"$T/lune" run tests/sim_lobby_zones.luau
+"$T/lune" run tests/skill_looks.luau
+"$T/lune" run tests/sim_legacy_guild_capacity.luau
+"$T/lune" run tests/sim_castle_terrain.luau
+"$T/lune" run tests/sim_terrain_combat.luau
+"$T/lune" run tests/sim_melee_sweep.luau
+"$T/lune" run tests/sim_post_match_room.luau
+"$T/lune" run tests/sim_hit_feedback.luau
+"$T/lune" run tests/sim_debug_panel.luau
+"$T/lune" run tests/sim_guard_log.luau
+"$T/lune" run tests/sim_guild_room_record.luau
+"$T/lune" run tests/sim_world_effects.luau
+"$T/lune" run tests/sim_world_effects.luau phone
+"$T/lune" run tests/sim_ally_hud.luau pc
+"$T/lune" run tests/sim_ally_hud.luau phone
+"$T/lune" run tests/sim_recruitment.luau
+"$T/lune" run tests/sim_guild_chat.luau
+"$T/lune" run tests/sim_rooms.luau lobby
+"$T/lune" run tests/sim_rooms.luau private
+"$T/lune" run tests/sim_rooms.luau lobby2
+"$T/lune" run tests/sim_rooms.luau guild
+"$T/lune" run tests/sim_erase.luau
+"$T/lune" run tests/sim_persistence.luau
+"$T/lune" run tests/sim_combat_rules.luau
+"$T/lune" run tests/sim_match_rules.luau
+"$T/lune" run tests/sim_absence_rules.luau
+"$T/lune" run tests/sim_respawn_job.luau
+"$T/lune" run tests/sim_company_rules.luau
+"$T/lune" run tests/sim_guild_write_budget.luau
+"$T/lune" run tests/sim_guild_result_queue.luau
+"$T/lune" run tests/sim_guild_overlimit.luau
+"$T/lune" run tests/sim_guild_names.luau
+"$T/lune" run tests/sim_datastore_budget.luau
+"$T/lune" run tests/sim_remote_limits.luau
+"$T/lune" run tests/sim_join_leave.luau
+"$T/lune" run tests/sim_room_membership.luau
+"$T/lune" run tests/sim_debug_gate.luau
+"$T/lune" run tests/voice_policy.luau
+"$T/lune" run tests/sim_voice_routes.luau
+"$T/lune" run tests/sim_voice_ui.luau
+"$T/lune" run tests/sim_contribution_effects.luau
+"$T/lune" run tests/sim_guild_invite.luau
+"$T/lune" run tests/sim_guild_invite_ui.luau
+"$T/lune" run tests/sim_all_weapons.luau
+"$T/lune" run tests/sim_all_armors.luau
+"$T/lune" run tests/sim_exchange.luau
+"$T/lune" run tests/sim_draw.luau
+"$T/lune" run tests/sim_collision_groups.luau
+"$T/lune" run tests/sim_idle_disband.luau
+"$T/lune" run tests/sim_alliance.luau
+"$T/lune" run tests/sim_alliance_battle.luau
+"$T/lune" run tests/sim_shutdown.luau
+"$T/lune" run tests/sim_shutdown.luau reverse
+"$T/lune" run tests/sim_fuzz.luau lobby | tail -1
+"$T/lune" run tests/sim_fuzz.luau battle | tail -1
+
+# check.ps1 と同じテストを流す（2026-10-23 Claude：ps1 にだけあった9件を追加）
+"$T/lune" run tests/mercenary_chat.luau
+"$T/lune" run tests/sim_admin_room_arrival.luau
+"$T/lune" run tests/sim_barrage_aim.luau
+"$T/lune" run tests/sim_decoy_isolation.luau
+"$T/lune" run tests/sim_gift_rewards.luau
+"$T/lune" run tests/sim_guild_revision.luau
+"$T/lune" run tests/sim_guild_revision_ui.luau
+"$T/lune" run tests/sim_lobby_request_revision.luau
+"$T/lune" run tests/sim_plus_offer.luau
+"$T/lune" run tests/sim_oct26_console_hud.luau
+"$T/lune" run tests/sim_oct26_console_hud.luau pc
+"$T/lune" run tests/sim_next_match.luau
+
+echo "== 統合テスト（模擬環境でサーバーを動かす）"
+"$T/lune" run tests/sim_battle.luau | tail -1
+"$T/lune" run tests/sim_lobby.luau | tail -1
+"$T/lune" run tests/sim_client_battle.luau | tail -1
+"$T/lune" run tests/sim_client_lobby.luau | tail -1
+"$T/lune" run tests/sim_client_en.luau | tail -1
+"$T/lune" run tests/sim_client_monkey.luau lobby | grep -E -A3 "INTERNAL|ERROR|✓|✗" | tail -12
+"$T/lune" run tests/sim_client_monkey.luau battle | grep -E -A3 "INTERNAL|ERROR|✓|✗" | tail -12
+"$T/lune" run tests/sim_live.luau lobby | tail -1
+"$T/lune" run tests/sim_live.luau battle | tail -1
+"$T/lune" run tests/sim_live.luau return | tail -1
+"$T/lune" run tests/sim_many_guilds.luau lobby | tail -1
+"$T/lune" run tests/sim_many_guilds.luau battle | tail -1
+"$T/lune" run tests/sim_sortie.luau lobby | tail -1
+"$T/lune" run tests/sim_sortie.luau battle | tail -1
+
+echo "== lint (selene)"
+"$T/selene" src tests
+
+echo "== 整形 (StyLua)"
+"$T/stylua" --check src tests scripts
+
+echo "== 型 (luau-lsp)"
+"$T/rojo" sourcemap battle.project.json -o sourcemap.json >/dev/null
+"$T/rojo" sourcemap lobby.project.json -o sourcemap.lobby.json >/dev/null
+"$T/luau-lsp" analyze --sourcemap=sourcemap.json --definitions="$T/globalTypes.d.luau" --platform=roblox src/shared src/server/common src/server/battle src/client/battle src/client/common src/loading
+"$T/luau-lsp" analyze --sourcemap=sourcemap.lobby.json --definitions="$T/globalTypes.d.luau" --platform=roblox src/server/lobby src/client/lobby
+echo "型エラーなし"
+
+echo "== 組み立ての実行確認 (Lune 上で MapBuilder / LobbyWorld)"
+for seed in 1 42 777 2024 99999; do
+  "$T/lune" run scripts/build_castle_preview.luau "$seed" | tail -2 | head -1
+done
+"$T/lune" run scripts/build_lobby_preview.luau
+
+echo "== ビルド (Rojo)"
+mkdir -p build
+"$T/rojo" build lobby.project.json -o build/Lobby.rbxl
+"$T/rojo" build battle.project.json -o build/Battle.rbxl
+echo "すべて OK"

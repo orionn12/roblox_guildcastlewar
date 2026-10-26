@@ -1,0 +1,127 @@
+--!strict
+-- Only filtered text is stored. UpdateAsync keeps daily limits consistent across servers.
+local DataStores = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
+local Http = game:GetService("HttpService")
+local Store = {}
+local memory: { [string]: any } = {}
+local temporary = false
+function Store.isTemporary(): boolean
+	return temporary
+end
+local function update(key: string, transform: (any) -> any): (boolean, any)
+	if temporary then
+		local value = transform(memory[key])
+		if value ~= nil then
+			memory[key] = value
+		end
+		return true, memory[key]
+	end
+	local ok, result = pcall(function()
+		return DataStores:GetDataStore("Operations_v1"):UpdateAsync(key, transform)
+	end)
+	if not ok and RunService:IsStudio() then
+		temporary = true
+		return update(key, transform)
+	end
+	return ok, result
+end
+local function read(key: string): (boolean, any)
+	if temporary then
+		return true, memory[key]
+	end
+	local ok, result = pcall(function()
+		return DataStores:GetDataStore("Operations_v1"):GetAsync(key)
+	end)
+	if not ok and RunService:IsStudio() then
+		temporary = true
+		return true, memory[key]
+	end
+	return ok, result
+end
+function Store.filter(userId: number, text: any, maximum: number): string?
+	if typeof(text) ~= "string" or not utf8.len(text) or #text > maximum * 4 or (utf8.len(text) :: number) > maximum then
+		return nil
+	end
+	text = string.gsub(text, "^%s*(.-)%s*$", "%1")
+	if text == "" then
+		return nil
+	end
+	local ok, filtered = pcall(function()
+		return TextService:FilterStringAsync(text, userId):GetNonChatStringForBroadcastAsync()
+	end)
+	return if ok and typeof(filtered) == "string" and filtered ~= "" then filtered else nil
+end
+function Store.submit(userId: number, kind: any, text: any): (boolean, string)
+	if not table.find({ "bug", "request", "other" }, kind) then
+		return false, "ops.invalid"
+	end
+	local filtered = Store.filter(userId, text, 600)
+	if not filtered then
+		return false, "ops.filterFailed"
+	end
+	local day = os.date("!%Y%m%d", os.time())
+	local id = Http:GenerateGUID(false)
+	local accepted = false
+	local ok = update("feedback:" .. day, function(old)
+		local value = if typeof(old) == "table" then old else { entries = {}, counts = {} }
+		accepted = false
+		local count = value.counts[tostring(userId)] or 0
+		if count >= 3 or #value.entries >= 500 then
+			return nil
+		end
+		for _, item in value.entries do
+			if item.id == id then
+				accepted = true
+				return nil
+			end
+		end
+		value.counts[tostring(userId)] = count + 1
+		table.insert(value.entries, { id = id, userId = userId, kind = kind, text = filtered, at = os.time() })
+		accepted = true
+		return value
+	end)
+	return ok and accepted, if not ok then "ops.saveFailed" elseif not accepted then "ops.dailyLimit" else "ops.sent"
+end
+function Store.review(userId: number, id: string, status: any, comment: any): (boolean, string)
+	if not table.find({ "adopt", "reject", "pending" }, status) then
+		return false, "ops.invalid"
+	end
+	local filtered = if comment == "" then "" else Store.filter(userId, comment, 240)
+	if filtered == nil then
+		return false, "ops.filterFailed"
+	end
+	local ok = update("reviews", function(old)
+		local value = if typeof(old) == "table" then old else {}
+		value[id] = { status = status, comment = filtered, at = os.time(), userId = userId }
+		return value
+	end)
+	return ok, if ok then "ops.saved" else "ops.saveFailed"
+end
+function Store.snapshot(days: number?): any
+	local ok, reviews = read("reviews")
+	if not ok then
+		return { ok = false, message = "ops.saveFailed" }
+	end
+	local feedback = {}
+	for i = 0, math.clamp(math.floor(days or 7), 1, 7) - 1 do
+		local day = os.date("!%Y%m%d", os.time() - i * 86400)
+		local success, value = read("feedback:" .. day)
+		if not success then
+			return { ok = false, message = "ops.saveFailed" }
+		end
+		for _, row in if typeof(value) == "table" then value.entries or {} else {} do
+			table.insert(feedback, row)
+		end
+	end
+	table.sort(feedback, function(a, b)
+		return a.at > b.at
+	end)
+	return { ok = true, temporary = temporary, reviews = reviews or {}, feedback = feedback }
+end
+function Store.reviews(): any
+	local ok, value = read("reviews")
+	return { ok = ok, temporary = temporary, reviews = if ok then value or {} else {}, message = if ok then nil else "ops.saveFailed" }
+end
+return Store

@@ -1,0 +1,323 @@
+{
+  "name": "GuildCastleWar_Lobby",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "ArtAssets": {
+        "$path": "assets/models"
+      },
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "ClientCommon": {
+        "$path": "src/client/common"
+      },
+      "BattleClientModules": {
+        "$path": "src/client/battle",
+        "$properties": {
+          "Disabled": true
+        }
+      },
+      "ShowcaseAssets": {
+        "$path": "assets/showcase"
+      }
+    },
+    "ServerScriptService": {
+      "Common": {
+        "$path": "src/server/common"
+      },
+      "Lobby": {
+        "$path": "src/server/lobby"
+      },
+      "BattlePreview": {
+        "$path": "src/server/battle",
+        "$properties": {
+          "Disabled": true
+        }
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "LobbyClient": {
+          "$path": "src/client/lobby"
+        }
+      },
+      "$properties": {
+        "DevTouchMovementMode": "DynamicThumbstick",
+        "DevComputerMovementMode": "KeyboardMouse"
+      }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": true
+      }
+    },
+    "TextChatService": {
+      "$properties": {
+        "ChatVersion": "TextChatService"
+      }
+    },
+    "VoiceChatService": {
+      "$properties": {
+        "UseAudioApi": "Enabled",
+        "EnableDefaultVoice": false
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 16.35,
+        "Brightness": 2.6,
+        "OutdoorAmbient": [
+          0.38,
+          0.4,
+          0.44
+        ],
+        "Ambient": [
+          0.34,
+          0.32,
+          0.29
+        ],
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.35,
+        "EnvironmentDiffuseScale": 0.8,
+        "EnvironmentSpecularScale": 0.8,
+        "GeographicLatitude": 38,
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
+        "ExposureCompensation": 0.1
+      },
+      "TownColor": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.015,
+          "Contrast": 0.08,
+          "Saturation": -0.08,
+          "TintColor": [
+            1,
+            0.97,
+            0.91
+          ]
+        }
+      },
+      "SoftBloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.12,
+          "Size": 18,
+          "Threshold": 1.8
+        }
+      },
+      "MedievalHaze": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.17,
+          "Offset": 0.08,
+          "Color": [
+            0.8,
+            0.74,
+            0.64
+          ],
+          "Decay": [
+            0.56,
+            0.47,
+            0.38
+          ],
+          "Glare": 0.08,
+          "Haze": 1.1
+        }
+      },
+      "WarmSunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.05,
+          "Spread": 0.55
+        }
+      }
+    },
+    "ReplicatedFirst": {
+      "Loading": {
+        "$path": "src/loading"
+      }
+    },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "ShowcaseMediaPermissions": {
+        "$className": "Folder",
+        "Audio_1841209502": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://1841209502"
+          }
+        },
+        "Audio_9113520892": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://9113520892"
+          }
+        },
+        "Audio_9113763364": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://9113763364"
+          }
+        },
+        "Audio_9114224354": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://9114224354"
+          }
+        },
+        "Audio_9114362615": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://9114362615"
+          }
+        },
+        "Audio_9114855870": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://9114855870"
+          }
+        },
+        "Audio_9116282875": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://9116282875"
+          }
+        },
+        "Audio_9116395089": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://9116395089"
+          }
+        },
+        "Audio_9120585252": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://9120585252"
+          }
+        },
+        "Audio_9120769331": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://9120769331"
+          }
+        },
+        "Audio_9120972321": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://9120972321"
+          }
+        },
+        "Audio_85510111893090": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://85510111893090"
+          }
+        },
+        "Audio_93280438567176": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://93280438567176"
+          }
+        },
+        "Audio_99649863026699": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://99649863026699"
+          }
+        },
+        "Audio_108306323478967": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://108306323478967"
+          }
+        },
+        "Audio_118107681971739": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://118107681971739"
+          }
+        },
+        "Audio_118369528607423": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://118369528607423"
+          }
+        },
+        "Audio_120826832167033": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://120826832167033"
+          }
+        },
+        "Audio_120866009116648": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://120866009116648"
+          }
+        },
+        "Audio_126726964341960": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://126726964341960"
+          }
+        },
+        "Audio_126739564081315": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://126739564081315"
+          }
+        },
+        "Audio_130698114083234": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://130698114083234"
+          }
+        },
+        "Audio_133804416597931": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://133804416597931"
+          }
+        },
+        "Audio_135861994609977": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://135861994609977"
+          }
+        },
+        "Audio_136675338340276": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://136675338340276"
+          }
+        },
+        "Audio_136856664303661": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://136856664303661"
+          }
+        },
+        "Audio_138384771239589": {
+          "$className": "Sound",
+          "$properties": {
+            "SoundId": "rbxassetid://138384771239589"
+          }
+        },
+        "Image_124539326688511": {
+          "$className": "ImageLabel",
+          "$properties": {
+            "Image": "rbxassetid://124539326688511"
+          }
+        },
+        "Image_113290979781156": {
+          "$className": "ImageLabel",
+          "$properties": {
+            "Image": "rbxassetid://113290979781156"
+          }
+        }
+      }
+    }
+  }
+}

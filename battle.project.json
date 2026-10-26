@@ -1,0 +1,143 @@
+{
+  "name": "GuildCastleWar_Battle",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "ArtAssets": {
+        "$path": "assets/models"
+      },
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "ClientCommon": {
+        "$path": "src/client/common"
+      }
+    },
+    "ServerScriptService": {
+      "Common": {
+        "$path": "src/server/common"
+      },
+      "Battle": {
+        "$path": "src/server/battle"
+      },
+      "LobbyPreview": {
+        "$path": "src/server/lobby",
+        "$properties": {
+          "Disabled": true
+        }
+      }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMaxZoomDistance": 120,
+        "CameraMinZoomDistance": 20,
+        "CharacterUseJumpPower": true,
+        "CharacterJumpPower": 0,
+        "DevTouchMovementMode": "DynamicThumbstick",
+        "DevComputerMovementMode": "KeyboardMouse"
+      },
+      "StarterPlayerScripts": {
+        "BattleClient": {
+          "$path": "src/client/battle"
+        }
+      },
+      "StarterCharacterScripts": {
+        "Health": {
+          "$path": "src/character/Health.server.luau"
+        }
+      }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
+    "TextChatService": {
+      "$properties": {
+        "ChatVersion": "TextChatService"
+      }
+    },
+    "VoiceChatService": {
+      "$properties": {
+        "UseAudioApi": "Enabled",
+        "EnableDefaultVoice": false
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 15.8,
+        "Brightness": 2.6,
+        "OutdoorAmbient": [
+          0.38,
+          0.4,
+          0.44
+        ],
+        "Ambient": [
+          0.28,
+          0.29,
+          0.32
+        ],
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.35,
+        "EnvironmentDiffuseScale": 0.8,
+        "EnvironmentSpecularScale": 0.8,
+        "GeographicLatitude": 38,
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
+        "ExposureCompensation": 0.1
+      },
+      "TownColor": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": 0.015,
+          "Contrast": 0.08,
+          "Saturation": -0.08,
+          "TintColor": [
+            1,
+            0.97,
+            0.91
+          ]
+        }
+      },
+      "SoftBloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.12,
+          "Size": 18,
+          "Threshold": 1.8
+        }
+      },
+      "MedievalHaze": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.17,
+          "Offset": 0.08,
+          "Color": [
+            0.8,
+            0.74,
+            0.64
+          ],
+          "Decay": [
+            0.56,
+            0.47,
+            0.38
+          ],
+          "Glare": 0.08,
+          "Haze": 1.1
+        }
+      },
+      "WarmSunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.05,
+          "Spread": 0.55
+        }
+      }
+    },
+    "ReplicatedFirst": {
+      "Loading": {
+        "$path": "src/loading"
+      }
+    }
+  }
+}
