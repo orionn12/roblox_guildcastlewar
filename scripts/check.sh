@@ -9,6 +9,7 @@ echo "== テスト (Lune)"
 "$T/lune" run tests/sim_castle_refresh.luau
 "$T/lune" run tests/sim_room_chat_revision.luau
 "$T/lune" run tests/sim_oct27_release_visuals.luau
+"$T/lune" run tests/sim_result_arrival.luau
 "$T/lune" run tests/sim_company_skills.luau
 "$T/lune" run tests/sim_oct25_mct.luau
 "$T/lune" run tests/sim_oct25_afternoon.luau
