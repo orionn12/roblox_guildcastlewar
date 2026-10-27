@@ -63,7 +63,14 @@ local function roomDetails(parent: Instance, center: Vector3, side: number)
 		detail(parent, "RoomWainscot", Vector3.new(57, 3.2, 0.4), center + Vector3.new(0, 1.8, dz), wood, Enum.Material.WoodPlanks)
 		detail(parent, "WainscotRail", Vector3.new(57, 0.3, 0.7), center + Vector3.new(0, 3.5, dz), trim, Enum.Material.Wood)
 	end
-	local ceiling = detail(parent, "RoomCeiling", Vector3.new(72, 2, 46), center + Vector3.new(0, 23, 0), stone, Enum.Material.Cobblestone)
+	local ceiling = detail(parent, "RoomCeiling", Vector3.new(64, 2, 44), center + Vector3.new(side * 3, 23, 0), stone, Enum.Material.Slate)
+	parent:SetAttribute("CutawayCenter", center + Vector3.new(side * 3, 0, 0))
+	parent:SetAttribute("CutawaySize", Vector3.new(64, 22, 44))
+	for _, dz in { -23, 23 } do
+		detail(parent, "RoomRoofRim", Vector3.new(72, 2, 2), center + Vector3.new(0, 23, dz), stone, Enum.Material.Slate)
+	end
+	detail(parent, "RoomRoofRim", Vector3.new(7, 2, 44), center + Vector3.new(-side * 32.5, 23, 0), stone, Enum.Material.Slate)
+	detail(parent, "RoomRoofRim", Vector3.new(1, 2, 44), center + Vector3.new(side * 35.5, 23, 0), stone, Enum.Material.Slate)
 	ceiling.CanQuery = true
 	ceiling:SetAttribute("RoomRoof", true)
 	ceiling.CastShadow = false
@@ -264,7 +271,7 @@ function CastleLobby.build(): Folder
 	for _, side in { -1, 1 } do
 		for i = 1, 7 do
 			local center = Layout.roomCenter(if side < 0 then i else i + 8)
-			detail(root, "RoomCoverJoin", Vector3.new(72, 2, 12), center + Vector3.new(0, 23, 29), stone, Enum.Material.Slate)
+			detail(root, "RoomCoverJoin", Vector3.new(72, 2, 10), center + Vector3.new(0, 23, 29), stone, Enum.Material.Slate)
 		end
 	end
 	-- 大広間と部屋の間は厚い石組み（通路は作らない）。部屋ごとの入口の通路だけを空ける

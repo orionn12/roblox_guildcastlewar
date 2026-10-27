@@ -25,7 +25,10 @@ for _, p in lobby:GetDescendants() do
 end
 for i = 1, 16 do
 	local roof = lobby["FlagRoom" .. i].RoomCeiling
-	assert(roof.Size.X >= 62 and roof.Size.Z >= 46, "stone cover reaches every room edge")
+	assert(
+		roof.Size.X == 64 and roof.Size.Z == 44 and lobby["FlagRoom" .. i]:FindFirstChild("RoomRoofRim"),
+		"inner cover opens while the roof over the walls remains"
+	)
 	assert(roof.Material == lobby.CastleFloor.Material and roof.Color == lobby.CastleFloor.Color, "roof matches masonry")
 end
 local player = rt:addPlayer("CastleViewer")

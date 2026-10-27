@@ -92,15 +92,16 @@ function Style.apply(root: Instance)
 			or p.Name == "RoomFloor"
 			or p.Name == "StartFloor"
 			or p.Name == "WornPaving"
-		if material == Enum.Material.Slate and (p.Name:find("Roof") or p.Name == "CastleSpire") then
+		if not interior and material == Enum.Material.Slate and (p.Name:find("Roof") or p.Name == "CastleSpire") then
 			continue
 		end
-		if railings and p:IsDescendantOf(railings) then
-			p.Material, p.MaterialVariant, p.Color = Enum.Material.Marble, "", Color3.fromRGB(243, 240, 229)
-		elseif
-			interior
-			and (material == Enum.Material.Cobblestone or material == Enum.Material.Slate or material == Enum.Material.Sandstone or material == Enum.Material.Marble)
-			and p.Name ~= "HearthOpening"
+		if
+			(railings and p:IsDescendantOf(railings))
+			or (
+				interior
+				and (material == Enum.Material.Cobblestone or material == Enum.Material.Slate or material == Enum.Material.Sandstone or material == Enum.Material.Marble)
+				and p.Name ~= "HearthOpening"
+			)
 		then
 			p.Material, p.MaterialVariant, p.Color = Enum.Material.Slate, "CastleFlagstone", Color3.fromRGB(218, 210, 194)
 		elseif not paving and (material == Enum.Material.Cobblestone or material == Enum.Material.Brick or material == Enum.Material.Rock) then
@@ -141,7 +142,7 @@ function Style.fountain(parent: Instance, pos: Vector3)
 	require(script.Parent.CastleWater).decorate(water)
 	local pillar = stone("FountainCore", Vector3.new(1.1, 3.6, 1.1), Vector3.new(0, 1.8, 0))
 	pillar.CanCollide = true
-	local bowl = stone("FountainBowl", Vector3.new(0.5, 3.4, 3.4), Vector3.new(0, 3.5, 0))
+	local bowl = stone("FountainBowl", Vector3.new(0.5, 2.4, 2.4), Vector3.new(0, 3.5, 0))
 	bowl.Shape = Enum.PartType.Cylinder
 	bowl.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
 	local emitter = Instance.new("ParticleEmitter")
@@ -157,20 +158,14 @@ function Style.fountain(parent: Instance, pos: Vector3)
 	local spout = stone("FountainSpout", Vector3.new(0.5, 0.3, 0.5), Vector3.new(0, 3.9, 0))
 	nozzle.Parent = spout
 	emitter.Parent = nozzle
-	local top = Instance.new("Attachment")
-	top.Name = "JetTop"
-	top.CFrame = CFrame.new(0, 2.7, 0)
-	top.Parent = spout
-	local jet = Instance.new("Beam")
-	jet.Name, jet.Attachment0, jet.Attachment1 = "FlowingWaterJet", nozzle, top
-	jet.Width0, jet.Width1, jet.FaceCamera = 0.48, 0.2, true
-	jet.Color = ColorSequence.new(Color3.fromRGB(180, 232, 245))
-	jet.Transparency = NumberSequence.new(0.12, 0.55)
-	jet.Texture, jet.TextureSpeed, jet.TextureLength = "rbxasset://textures/particles/smoke_main.dds", 2.5, 1
-	jet.LightEmission, jet.Parent = 0.3, spout
+	local middle = stone("FountainMiddleBowl", Vector3.new(0.4, 4.2, 4.2), Vector3.new(0, 1.9, 0))
+	middle.Shape = Enum.PartType.Cylinder
+	middle.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
 	local collision = stone("FountainCollider", Vector3.new(6.5, 7, 6.5), Vector3.new(0, 3.5, 0))
 	collision.Transparency, collision.CanCollide, collision.CanQuery, collision.CastShadow = 1, true, true, false
 	require(script.Parent.EnvironmentalAudio).water(water, 6)
+	game:GetService("CollectionService"):AddTag(model, "FlowingFountain")
+	game:GetService("CollectionService"):AddTag(spout, "FountainFlowSpout")
 end
 function Style.battle(root: Instance)
 	local floors = root:FindFirstChild("Floors")

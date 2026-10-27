@@ -13,6 +13,7 @@ function WorldEffects.start()
 		return
 	end
 	started = true
+	require(script.Parent.FountainFlow).start()
 	ClientSettings.start()
 	local phone = Input.TouchEnabled and not Input.MouseEnabled
 	-- プレイスに残る旧効果を重ねない。個人設定から管理する効果へ統一する。

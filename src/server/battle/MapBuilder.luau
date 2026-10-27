@@ -87,7 +87,7 @@ local function buildEdge(parent: Instance, edge: MapGen.EdgeType?, center: Vecto
 		segment(gw / 2 + side / 2, side)
 		-- 門の上の梁と柱（見た目で「狭い門」と分かるように）
 		local beamSize = if alongX then Vector3.new(gw + 2, 2, T + 1) else Vector3.new(T + 1, 2, gw + 2)
-		part(parent, "GateBeam", beamSize, CFrame.new(center + Vector3.new(0, H + 1, 0)), COLORS.gate, Enum.Material.Wood)
+		part(parent, "GateBeam", beamSize, CFrame.new(center + Vector3.new(0, H + 1, 0)), COLORS.wall, Enum.Material.Cobblestone)
 		for _, s in { -1, 1 } do
 			local off = s * (gw / 2 + 0.75)
 			local pos = center + (if alongX then Vector3.new(off, H / 2 + 1, 0) else Vector3.new(0, H / 2 + 1, off))

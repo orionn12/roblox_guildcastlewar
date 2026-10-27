@@ -108,7 +108,8 @@ local function updateOcclusion(camPos: Vector3, target: Vector3)
 	local roomTarget = if body then body.Position else target
 	if lobby then
 		for _, room in lobby:GetChildren() do
-			local center, size = room:GetAttribute("Center"), room:GetAttribute("RoomSize")
+			local center = room:GetAttribute("CutawayCenter") or room:GetAttribute("Center")
+			local size = room:GetAttribute("CutawaySize") or room:GetAttribute("RoomSize")
 			if room:GetAttribute("CameraCutawayRoom") and typeof(center) == "Vector3" and typeof(size) == "Vector3" then
 				local margin = if occupiedRoom == room then 0.8 else 0
 				if math.abs(roomTarget.X - center.X) <= size.X / 2 + margin and math.abs(roomTarget.Z - center.Z) <= size.Z / 2 + margin then
@@ -127,6 +128,10 @@ local function updateOcclusion(camPos: Vector3, target: Vector3)
 	end
 	for room in rooms do
 		for _, p in room:GetChildren() do
+			local center = room:GetAttribute("Center")
+			if p:IsA("BasePart") and p.Name == "RoomRoofRim" and typeof(center) == "Vector3" and p.Position.Z > center.Z + 21 then
+				hits[p] = true
+			end
 			if p:IsA("BasePart") and (p.Name == "RoomDivider" or p.Name == "RoomPrivacyWall" or p.Name == "DoorArch") then
 				hits[p] = true
 			end

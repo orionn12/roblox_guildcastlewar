@@ -80,8 +80,8 @@ local ctx = rt:createClient(a)
 local camera = rt:require(ctx, rep.BattleClientModules.CameraController)
 camera.start()
 for _, roomIndex in { 1, 9 } do
-	local center = layout.roomCenter(roomIndex)
-	for _, x in { -33, -25, 0, 25, 33 } do
+	local center = lobby["FlagRoom" .. roomIndex]:GetAttribute("CutawayCenter")
+	for _, x in { -31, -25, 0, 25, 31 } do
 		local pos = center + R.Vector3.new(x, 3, 0)
 		a.Character.HumanoidRootPart.CFrame = R.CFrame.new(pos)
 		camera.setFocusImmediate(pos)

@@ -1158,11 +1158,6 @@ function Art.deployHall(parent: Instance, minX: number, maxX: number, depth: num
 		)
 		crest.CastShadow = false
 	end
-	-- 屋根の梁（見下ろしで中が見えるよう、梁だけ）
-	for x = minX + 20, maxX - 20, 40 do
-		local beam = Art.part(parent, "HallRoofBeam", Vector3.new(1.4, 1.2, depth), CFrame.new(x, wallHeight + 4, depth / 2), TIMBER, Enum.Material.Wood)
-		game:GetService("CollectionService"):AddTag(beam, "CameraOccluder")
-	end
 end
 
 -- 城の見た目（設計書 2.2・4.6）。判定の部品（壁・床・高台）は変えず、装飾だけを足す（判定なし）。
