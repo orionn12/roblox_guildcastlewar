@@ -868,10 +868,10 @@ local function activityOf(
 	}
 end
 
--- 10/25会社決定：所属ギルド・同盟で出撃すると1.5倍。傭兵と臨時ギルドは1倍。
+-- 10/27会社変更：正規ギルドへ傭兵として参加した場合も1.5倍。臨時ギルドだけ1倍。
 local function fightsAsGuild(info: PlayerInfo): boolean
 	local g = guilds[info.guildId]
-	return g ~= nil and not g.temporary and not info.mercenary
+	return g ~= nil and not g.temporary
 end
 
 local function activityObserved(c: CombatService.Contribution): number

@@ -1035,9 +1035,6 @@ function Art.symbolShrine(parent: Instance, center: Vector3, cellSize: number)
 			l.Parent = fire
 		end
 	end
-	for _, side in { -1, 1 } do
-		Art.balustrade(f, CFrame.new(center + Vector3.new(side * 10, 0, -10)), 9)
-	end
 end
 
 -- 出撃の間（設計書 #176。2026-10-17 ユーザー報告：開始位置が草の上 → 1つの部屋から始まる）。

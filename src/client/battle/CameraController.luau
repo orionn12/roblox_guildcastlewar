@@ -128,10 +128,6 @@ local function updateOcclusion(camPos: Vector3, target: Vector3)
 	end
 	for room in rooms do
 		for _, p in room:GetChildren() do
-			local center = room:GetAttribute("Center")
-			if p:IsA("BasePart") and p.Name == "RoomRoofRim" and typeof(center) == "Vector3" and p.Position.Z > center.Z + 21 then
-				hits[p] = true
-			end
 			if p:IsA("BasePart") and (p.Name == "RoomDivider" or p.Name == "RoomPrivacyWall" or p.Name == "DoorArch") then
 				hits[p] = true
 			end

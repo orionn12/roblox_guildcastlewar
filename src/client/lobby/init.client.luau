@@ -230,12 +230,20 @@ local function fitHeader()
 	top.Size = UDim2.new(1, -168, 0, if phone then 36 else 44)
 	limit.MaxSize = Vector2.new(if phone then 620 else 980, if phone then 36 else 44)
 	statusLabel.TextSize = if phone then 14 else 24
-	mission.Size = UDim2.new(if phone then 0.6 else 0.85, 0, 0, if phone then 30 else 58)
+	local viewport = Ui.viewportSize(workspace.CurrentCamera)
+	local fontSize = if phone then 15 else 25
+	local available = math.max(150, viewport.X - (if phone then 205 else 290))
+	local measured = Vector2.new(available - 20, if phone then 34 else 60)
+	pcall(function()
+		measured = game:GetService("TextService"):GetTextSize(mission.Text, fontSize, T.bold, Vector2.new(available - 20, 1000))
+	end)
+	mission.Size = UDim2.fromOffset(math.min(available, measured.X + 20), measured.Y + 12)
+	mission.TextScaled = false
 	missionLimit.MaxTextSize = if phone then 15 else 25
 	mission.TextSize = if phone then 15 else 25
 	mission.Font = T.bold
-	operatorNotice.Position = UDim2.fromOffset(12, if phone then 40 else 68)
-	operatorNotice.Size = UDim2.new(if phone then 0.85 else 0.8, 0, 0, if phone then 76 else 112)
+	operatorNotice.Position = UDim2.fromOffset(12, mission.Size.Y.Offset + 14)
+	operatorNotice.Size = UDim2.new(0, available, 0, if phone then 76 else 112)
 	operatorNotice.TextSize = if phone then 16 else 24
 	local language = Locale.language()
 	local custom = game.ReplicatedStorage:GetAttribute(if language == "ja" then "OperationsNoticeJa" else "OperationsNoticeEn")

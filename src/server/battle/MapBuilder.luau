@@ -286,6 +286,7 @@ function MapBuilder.build(map: MapGen.Map): Built
 	-- マスの飾り（十字の通り道は空ける：四隅の区画だけに置く）
 	local quadrants = { Vector2.new(1, 1), Vector2.new(-1, 1), Vector2.new(1, -1), Vector2.new(-1, -1) }
 	local rails = CastleTerrain.build(root, highFolder, map, dims)
+	CastleTerrain.clearCanalWalls(walls, -math.floor(map.height / 2) * S)
 	-- 柵の窓の柵本体：腰の高さの低い柵（見た目）と、人だけを止める見えない壁。どちらも Railings に入れ、
 	-- 攻撃の当たり判定（CombatService）は Railings を通り抜ける
 	for _, plan in fencePlans do
@@ -366,7 +367,7 @@ function MapBuilder.build(map: MapGen.Map): Built
 		Color3.fromRGB(70, 205, 235),
 		Enum.Material.Neon
 	)
-	-- 台座を縁取る金属と光柱は装飾のみ。戦闘の当たり判定・経路は変えない。
+	-- 台座の縁取りのみ。上向きの光柱は会社指示で撤去。
 	for _, offset in { Vector3.new(0, 0.9, -3.7), Vector3.new(0, 0.9, 3.7), Vector3.new(-3.7, 0.9, 0), Vector3.new(3.7, 0.9, 0) } do
 		local alongX = math.abs(offset.Z) > 0
 		local edge = part(
@@ -380,20 +381,6 @@ function MapBuilder.build(map: MapGen.Map): Built
 		edge.CanCollide = false
 		edge.CanQuery = false
 	end
-	local beam = part(
-		props,
-		"SymbolLightColumn",
-		Vector3.new(17, 1.6, 1.6),
-		CFrame.new(sc + Vector3.new(0, 10, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-		Color3.fromRGB(70, 205, 235),
-		Enum.Material.Neon
-	)
-	beam.Shape = Enum.PartType.Cylinder
-	beam.Transparency = 0.88
-	beam.CanCollide = false
-	beam.CanTouch = false
-	beam.CanQuery = false
-	beam.CastShadow = false
 	symbol.CanCollide = false
 	symbol.CanQuery = false -- 象徴への当たりは CombatService が距離で判定する
 	MedievalArt.symbolShrine(props, sc, S)

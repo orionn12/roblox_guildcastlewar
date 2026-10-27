@@ -10,7 +10,8 @@ function Channels.fit()
 	local phone = Input.TouchEnabled and not Input.KeyboardEnabled and not Input.GamepadEnabled
 	pcall(function()
 		local window = Chat.ChatWindowConfiguration
-		window.WidthScale, window.HeightScale = if phone then 0.6 else 0.7, if phone then 0.24 else 0.55
+		-- These are multipliers of Roblox's default window, not viewport fractions.
+		window.WidthScale, window.HeightScale = if phone then 1 else 2, if phone then 1 else 1.3
 		window.TextSize = if phone then 16 elseif Ui.isGamepad() then 26 else 22
 		Chat.ChatInputBarConfiguration.TextSize = window.TextSize
 		Chat.ChannelTabsConfiguration.TextSize = if phone then 16 else 22

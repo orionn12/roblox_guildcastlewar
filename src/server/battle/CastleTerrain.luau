@@ -232,4 +232,37 @@ function Terrain.build(folder: Folder, high: Folder, map: MapGen.Map, dims: MapG
 	return rails
 end
 
+-- Keep continuous wall faces out of the visible canal; corner posts may remain.
+function Terrain.clearCanalWalls(walls: Instance, canalZ: number)
+	local north, south = canalZ - 3.5, canalZ + 3.5
+	for _, p in walls:GetChildren() do
+		if not p:IsA("BasePart") or p.Name ~= "Wall" then
+			continue
+		end
+		local pos = p.CFrame.Position
+		local z1, z2 = pos.Z - p.Size.Z / 2, pos.Z + p.Size.Z / 2
+		if z2 <= north or z1 >= south then
+			continue
+		end
+		p:SetAttribute("CanalAdjusted", true)
+		if p.Size.X >= p.Size.Z then
+			-- A wall running along the canal belongs on its bank, not in its water.
+			p.CFrame = CFrame.new(pos.X, pos.Y, south + p.Size.Z / 2)
+		else
+			-- Perpendicular walls terminate cleanly at their respective banks.
+			if pos.Z < canalZ then
+				z2 = north
+			else
+				z1 = south
+			end
+			if z2 > z1 then
+				p.Size = Vector3.new(p.Size.X, p.Size.Y, z2 - z1)
+				p.CFrame = CFrame.new(pos.X, pos.Y, (z1 + z2) / 2)
+			else
+				p:Destroy()
+			end
+		end
+	end
+end
+
 return Terrain

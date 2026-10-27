@@ -52,11 +52,12 @@ function Ui.setupScreen()
 		local label = Ui.text(guide, Locale.t("controls.padMenu"), {
 			Name = "ControllerMenuHint",
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -20, 0, 44),
-			Size = UDim2.new(0.65, 0, 0, 26),
+			Position = UDim2.new(1, -20, 0, 4),
+			Size = UDim2.fromOffset(230, 100),
 			TextSize = 14,
 			TextScaled = true,
 			TextXAlignment = Enum.TextXAlignment.Right,
+			TextYAlignment = Enum.TextYAlignment.Top,
 			TextColor3 = Color3.fromRGB(195, 195, 195),
 			BackgroundColor3 = Ui.Theme.bg,
 			BackgroundTransparency = 1,
@@ -69,6 +70,7 @@ function Ui.setupScreen()
 		local function refreshGuide()
 			guide.Enabled = true
 			label.Text = Locale.t(if Ui.isGamepad() then "controls.padMenu" elseif Ui.isTouch() then "controls.touchMenu" else "controls.pcMenu")
+			label.Size = UDim2.fromOffset(if Ui.isTouch() then 165 else 230, if Ui.isTouch() then 48 else 100)
 		end
 		refreshGuide()
 		InputMode.Changed:Connect(refreshGuide)

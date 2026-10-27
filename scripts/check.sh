@@ -14,6 +14,7 @@ echo "== テスト (Lune)"
 "$T/lune" run tests/sim_match_outcome.luau
 "$T/lune" run tests/sim_interior_finish.luau
 "$T/lune" run tests/sim_roof_fountain_revision.luau
+"$T/lune" run tests/sim_oct27_room_ui_followup.luau
 "$T/lune" run tests/sim_company_skills.luau
 "$T/lune" run tests/sim_oct25_mct.luau
 "$T/lune" run tests/sim_oct25_afternoon.luau

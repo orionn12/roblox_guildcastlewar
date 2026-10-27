@@ -273,6 +273,12 @@ function CastleLobby.build(): Folder
 			local center = Layout.roomCenter(if side < 0 then i else i + 8)
 			detail(root, "RoomCoverJoin", Vector3.new(72, 2, 10), center + Vector3.new(0, 23, 29), stone, Enum.Material.Slate)
 		end
+		-- Continue the ceiling after the last room to the shared practice room.
+		-- These fixed caps never participate in the occupied-room cutaway.
+		detail(root, "RoomRowEndCover", Vector3.new(102, 2, 13), Vector3.new(side * 115, 23, 293.5), stone, Enum.Material.Slate)
+		detail(root, "RoomRowStartCover", Vector3.new(71, 2, 59), Vector3.new(side * 130.5, 23, -196.5), stone, Enum.Material.Slate)
+		detail(root, "PracticeWingCover", Vector3.new(126, 2, 80), Vector3.new(side * 103, 23, 340), stone, Enum.Material.Slate)
+		detail(root, "OuterWallCoping", Vector3.new(4, 2, 526), Vector3.new(side * 164, 23, 37), stone, Enum.Material.Slate)
 	end
 	-- 大広間と部屋の間は厚い石組み（通路は作らない）。部屋ごとの入口の通路だけを空ける
 	for _, side in { -1, 1 } do
@@ -289,7 +295,8 @@ function CastleLobby.build(): Folder
 				local mass =
 					piece(root, "HallMasonry", Vector3.new(31, 22, z2 - z1), Vector3.new(side * 79.5, 11, (z1 + z2) / 2), stone, Enum.Material.Cobblestone)
 				CollectionService:AddTag(mass, "CameraOccluder")
-				local cap = detail(root, "MasonryCoping", Vector3.new(26, 2, z2 - z1), Vector3.new(side * 77, 23, (z1 + z2) / 2), trim, Enum.Material.Sandstone)
+				local cap =
+					detail(root, "MasonryCoping", Vector3.new(31, 2, z2 - z1), Vector3.new(side * 79.5, 23, (z1 + z2) / 2), trim, Enum.Material.Sandstone)
 				CollectionService:AddTag(cap, "CameraOccluder")
 			end
 		end

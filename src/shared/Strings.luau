@@ -212,8 +212,8 @@ local S: { [string]: Entry } = {
 		en = "Break the symbol deep in the castle to claim it for your guild! Defend it to the end to win.",
 	},
 	["travel.guild"] = {
-		ja = "臨時ギルドより、ギルドで出撃したほうが、もらえるお金が{guild}倍",
-		en = "Deploy with a guild instead of a temporary guild to earn {guild}x money.",
+		ja = "臨時ギルドより、ギルドで正規メンバー、傭兵として参加するほうが、もらえるお金が{guild}倍",
+		en = "Join an established guild as a member or mercenary instead of a temporary guild to earn {guild}x money.",
 	},
 	["travel.member"] = {
 		ja = "Roblox Plus/Premium の会員は、もらえるお金が{member}倍。ギルドでの出撃と合わせると{both}倍",
@@ -433,8 +433,8 @@ local S: { [string]: Entry } = {
 	["board.dailyBattleClaimed"] = { ja = "✓ 初出撃ボーナス 受取済み", en = "✓ First battle bonus claimed" },
 	["board.dailyWinAvailable"] = { ja = "初勝利ボーナス（お金2割増し）受取可能！", en = "First win bonus (+20% gold) available!" },
 	["board.guildBonus"] = {
-		ja = "所属ギルド・同盟で出撃すると、お金が1.5倍。傭兵・臨時ギルドは1倍",
-		en = "Deploy with your guild or alliance for x1.5 money. Mercenaries and temporary guilds get x1.",
+		ja = "ギルド・同盟へ正規メンバー、傭兵として参加すると、お金が1.5倍。臨時ギルドは1倍",
+		en = "Join an established guild or alliance as a member or mercenary for x1.5 money. Temporary guilds get x1.",
 	},
 	["board.dailyWinClaimed"] = { ja = "✓ 初勝利ボーナス 受取済み", en = "✓ First win bonus claimed" },
 	["board.battles"] = { ja = "進行中の大戦（途中参加）", en = "Battles in progress (join midway)" },
@@ -1184,13 +1184,13 @@ local S: { [string]: Entry } = {
 	["help.close"] = { ja = "閉じる", en = "Close" },
 	["controls.padHint"] = { ja = "左スティック：移動　右：照準", en = "Left stick: move · Right stick: aim" },
 	["controls.pcMenu"] = {
-		ja = "WASD：移動　1〜4 / QERF：技　E：入口　Tab：メニュー",
-		en = "WASD: move · 1–4 / QERF: skills · E: entrance · Tab: menu",
+		ja = "WASD：移動\n1〜4 / QERF：技\nE：入口\nTab：メニュー",
+		en = "WASD: move\n1–4 / QERF: skills\nE: entrance\nTab: menu",
 	},
-	["controls.touchMenu"] = { ja = "左：移動　技ボタン：方向を選んで離す", en = "Left: move · Skills: drag direction and release" },
+	["controls.touchMenu"] = { ja = "左：移動\n技ボタン：方向を選んで離す", en = "Left: move\nSkills: drag direction and release" },
 	["controls.padMenu"] = {
-		ja = "Y / △：メニュー　A / ×：決定　B / ○：戻る　X / □：入口",
-		en = "Y / △: menu · A / ×: select · B / ○: back · X / □: interact",
+		ja = "Y / △：メニュー\nA / ×：決定\nB / ○：戻る\nX / □：入口",
+		en = "Y / △: menu\nA / ×: select\nB / ○: back\nX / □: interact",
 	},
 	["help.guidePad"] = {
 		ja = "【コントローラー操作】\n・左スティック：移動、右スティック：照準\n・LB/L1、RB/R1、LT/L2、RT/R2：技1〜4\n・照準：右スティックで方向を指定（距離は固定）\n・Y/△：画面のメニューを選ぶ・選択を終了\n・十字キー：項目移動、A/×：決定、B/○：戻る\n・X/□：近くの入口を開く\n・戦闘中の十字キー上：攻撃ピン、下：定型文\n・設定・装備・掲示板もメニューから選べます",

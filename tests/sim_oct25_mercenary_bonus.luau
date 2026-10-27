@@ -1,5 +1,5 @@
 --!strict
--- 同じギルド陣営の所属メンバーと傭兵でも、倍率は参加資格に応じて分ける。
+-- 10/27：正規ギルドの所属メンバー・傭兵は同じ倍率、臨時ギルドは通常倍率。
 local Runtime = require("./sim/Runtime")
 local rt = Runtime.new({ live = true, jobId = "bonus-audit", privateServerId = "psid-bonus" })
 rt:mountProject("battle.project.json")
@@ -40,7 +40,7 @@ for _ = 1, 10 do
 end
 assert(match.setRemaining(1), "試合終了")
 rt:run(3)
-for _, pair in { { member, true }, { merc, false }, { temp, false } } do
+for _, pair in { { member, true }, { merc, true }, { temp, false } } do
 	local result = store.get(pair[1]).lastResult
 	assert(result, "結果を保存")
 	local found = false
@@ -52,4 +52,4 @@ for _, pair in { { member, true }, { merc, false }, { temp, false } } do
 	assert(found == pair[2], pair[1].Name .. " ギルド倍率の資格が正しい")
 end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS guild member gets x1.5; mercenary in same guild side and temporary side get x1")
+print("PASS established guild member and mercenary get x1.5; temporary guild gets x1")
