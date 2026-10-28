@@ -574,7 +574,8 @@ handlers.rollGacha = function(player, payload)
 	-- 購入したお金（paid）を使うときだけ、地域の規則（有料のランダム要素の制限）を確かめる
 	local mayUsePaid = false
 	if data.gold.free < cost then
-		if not Monetization.canBuy(player) then
+		-- Existing paid balances are not a new sale; keep the policy check during beta.
+		if not Monetization.canReceivePaidItem(player) then
 			return fail("gacha.paidRestricted")
 		end
 		mayUsePaid = true

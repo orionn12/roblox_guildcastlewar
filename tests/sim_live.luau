@@ -64,7 +64,7 @@ if phase == "lobby" then
 	end
 
 	for i, p in players do
-		check(req(p, "chooseStarter", ({ "warrior", "scout", "mage", "healer" })[i]).ok, `{p.Name} が最初の職業を選ぶ`)
+		check(req(p, "chooseStarter", ({ "warrior", "scout", "mage", "archer" })[i]).ok, `{p.Name} が最初の職業を選ぶ`)
 	end
 	local a = req(alice, "createGuild", { name = "赤の旗団", color = 1 })
 	check(a.ok, "ギルド作成（赤）")

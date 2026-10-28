@@ -17,6 +17,7 @@ local S: { [string]: Entry } = {
 	["stats.economy.goldSink"] = { ja = "お金の使用量", en = "Gold spent" },
 	["stats.economy.gachaDraws"] = { ja = "ガチャの抽選回数", en = "Gacha draws" },
 	["stats.economy.healerPurchases"] = { ja = "ヒーラーの解放数", en = "Healer unlocks" },
+	["stats.invite.PromptOpened"] = { ja = "招待画面を開いた回数", en = "Invite prompts opened" },
 	["stats.invite.InviteSent"] = { ja = "友達への招待数", en = "Invites sent" },
 	["stats.invite.InviteArrived"] = { ja = "招待からの初回到着数", en = "Invite arrivals" },
 	["stats.invite.InviteJoined"] = { ja = "合流の移動成功数", en = "Successful join teleports" },

@@ -11,7 +11,7 @@ local Travel = require(script.Parent.Travel)
 local PostLobby = require(script.Parent.PostMatchLobby)
 local Stats = require(script.Parent.Statistics)
 local Service = {}
-local invitedBy: { [Player]: number } = {}
+local preparedUntil: { [Player]: number } = {}
 local busy: { [Player]: boolean } = {}
 local lastPresence: { [number]: any } = {}
 local beforeJoin: ((Player) -> ())? = nil
@@ -152,13 +152,6 @@ function Service.join(player: Player): (boolean, string?)
 	return ok, if ok then nil else "battle.teleportFailed"
 end
 function Service.start(leaveFlag: ((Player) -> ())?)
-	pcall(function()
-		game:GetService("SocialService").GameInvitePromptClosed:Connect(function(_player, recipients)
-			if type(recipients) == "table" then
-				Stats.add("invite.InviteSent", #recipients)
-			end
-		end)
-	end)
 	beforeJoin = leaveFlag
 	local limiter = Net.rateLimiter(0.5, 3)
 	Net.func("FriendInvite").OnServerInvoke = function(player: Player, action: any)
@@ -167,7 +160,22 @@ function Service.start(leaveFlag: ((Player) -> ())?)
 		end
 		busy[player] = true
 		local success, result = pcall(function(): any
-			if action == "info" then
+			if action == "preparePrompt" then
+				local launch = Bridge.createInviteLaunch(player.UserId)
+				if launch then
+					preparedUntil[player] = os.clock() + 60
+				else
+					preparedUntil[player] = nil
+				end
+				return { ok = launch ~= nil, launchData = launch }
+			elseif action == "promptOpened" then
+				if (preparedUntil[player] or 0) <= os.clock() then
+					return { ok = false, message = "common.invalid" }
+				end
+				preparedUntil[player] = nil
+				Stats.add("invite.PromptOpened")
+				return { ok = true }
+			elseif action == "info" then
 				local id = Service.inviter(player)
 				local target = if id then Bridge.getFriendPresence(id) else nil
 				local data = Store.get(player)
@@ -185,7 +193,15 @@ function Service.start(leaveFlag: ((Player) -> ())?)
 		return if success then result else { ok = false, message = "friend.joinFailed" }
 	end
 	local function arrived(player: Player)
-		if Service.inviter(player) then
+		local inviter = Service.inviter(player)
+		for _ = 1, 10 do
+			if inviter or not player.Parent then
+				break
+			end
+			task.wait(1)
+			inviter = Service.inviter(player)
+		end
+		if inviter then
 			local ok, data: any = pcall(function()
 				return player:GetJoinData()
 			end)
@@ -201,7 +217,7 @@ function Service.start(leaveFlag: ((Player) -> ())?)
 		task.defer(arrived, player)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		invitedBy[player], busy[player], lastPresence[player.UserId] = nil, nil, nil
+		preparedUntil[player], busy[player], lastPresence[player.UserId] = nil, nil, nil
 	end)
 	for _, p in Players:GetPlayers() do
 		task.defer(arrived, p)

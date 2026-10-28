@@ -18,6 +18,12 @@ local before = store.get(p).gold.free
 rt:run(2)
 assert(rt:invokeServer("LobbyRequest", p, "rollGacha", 1).ok, "free gacha remains usable")
 assert(store.get(p).gold.free == before - config.Gacha.PullCost, "free draw uses the correct free currency")
+store.update(p, function(data)
+	data.gold = { free = 0, paid = config.Gacha.PullCost }
+end)
+rt:run(2)
+assert(rt:invokeServer("LobbyRequest", p, "rollGacha", 1).ok, "Existing paid balances remain usable under the policy check during beta")
+assert(store.get(p).gold.paid == 0 and not monetization.canBuy(p), "Legacy spending does not reopen new purchases")
 local oldReceipt = { PlayerId = p.UserId, ProductId = config.Products.GachaOnce.productId, PurchaseId = "before-sales-suspension" }
 assert(rt.services.MarketplaceService.ProcessReceipt(oldReceipt) == R.Enum.ProductPurchaseDecision.PurchaseGranted, "old purchase receipt is still fulfilled")
 local receipts = #store.get(p).receipts

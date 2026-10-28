@@ -160,6 +160,28 @@ local MATCHES = "MatchInfo_v1"
 local BATTLES = "Battles_v1"
 local TICKETS = "Tickets_v1"
 
+-- Public invite launch data contains an opaque reference, never a reserved-server code.
+function MatchBridge.createInviteLaunch(userId: number): string?
+	local token = game:GetService("HttpService"):GenerateGUID(false)
+	local ok = call("FriendInviteLaunch_v1", function(m)
+		m:SetAsync(token, userId, 24 * 60 * 60)
+		return true
+	end)
+	return if ok then "gcw1:" .. token else nil
+end
+function MatchBridge.inviteLaunchOwner(launch: any): number?
+	if type(launch) ~= "string" or #launch > 100 then
+		return nil
+	end
+	local token = launch:match("^gcw1:([%w%-]+)$")
+	if not token then
+		return nil
+	end
+	local _, owner = call("FriendInviteLaunch_v1", function(m)
+		return m:GetAsync(token)
+	end)
+	return if type(owner) == "number" then owner else nil
+end
 function MatchBridge.setFriendPresence(userId: number, presence: any)
 	return call("FriendPresence_v1", function(m)
 		m:SetAsync(tostring(userId), presence, 60)

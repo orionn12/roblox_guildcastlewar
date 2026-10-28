@@ -633,8 +633,17 @@ local function onPlayerAdded(player: Player)
 	local joinOk, joined: any = pcall(function()
 		return player:GetJoinData()
 	end)
-	if joinOk and joined.ReferredByPlayerId and joined.ReferredByPlayerId > 0 and joined.SourcePlaceId ~= Config.LobbyPlaceId then
-		if require(Common.FriendService).routeToLobby(player) then
+	if joinOk and not isTest and joined.SourcePlaceId ~= Config.LobbyPlaceId then
+		local friends = require(Common.FriendService)
+		local inviter = friends.inviter(player)
+		for _ = 1, 10 do
+			if inviter or not player.Parent then
+				break
+			end
+			task.wait(1)
+			inviter = friends.inviter(player)
+		end
+		if inviter and friends.routeToLobby(player) then
 			return
 		end
 	end
@@ -1525,6 +1534,10 @@ local function expectedArrivals(): number
 	return n
 end
 
+local function phaseIs(expected: string): boolean
+	return phase == expected
+end
+
 local function runLoop()
 	local generation = matchSerial
 	while true do
@@ -1533,13 +1546,13 @@ local function runLoop()
 		phaseEndsAt = now() + (if isTest then 3 else Config.Match.ArrivalWaitSeconds)
 		setStartGate(true)
 		broadcast()
-		while now() < phaseEndsAt and phase == "waiting" and generation == matchSerial do
+		while now() < phaseEndsAt and phaseIs("waiting") and generation == matchSerial do
 			if not isTest and #Players:GetPlayers() >= expectedArrivals() then
 				break
 			end
 			task.wait(0.5)
 		end
-		if phase ~= "waiting" or generation ~= matchSerial then
+		if not phaseIs("waiting") or generation ~= matchSerial then
 			return
 		end
 		if not isTest and #Players:GetPlayers() == 0 then
@@ -1552,7 +1565,7 @@ local function runLoop()
 		broadcast()
 		feed({ t = "announce", key = "announce.soon" })
 		task.wait(Config.Match.CountdownSeconds)
-		if (phase :: string) ~= "countdown" or generation ~= matchSerial then
+		if not phaseIs("countdown") or generation ~= matchSerial then
 			return
 		end
 
@@ -1572,7 +1585,7 @@ local function runLoop()
 		local reason = "time"
 		lastCombatAt = now()
 		local lastCombatTotal = combatTotal()
-		while now() < phaseEndsAt and phase == "running" and generation == matchSerial do
+		while now() < phaseEndsAt and phaseIs("running") and generation == matchSerial do
 			local t = now()
 			for _, p in Players:GetPlayers() do
 				sampleActivity(p)
@@ -1604,12 +1617,12 @@ local function runLoop()
 			task.wait(0.25)
 		end
 
-		if phase ~= "running" or generation ~= matchSerial then
+		if not phaseIs("running") or generation ~= matchSerial then
 			return
 		end
 		finishMatch(reason)
 		task.wait(Config.Match.ResultSeconds)
-		if generation ~= matchSerial or phase ~= "ended" then
+		if generation ~= matchSerial or not phaseIs("ended") then
 			return
 		end
 		openRooms()
@@ -1622,7 +1635,7 @@ end
 local function configureCombat()
 	CombatService.start({
 		canFight = function()
-			return phase == "running"
+			return phaseIs("running")
 		end,
 		symbolAttackable = symbolAttackable,
 		symbolPosition = function()

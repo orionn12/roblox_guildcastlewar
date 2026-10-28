@@ -16,7 +16,10 @@ echo "== テスト (Lune)"
 "$T/lune" run tests/sim_roof_fountain_revision.luau
 "$T/lune" run tests/sim_oct27_room_ui_followup.luau
 "$T/lune" run tests/sim_oct28_core.luau
+"$T/lune" run tests/sim_oct28_guard_rewards.luau
 "$T/lune" run tests/sim_oct28_social_stats.luau
+"$T/lune" run tests/sim_oct28_invite_prompt.luau
+"$T/lune" run tests/sim_oct28_invite_prompt.luau unsupported
 "$T/lune" run tests/sim_company_skills.luau
 "$T/lune" run tests/sim_oct25_mct.luau
 "$T/lune" run tests/sim_oct25_afternoon.luau

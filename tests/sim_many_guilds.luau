@@ -11,7 +11,7 @@ local phase = process.args[1] or "lobby"
 local STORE_FILE = "build/sim_many_guilds.json"
 local LOBBY_PLACE, BATTLE_PLACE = 111, 222
 local COUNT = tonumber(process.args[2]) or 16 -- 2 つ目の引数で人数（＝ギルドの数）を変えられる。1 サーバーの上限は 40 人
-local JOBS = { "warrior", "scout", "mage", "healer", "archer" }
+local JOBS = { "warrior", "scout", "mage", "archer" }
 
 local failures = {}
 local function check(cond, msg)

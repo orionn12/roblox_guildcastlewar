@@ -41,6 +41,8 @@ local function applyLightProperties(instance, properties)
 			instance.TimeOfDay = string.format("%02d:%02d:00", math.floor(value), math.floor((value % 1) * 60))
 		elseif name == "Technology" then
 			instance.Technology = roblox.Enum.Technology[value]
+		elseif name == "LightingStyle" then
+			instance.LightingStyle = roblox.Enum.LightingStyle[value]
 		elseif type(value) == "table" then
 			instance[name] = roblox.Color3.new(value[1], value[2], value[3])
 		else

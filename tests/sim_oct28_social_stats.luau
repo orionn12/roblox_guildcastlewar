@@ -21,15 +21,17 @@ assert(ok, "招待試験のギルド作成")
 guild.members[tostring(member.UserId)] = { name = member.Name, role = "member" }
 local bridge = rt.requireInstance(common.MatchBridge)
 local friend = rt.requireInstance(common.FriendService)
+local launch = assert(bridge.createInviteLaunch(host.UserId))
+assert(#launch <= 200, "Official launch-data size limit")
 for _, p in { member, merc, stranger } do
 	p.GetJoinData = function()
-		return { ReferredByPlayerId = host.UserId }
+		return { LaunchData = launch }
 	end
 end
 rt.friends[host.UserId .. ":" .. member.UserId] = true
 rt.friends[host.UserId .. ":" .. merc.UserId] = true
 assert(friend.inviter(stranger) == nil, "友達でない相手の申告は拒否")
-assert(friend.inviter(member) == host.UserId, "Robloxの紹介元と友達関係を検証")
+assert(friend.inviter(member) == host.UserId, "Server-issued launch reference and friendship are both verified")
 bridge.setFriendPresence(
 	host.UserId,
 	{ name = host.DisplayName, place = 222, privateId = "battle", team = guild.id, guild = guild.id, lobbyJob = "invite-lobby" }
@@ -88,7 +90,7 @@ end
 assert(friend.inviter(forged) == host.UserId, "Verified internal hops retain the inviter")
 local stats = rt.requireInstance(common.Statistics)
 stats.add("economy.goldSource", 125)
-stats.add("invite.InviteSent", 2)
+stats.add("invite.PromptOpened", 2)
 stats.flush()
 local snapshot = stats.snapshot()
 assert(snapshot.ok and snapshot.counts["economy.goldSource"] == 125, "匿名集計を永続化")

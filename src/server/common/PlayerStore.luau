@@ -166,6 +166,9 @@ end
 
 -- 最初の職業を選び、その初期装備一式を受け取る。すでに選んでいたら false
 function PlayerStore.chooseStarter(data: Data, jobId: string): boolean
+	if not table.find(Jobs.starterChoices, jobId) then
+		return false
+	end
 	local kit = Loadout.randomStarterKit(jobId)
 	if not kit then
 		return false

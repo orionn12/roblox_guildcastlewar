@@ -412,7 +412,16 @@ do
 		ctx.prompt:Fire(gachaPrompt)
 		rt:run(1)
 		local shade = ui and ui:FindFirstChild("Shade")
-		local pull1 = shade and findText(shade, "1回引く")
+		local pull1 = nil
+		if shade then
+			for _, button in descendants(shade, "TextButton") do
+				if button.Text:match("^1回引く") then
+					pull1 = button
+					break
+				end
+			end
+		end
+		check(pull1 ~= nil, "Single draw button must exist")
 		if pull1 then
 			rt:click(pull1)
 			rt:run(1)
@@ -443,7 +452,7 @@ do
 			end
 		end
 
-		-- 10連引きの検証
+		-- 11連引きの検証
 		local pull10 = shade and findText(shade, "11回引く")
 		if pull10 then
 			rt:click(pull10)
@@ -456,10 +465,10 @@ do
 					end
 				end
 			end
-			check(countCards == 10, `ロビー: 10連ガチャの結果カード数が10個になっていない（{countCards}）`)
-			-- 10連：押すと最後まで飛ばして、10枚そろう
+			check(countCards == 11, `ロビー: 11連ガチャの結果カード数が11個になっていない（{countCards}）`)
+			-- 11連：押すと最後まで飛ばして、11枚そろう
 			local reveal = ui:FindFirstChild("GachaReveal")
-			check(reveal ~= nil, "ロビー: 10連の受け取り演出が出ない")
+			check(reveal ~= nil, "ロビー: 11連の受け取り演出が出ない")
 			if reveal then
 				rt:run(1)
 				rt:click(reveal)
@@ -470,7 +479,7 @@ do
 						cards += 1
 					end
 				end
-				check(cards == 10, `ロビー: 10連の札が10枚でない（{cards}）`)
+				check(cards == 11, `ロビー: 11連の札が11枚でない（{cards}）`)
 				local receive = reveal:FindFirstChild("GachaReceive", true)
 				if receive then
 					rt:click(receive)

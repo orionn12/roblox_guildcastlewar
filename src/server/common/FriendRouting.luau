@@ -12,7 +12,7 @@ function Routing.inviter(player: Player): number?
 	if not ok then
 		return nil
 	end
-	local id = data.ReferredByPlayerId
+	local id = Bridge.inviteLaunchOwner(data.LaunchData)
 	if (type(id) ~= "number" or id <= 0) and data.SourceGameId == game.GameId and type(data.TeleportData) == "table" then
 		id = data.TeleportData.friendInviter
 	end

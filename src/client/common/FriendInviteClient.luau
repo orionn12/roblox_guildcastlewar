@@ -15,7 +15,19 @@ function Invite.open()
 		return
 	end
 	local ok = pcall(function()
-		Social:PromptGameInvite(Players.LocalPlayer)
+		local prepared = Net.func("FriendInvite"):InvokeServer("preparePrompt")
+		if not prepared.ok then
+			error("Invite preparation unavailable")
+		end
+		local options = Instance.new("ExperienceInviteOptions")
+		options.LaunchData = prepared.launchData
+		Social:PromptGameInvite(Players.LocalPlayer, options)
+		options:Destroy()
+		task.spawn(function()
+			pcall(function()
+				Net.func("FriendInvite"):InvokeServer("promptOpened")
+			end)
+		end)
 	end)
 	if not ok then
 		Ui.toast("friend.unavailable", "error")

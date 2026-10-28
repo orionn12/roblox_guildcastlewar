@@ -569,6 +569,12 @@ local afterSetWeapons = p1Entity and p1Entity.actives or {}
 check(#afterSetWeapons > 0, "セット2の武器が反映される")
 
 -- 練習場内に留まったまま職業変更（setJob）を行うと即座に新職の装備へ更新される（C-46）
+check(not req(p1, "setJob", "healer").ok, "Healer must first be unlocked")
+PlayerStore.update(p1, function(data)
+	data.points = 50
+end)
+check(req(p1, "exchange", "job_healer").ok, "Healer unlock costs 50 points")
+check(PlayerStore.get(p1).points == 0, "Healer exchange deducts exactly 50 points")
 local jobRes = req(p1, "setJob", "healer")
 check(jobRes.ok, "ヒーラーへ職業変更成功")
 rt:run(0.5)
