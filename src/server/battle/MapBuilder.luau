@@ -254,7 +254,11 @@ function MapBuilder.build(map: MapGen.Map): Built
 	-- 角の柱
 	for y = 0, Ht do
 		for x = 0, W do
-			part(walls, "Pillar", Vector3.new(3, H + 1, 3), CFrame.new(minX + x * S, (H + 1) / 2, -y * S), COLORS.pillar, Enum.Material.Cobblestone)
+			local post =
+				part(walls, "Pillar", Vector3.new(3, H + 1, 3), CFrame.new(minX + x * S, (H + 1) / 2, -y * S), COLORS.pillar, Enum.Material.Cobblestone)
+			if x == 0 or x == W then
+				post:SetAttribute("OuterCorner", true)
+			end
 		end
 	end
 	-- スタート地点の囲い（出撃の間の壁）

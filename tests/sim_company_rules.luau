@@ -12,6 +12,7 @@ local shared = rt.game:GetService("ReplicatedStorage"):FindFirstChild("Shared")
 local config = rt.requireInstance(shared:FindFirstChild("Config"))
 config.Symbol.MaxHp = 1
 config.Symbol.InvulnerableSeconds = 1
+config.Symbol.SiegePerSecond = 0 -- 囲まれて削れる仕組み（#350）は sim_oct28_core で確認
 config.Match.HoldToWinSeconds = 3600
 config.Match.DurationSeconds = 3600
 rt.requireInstance(shared:FindFirstChild("Net")).setup()

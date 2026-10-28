@@ -7,6 +7,7 @@ local shared = rt.game:GetService("ReplicatedStorage"):FindFirstChild("Shared")
 local config = rt.requireInstance(shared:FindFirstChild("Config"))
 config.Symbol.MaxHp = 1 -- ダメージ量・攻略時間はtests/run.luauの実際の設定で別途検証
 config.Symbol.InvulnerableSeconds = 2
+config.Symbol.SiegePerSecond = 0 -- 囲まれて削れる仕組み（#350）は sim_oct28_core で確認。ここは攻撃での奪い合いだけ
 config.Match.HoldToWinSeconds = 4
 config.Match.ResultSeconds = 1
 config.Match.RoomSecondsInTest = 2

@@ -42,6 +42,8 @@ wall.Size, wall.CFrame, wall.Anchored, wall.Parent = V(20, 10, 0.5), CF(0, 5, -1
 combat.refreshWallParams()
 local function reset()
 	rt:run(3)
+	-- 前の段階の火傷（30%）が残って次の段階のダメージに混ざらないよう、技の状態を消す（2026-10-28 Claude）
+	combat.clearAll()
 	combat.graceMovement(a.Character, 10)
 	combat.graceMovement(b.Character, 10)
 	attacker.root.CFrame, target.root.CFrame = CF(0, 3, 0), CF(0, 3, -5)

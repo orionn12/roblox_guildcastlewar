@@ -1399,15 +1399,9 @@ local function selectSkillTarget(e: Entity, w: Weapon, dir: Vector3): any
 	end
 	for _, a in entities do
 		if a ~= e and a.alive and isEnemy(e, a) ~= friendly and (friendly or CombatService.canSee(e, a)) then
+			-- 影縫いは足止めの条件がなくても指定できる（条件は発動の時点で見る。2026-10-28 会社 #349）
 			local eligible = true
-			if w.mechanic == "shadow_pin" then
-				eligible = false
-				for _, kind in { "slow", "root", "stun", "freeze" } do
-					if Combat.hasStatus(a.statuses, kind, now()) then
-						eligible = true
-					end
-				end
-			elseif w.mechanic == "word_bind" then
+			if w.mechanic == "word_bind" then
 				eligible = a.casting ~= nil
 			end
 			if eligible then
@@ -2092,6 +2086,18 @@ local function execute(e: Entity, weapon: Weapon, dir: Vector3, target: Vector3?
 		)
 	then
 		if lock.entity then
+			-- 影縫い：発動の時点で相手が鈍足・移動不可・スタン・氷結のどれでもなければ不発（CT には入る。#349）
+			if weapon.mechanic == "shadow_pin" then
+				local held = false
+				for _, kind in { "slow", "root", "stun", "freeze" } do
+					if Combat.hasStatus(lock.entity.statuses, kind, now()) then
+						held = true
+					end
+				end
+				if not held then
+					return
+				end
+			end
 			CombatService.damageEntity(e, lock.entity, weapon, weapon.damage)
 			if weapon.mechanic == "drain" then
 				fx({ t = "companyBolt", from = origin, model = lock.entity.model, kind = "drain" })

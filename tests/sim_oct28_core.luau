@@ -1,5 +1,7 @@
 --!strict
 local Runtime = require("./sim/Runtime")
+local roblox = require("@lune/roblox")
+local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local rt = Runtime.new()
 rt:mountProject("battle.project.json")
 local rep = rt.game.ReplicatedStorage
@@ -28,6 +30,13 @@ for _, wall in built.folder.Walls:GetChildren() do
 	end
 end
 assert(z < 0, "水路を保持")
+-- #347：水路に柱だけ・水につかった柱を残さない（外周の角の柱は残す）
+for _, post in built.folder.Walls:GetChildren() do
+	if post.Name == "Pillar" and not post:GetAttribute("OuterCorner") then
+		local pz = post.CFrame.Position.Z
+		assert(pz + post.Size.Z / 2 <= z - 3.5 or pz - post.Size.Z / 2 >= z + 3.5, "水路の中に柱がない")
+	end
+end
 rt:runServerScript("Battle")
 local player = rt:addPlayer("DefenderTester")
 rt:run(15)
@@ -42,12 +51,34 @@ for _, e in combat.allEntities() do
 		guard = e
 	end
 end
-assert(guard and guard.model:GetAttribute("CombatStrength") == 0.7, "通常の守備兵は7割")
+assert(guard and guard.model:GetAttribute("CombatStrength") == 0.6, "通常の守備兵は6割（#348）")
 assert(guard.model:FindFirstChild("GuardHelmet"), "顔を覆う兜を装備")
 local lo = rt.requireInstance(rep.Shared.Loadout)
-assert(guard.stats.maxHp == math.floor(lo.computeStats(guard.passives).maxHp * 0.7), "最大HPへ倍率を適用")
+assert(guard.stats.maxHp == math.floor(lo.computeStats(guard.passives).maxHp * 0.6), "最大HPへ倍率を適用")
+-- #350：城主以外のキャラが象徴のまわりにいると、人数に関係なく一定の速さで削れる
+local config = rt.requireInstance(rep.Shared.Config)
+local _, builtMap = match.getMap()
+local function nearSymbol(p, dx)
+	local c = p.Character
+	c:PivotTo(CFrame.new(builtMap.symbolPosition + Vector3.new(dx, 0, 4)))
+	combat.graceMovement(c, 10)
+end
+nearSymbol(player, 0)
+local before = match.symbolHpForTest()
+rt:run(2)
+local eroded = before - match.symbolHpForTest()
+assert(math.abs(eroded - config.Symbol.SiegePerSecond * 2) <= config.Symbol.SiegePerSecond * 0.6, `1人で一定の速さで削れる（{eroded}）`)
 local p2 = rt:addPlayer("EnemyTester")
 rt:run(1)
+if p2.Character then
+	nearSymbol(p2, 3)
+	nearSymbol(player, 0)
+	before = match.symbolHpForTest()
+	rt:run(2)
+	eroded = before - match.symbolHpForTest()
+	assert(math.abs(eroded - config.Symbol.SiegePerSecond * 2) <= config.Symbol.SiegePerSecond * 0.6, `2人でも同じ速さ（{eroded}）`)
+end
+player.Character:PivotTo(CFrame.new(builtMap.symbolPosition + Vector3.new(0, 0, 200)))
 assert(match.hitSymbolForTest(player, 100000), "占領を検査")
 rt:run(1)
 assert(rt.workspace:GetAttribute("DefenderCount") == 0, "人の敵がいれば撤退")

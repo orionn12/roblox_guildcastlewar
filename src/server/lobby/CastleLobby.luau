@@ -314,12 +314,14 @@ function CastleLobby.build(): Folder
 	practice.Name, practice.Parent = "PracticeRoom", root
 	practice:SetAttribute("Center", Layout.PracticeCenter)
 	piece(practice, "PracticeRoomFloor", Vector3.new(76, 0.12, 60), Vector3.new(0, 0.06, 330), trim, Enum.Material.Slate).CanCollide = false
+	-- 2026-10-28 会社 #346：左右の壁と前後の壁の角にくぼみがあった。左右の壁を前後の壁の外側の面（z 298〜362）まで、
+	-- 前後の壁を左右の壁の外側の面（x ±40）まで伸ばして、四隅をすき間なくつなぐ
 	for _, x in { -39, 39 } do
-		piece(practice, "RoomDivider", Vector3.new(2, 24, 62), Vector3.new(x, 12, 330), stone, Enum.Material.Cobblestone)
+		piece(practice, "RoomDivider", Vector3.new(2, 24, 64), Vector3.new(x, 12, 330), stone, Enum.Material.Cobblestone)
 	end
-	piece(practice, "RoomDivider", Vector3.new(76, 24, 2), Vector3.new(0, 12, 361), stone, Enum.Material.Cobblestone)
-	for _, x in { -24, 24 } do
-		piece(practice, "RoomDivider", Vector3.new(28, 24, 2), Vector3.new(x, 12, 299), stone, Enum.Material.Cobblestone)
+	piece(practice, "RoomDivider", Vector3.new(80, 24, 2), Vector3.new(0, 12, 361), stone, Enum.Material.Cobblestone)
+	for _, x in { -25, 25 } do
+		piece(practice, "RoomDivider", Vector3.new(30, 24, 2), Vector3.new(x, 12, 299), stone, Enum.Material.Cobblestone)
 		vase(practice, Vector3.new(x, 0, 293))
 	end
 	piece(practice, "DoorArch", Vector3.new(20, 10, 2), Vector3.new(0, 19, 299), stone, Enum.Material.Slate)

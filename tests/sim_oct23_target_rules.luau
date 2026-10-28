@@ -98,7 +98,12 @@ assert(combat.useSkill(caster, 1, dir))
 rt:run(1)
 assert(ally.humanoid.Health > 20, "selected ally is healed")
 reset("stealth_pin")
-assert(not combat.useSkill(caster, 1, dir), "pin requires crowd control")
+-- #349：足止めのない敵も指定できるが、発動の時点で条件を満たさなければ不発（CT に入る）
+assert(combat.useSkill(caster, 1, dir), "pin can select an uncontrolled target")
+rt:run(0.4)
+assert(not foe.statuses.stun, "pin fizzles on an uncontrolled target")
+assert((caster.cooldowns[1] or 0) > rt.workspace:GetServerTimeNow(), "fizzled pin still enters cooldown")
+reset("stealth_pin")
 foe.statuses.root = { endsAt = rt.workspace:GetServerTimeNow() + 20, immuneUntil = 0 }
 assert(combat.useSkill(caster, 1, dir))
 rt:run(0.4)

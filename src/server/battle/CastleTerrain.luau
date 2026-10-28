@@ -232,16 +232,25 @@ function Terrain.build(folder: Folder, high: Folder, map: MapGen.Map, dims: MapG
 	return rails
 end
 
--- Keep continuous wall faces out of the visible canal; corner posts may remain.
+-- Keep continuous wall faces and posts out of the visible canal.
+-- 2026-10-28 会社 #347：水路に柱だけ立っているところ・縦の城壁が水路を横切るところの水につかった柱はなくす。
+-- 縦の壁は岸で止まり、水路とくっついた状態（通れなくてよい）。
 function Terrain.clearCanalWalls(walls: Instance, canalZ: number)
 	local north, south = canalZ - 3.5, canalZ + 3.5
 	for _, p in walls:GetChildren() do
-		if not p:IsA("BasePart") or p.Name ~= "Wall" then
+		if not p:IsA("BasePart") or (p.Name ~= "Wall" and p.Name ~= "Pillar") then
 			continue
 		end
 		local pos = p.CFrame.Position
 		local z1, z2 = pos.Z - p.Size.Z / 2, pos.Z + p.Size.Z / 2
 		if z2 <= north or z1 >= south then
+			continue
+		end
+		if p.Name == "Pillar" then
+			-- 外周の壁の上の柱（いちばん西と東）は外壁の角なので残す
+			if not p:GetAttribute("OuterCorner") then
+				p:Destroy()
+			end
 			continue
 		end
 		p:SetAttribute("CanalAdjusted", true)

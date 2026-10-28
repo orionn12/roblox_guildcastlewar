@@ -40,14 +40,54 @@ function Invite.start()
 	started = true
 	local gui = Ui.screen("FriendInviteUi", 8)
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	local icon = Ui.button(gui, "✉ " .. Locale.t("friend.invite"), Invite.open, {
+	-- 2026-10-28 会社 #345：白い四角（✉ の字がない）で悪い位置だった。
+	-- 図形で描いたフレンドのマークを付け、右上の操作ガイド（❓）のすぐ下・ミニマップ（右上150幅）の左に置く。
+	local icon = Ui.button(gui, "", Invite.open, {
 		Name = "InviteFriends",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -92),
-		Size = UDim2.fromOffset(156, 42),
-		TextScaled = true,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -168, 0, 8),
+		Size = UDim2.fromOffset(if Ui.isGamepad() then 168 else 132, if Ui.isGamepad() then 44 else 36),
 		Visible = false,
 	})
+	local mark = Instance.new("Frame")
+	mark.Name = "FriendMark"
+	mark.BackgroundTransparency = 1
+	mark.AnchorPoint = Vector2.new(0, 0.5)
+	mark.Position = UDim2.new(0, 8, 0.5, 0)
+	mark.Size = UDim2.fromScale(0.8, 0.8)
+	mark.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	mark.Parent = icon
+	local function shape(name: string, x: number, y: number, w: number, h: number, round: number, color: Color3)
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.BorderSizePixel = 0
+		f.Position = UDim2.fromScale(x, y)
+		f.Size = UDim2.fromScale(w, h)
+		f.BackgroundColor3 = color
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(round, 0)
+		c.Parent = f
+		f.Parent = mark
+		return f
+	end
+	local light, dim = Color3.fromRGB(255, 236, 190), Color3.fromRGB(200, 178, 135)
+	-- 後ろの友達・前の自分（頭と肩）と、右上の「＋」
+	shape("FriendHeadBack", 0.62, 0.3, 0.26, 0.26, 0.5, dim)
+	shape("FriendBodyBack", 0.62, 0.72, 0.46, 0.34, 0.45, dim)
+	shape("FriendHead", 0.36, 0.38, 0.3, 0.3, 0.5, light)
+	shape("FriendBody", 0.36, 0.84, 0.54, 0.36, 0.45, light)
+	shape("FriendPlusH", 0.9, 0.16, 0.3, 0.09, 0.3, Color3.fromRGB(120, 230, 140))
+	shape("FriendPlusV", 0.9, 0.16, 0.09, 0.3, 0.3, Color3.fromRGB(120, 230, 140))
+	local label = Ui.text(icon, Locale.t("friend.invite"), {
+		Name = "InviteLabel",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.new(0.62, 0, 0.7, 0),
+		TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	label.ZIndex = icon.ZIndex + 1
 	local busy = false
 	local join = Ui.button(gui, "", function()
 		if busy then

@@ -383,8 +383,8 @@ local settings: { [string]: any } = {
 		cooldown = 15.0,
 		mct = 0,
 		castTime = 0.0,
-		description = "足止め中の敵を必ず3秒スタン（回避・耐性無視）。影縛りを維持したまま暗殺剣・串刺しへつなげる。影へピンを刺す",
-		englishDescription = "Guaranteed 3-second stun on a controlled foe, ignoring evasion and resistance. Preserves Shadow Bind and does not restrict your own actions.",
+		description = "足止め中の敵を必ず3秒スタン（回避・耐性無視）。足止めのない敵も指定できるが、発動の時点で足止め中でなければ不発。影縛りを維持したまま暗殺剣・串刺しへつなげる。影へピンを刺す",
+		englishDescription = "Guaranteed 3-second stun on a controlled foe, ignoring evasion and resistance. Any foe can be targeted, but it fizzles if the foe is not controlled when it lands. Preserves Shadow Bind and does not restrict your own actions.",
 	},
 	word_bind = {
 		cooldown = 12.0,

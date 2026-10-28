@@ -802,6 +802,34 @@ local function onSymbolHit(attacker: CombatService.Entity, amount: number)
 	end
 end
 
+-- 象徴のまわりに城主以外のキャラがいると、人数に関係なく一定の速さで削れる（#350）。
+-- 割れたときは、いちばん近くにいたキャラのチームが城主になる。
+local function erodeSymbol(dt: number)
+	if not built or dt <= 0 then
+		return
+	end
+	local center = built.symbolPosition
+	local nearest: CombatService.Entity? = nil
+	local nearestDistance = math.huge
+	for _, e in CombatService.allEntities() do
+		if e.alive and e.root and e.root.Parent and symbolAttackable(e) then
+			local d = (e.root.Position - center).Magnitude
+			if d <= Config.Symbol.SiegeRadius and d < nearestDistance then
+				nearest, nearestDistance = e, d
+			end
+		end
+	end
+	if not nearest then
+		return
+	end
+	local amount = math.min(Config.Symbol.SiegePerSecond * dt, math.max(0, symbol.hp))
+	nearest.contribution.symbolDamage += amount
+	symbol.hp -= amount
+	if symbol.hp <= 0 then
+		capture(nearest)
+	end
+end
+
 -- 撃破 ---------------------------------------------------------------
 
 local function onDeath(victim: CombatService.Entity, killer: CombatService.Entity?, assisters: { CombatService.Entity })
@@ -1585,8 +1613,11 @@ local function runLoop()
 		local reason = "time"
 		lastCombatAt = now()
 		local lastCombatTotal = combatTotal()
+		local lastErode = now()
 		while now() < phaseEndsAt and phaseIs("running") and generation == matchSerial do
 			local t = now()
+			erodeSymbol(t - lastErode)
+			lastErode = t
 			for _, p in Players:GetPlayers() do
 				sampleActivity(p)
 			end
@@ -2068,6 +2099,10 @@ function MatchService.spawnCFrameFor(guildId: string): CFrame?
 end
 
 -- 練習試合/テスト用：象徴のHPを設定してアラートや攻略のシミュレーションを行う
+function MatchService.symbolHpForTest(): number
+	return symbol.hp
+end
+
 function MatchService.setSymbolHpForTest(hp: number, maxHp: number?): boolean
 	if not isTest then
 		return false
