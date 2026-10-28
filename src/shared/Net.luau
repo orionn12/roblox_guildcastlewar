@@ -36,6 +36,7 @@ Net.Events = {
 }
 
 Net.Functions = {
+	"FriendInvite",
 	"Operations",
 	"AdminRoom",
 	"EquipmentRequest",

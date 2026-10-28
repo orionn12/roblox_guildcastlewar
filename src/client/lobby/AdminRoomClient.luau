@@ -79,6 +79,15 @@ function Room.start()
 		station("ops.inbox", Layout.Center + Vector3.new(42, 2, -24), function()
 			require(Rep.ClientCommon.OperationsPanel).inbox(gui)
 		end)
+		station("ops.statistics", Layout.Center + Vector3.new(-28, 2, -36), function()
+			require(Rep.ClientCommon.OperationsPanel).statistics(gui)
+		end)
+		local board = piece("StatisticsBoard", Vector3.new(16, 7, 0.5), Layout.Center + Vector3.new(-28, 6, -39), Color3.fromRGB(16, 24, 22))
+		local face = Instance.new("SurfaceGui")
+		face.Face, face.Parent = Enum.NormalId.Back, board
+		local title = Instance.new("TextLabel")
+		title.Size, title.BackgroundTransparency, title.TextScaled = UDim2.fromScale(1, 1), 1, true
+		title.Text, title.TextColor3, title.Parent = Locale.t("ops.statistics"), Color3.fromRGB(120, 240, 170), face
 		station("ops.showcase", Layout.Center + Vector3.new(-42, 2, -24), function()
 			require(Rep.ClientCommon.OperationsPanel).showcase(gui, function(id)
 				request("showcase", id)
@@ -110,7 +119,7 @@ function Room.start()
 				zoneButton.Text = if zoneIndex == 0 then Locale.t("adminChat.hall") else Locale.t("adminChat.room", { n = zoneIndex })
 			end)
 			local status = Ui.text(list, "", { Size = UDim2.new(1, 0, 0, 200) })
-			for _, mode in { "public", "guild", "team" } do
+			for _, mode in { "public", "team", "guild" } do
 				Ui.button(list, Locale.t("chat.channel." .. mode), function()
 					local rows = request("chat", mode, if zoneIndex == 0 then "hall" else "room" .. zoneIndex)
 					local lines = {}

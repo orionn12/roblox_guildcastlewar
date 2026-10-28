@@ -41,6 +41,15 @@ function Profile.migrate(source: any, catalog: Equipment.Catalog, discardedIds: 
 		end
 	end
 	local nextData = table.clone(source)
+	local entitlements: { [string]: boolean } = if type(source.specialJobs) == "table" then table.clone(source.specialJobs) else {}
+	nextData.specialJobs = entitlements
+	if source.healerAccessMigrated ~= true then
+		-- Existing players previously had free healer access; preserve that entitlement.
+		if source.starterChosen == true or source.job == "healer" then
+			entitlements.healer = true
+		end
+		nextData.healerAccessMigrated = true
+	end
 	local owned: { [string]: boolean } = {}
 	local retired: { [string]: boolean } = {}
 	if type(source.retiredItems) == "table" then

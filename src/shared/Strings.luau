@@ -6,6 +6,37 @@
 type Entry = { ja: string, en: string }
 
 local S: { [string]: Entry } = {
+	["ops.previousDay"] = { ja = "前の日へ（過去7日）", en = "Previous day (last 7 days)" },
+	["ops.nextDay"] = { ja = "次の日へ", en = "Next day" },
+	["stats.connections"] = { ja = "接続回数", en = "Connections" },
+	["stats.newPlayers"] = { ja = "新規プレイヤー数", en = "New players" },
+	["stats.guard.defended"] = { ja = "守備兵団が守り切った試合", en = "Matches defended by the Guard" },
+	["stats.guard.defeated"] = { ja = "人が城主で終わった試合", en = "Matches won by human teams" },
+	["stats.guard.recaptured"] = { ja = "守備兵団が取り返した回数", en = "Guard recaptures" },
+	["stats.economy.goldSource"] = { ja = "お金の入手量", en = "Gold earned" },
+	["stats.economy.goldSink"] = { ja = "お金の使用量", en = "Gold spent" },
+	["stats.economy.gachaDraws"] = { ja = "ガチャの抽選回数", en = "Gacha draws" },
+	["stats.economy.healerPurchases"] = { ja = "ヒーラーの解放数", en = "Healer unlocks" },
+	["stats.invite.InviteSent"] = { ja = "友達への招待数", en = "Invites sent" },
+	["stats.invite.InviteArrived"] = { ja = "招待からの初回到着数", en = "Invite arrivals" },
+	["stats.invite.InviteJoined"] = { ja = "合流の移動成功数", en = "Successful join teleports" },
+	["stats.job"] = { ja = "職業：{job}", en = "Class: {job}" },
+	["stats.hour"] = { ja = "{hour}時台の延べプレイヤー分", en = "Player-minutes at {hour}:00 JST" },
+	["stats.country"] = { ja = "国・地域：{country}", en = "Country/region: {country}" },
+	["friend.invite"] = { ja = "友達を招待", en = "Invite friends" },
+	["friend.unavailable"] = { ja = "この端末では招待を利用できません", en = "Invites are unavailable on this device." },
+	["friend.joinFailed"] = {
+		ja = "友達に合流できませんでした。少し待ってお試しください",
+		en = "Could not join your friend. Please try again shortly.",
+	},
+	["friend.full"] = { ja = "友達のチームまたは戦場が満員です", en = "Your friend's team or battlefield is full." },
+	["friend.joinBattle"] = { ja = "{name}さんの戦場へ合流", en = "Join {name}'s battle" },
+	["friend.joinLobby"] = { ja = "{name}さんのロビーへ合流", en = "Join {name}'s lobby" },
+	["ops.statistics"] = { ja = "運営統計ボード", en = "Operations statistics" },
+	["ops.statisticsGuide"] = {
+		ja = "{day}（日本時間）／このサーバーの接続人数 {n}\n時間帯は延べプレイヤー分。継続率・全体の同時接続は公式分析で確認。",
+		en = "{day} (JST) / {n} players on this server\nHourly counters are player-minutes. Use Creator Analytics for retention and global concurrency.",
+	},
 	["room.recordTitle"] = { ja = "ギルド戦歴", en = "Guild record" },
 	["chat.channel.public"] = { ja = "全体", en = "Public" },
 	["lobby.operationsNotice"] = { ja = "運営からのお知らせ\n{message}", en = "Operator announcement\n{message}" },
@@ -208,8 +239,8 @@ local S: { [string]: Entry } = {
 	["travel.stage3"] = { ja = "チャージ", en = "Charge" },
 	["travel.stage4"] = { ja = "チャージ満タン", en = "Full Charge" },
 	["travel.symbol"] = {
-		ja = "城の奥にある象徴を壊したギルドが城主！ 守り切るか、最後まで残ったギルドの勝ち",
-		en = "Break the symbol deep in the castle to claim it for your guild! Defend it to the end to win.",
+		ja = "象徴を壊して守備兵団から城を奪おう！ 10分守るか、時間切れで城主なら勝利。守備兵団が守り切ると敗北",
+		en = "Capture the symbol from the Castle Guard! Hold for 10 minutes or own it when time expires. If the Guard holds it, you lose.",
 	},
 	["travel.guild"] = {
 		ja = "臨時ギルドより、ギルドで正規メンバー、傭兵として参加するほうが、もらえるお金が{guild}倍",
@@ -987,6 +1018,7 @@ local S: { [string]: Entry } = {
 		ja = "途中離脱：敗北記録。獲得済みのお金は受取済みです。",
 		en = "Left early: counted as a loss. Earned money has been paid.",
 	},
+	["result.reasonTime"] = { ja = "時間切れで城主が決定", en = "Castle ownership at the time limit decided the winner." },
 	["result.reasonForfeit"] = { ja = "相手がいなくなったため不戦勝", en = "Won by forfeit (no rivals remained)." },
 	["announce.holdWarning"] = { ja = "城主の勝利まで あと1分！", en = "1 minute until the owner wins!" },
 	["announce.time1Min"] = {

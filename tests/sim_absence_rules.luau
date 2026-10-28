@@ -1,6 +1,4 @@
--- 人がいなくなったときの決定ルール（設計書 11.1b G-6 / G-7）：
---  G-6 守り側が全員抜けても試合は続ける（空き城処理は廃止）
---  G-7 人がいるギルドが 1 つだけになったら、その時点で終了・残ったギルドの勝ち
+-- 10/28: departures do not end the match; ownership and normal time limits decide the winner.
 local Runtime = require("./sim/Runtime")
 local roblox = require("@lune/roblox")
 local rt = Runtime.new()
@@ -31,17 +29,22 @@ rt:run(0.6)
 local red = a.guildId
 assert(match.getOwner() == red, "Alice's guild owns the castle")
 
--- G-6/G-7：赤の 2 人が抜ける → 青だけが残る。即座に青の不戦勝で終了
+-- 10/28: One human team remaining no longer grants a forfeit victory.
 rt:removePlayer(alice)
 rt:removePlayer(carol)
 rt:run(1)
-assert(match.getPhase() == "ended" or match.getPhase() == "rooms", `lone guild immediately wins by forfeit ({match.getPhase()})`)
+assert(match.getPhase() == "running", "match continues with one human team")
+assert(match.getOwner() == red, "ownership does not change merely because someone left")
+assert(match.hitSymbolForTest(bob, 10000), "remaining team may capture normally")
+assert(match.getOwner() == combat.entityOf(bob).guildId, "capture transfers ownership")
+assert(match.setRemaining(1), "finish by ordinary time limit")
+rt:run(1.2)
 local result
 for _, e in rt:remoteFired("Feed") do
 	if e.to == bob and e.args[1].t == "result" then
 		result = e.args[1]
 	end
 end
-assert(result and result.won and result.reason == "forfeit", "Bob's guild receives the forfeit victory")
+assert(result and result.won and result.reason == "time", "winner follows ownership at the time limit")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("✓ 城主不在・不戦勝の統合テスト OK")
+print("PASS no forfeit victory; capture and normal time limit determine winner")

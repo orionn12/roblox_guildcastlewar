@@ -29,25 +29,21 @@ rt:run(1)
 rt:run(14)
 assert(match.getPhase() == "running", `combat resets the no-combat timer ({match.getPhase()})`)
 
--- ① そのまま戦闘なし：知らせが出てから解散
-local warned = false
-local result = nil
-for _ = 1, 40 do
-	rt:run(1)
-	for _, e in rt:remoteFired("Feed") do
-		local d = e.args[1]
-		if type(d) == "table" and d.t == "announce" and d.key == "announce.idleWarning" then
-			warned = true
-		end
-		if type(d) == "table" and d.t == "result" and e.to == alice then
-			result = d
-		end
-	end
-	if result then
-		break
+-- No idle warning or idle disband; Castle Guard wins after holding for ten minutes.
+rt:run(40)
+assert(match.getPhase() == "running", "no-combat timer never ends the match")
+for _, e in rt:remoteFired("Feed") do
+	local d = e.args[1]
+	assert(not (type(d) == "table" and d.key == "announce.idleWarning"), "no obsolete warning")
+end
+config.Match.HoldToWinSeconds = 80
+rt:run(20)
+local result
+for _, e in rt:remoteFired("Feed") do
+	if e.to == alice and e.args[1].t == "result" then
+		result = e.args[1]
 	end
 end
-assert(warned, "players are warned before the room closes")
-assert(result ~= nil and result.reason == "idle", `the room closes after the no-combat time ({result and result.reason})`)
+assert(result and not result.won and result.reason == "hold", "guard hold gives humans a defeat")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("✓ 戦闘がなければ部屋を解散するテスト OK")
+print("PASS no idle disband; Castle Guard hold ends in defeat")

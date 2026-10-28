@@ -72,7 +72,8 @@ function Gacha.catalog(): { CatalogEntry }
 			{ id = entry.id, name = entry.name, kind = entry.kind, cost = Config.Gacha.ExchangeGachaItemCost, system = entry.system, jobs = entry.jobs }
 		)
 	end
-	return result -- 未設計の追加職・特殊装備は販売しない。
+	table.insert(result, { id = "job_healer", name = "ヒーラー", kind = "job", cost = Config.Gacha.ExchangeHealerCost })
+	return result -- 未設計の拡張職は販売しない。
 end
 function Gacha.catalogEntry(id: string): CatalogEntry?
 	for _, entry in Gacha.catalog() do

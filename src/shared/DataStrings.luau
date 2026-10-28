@@ -160,13 +160,19 @@ for _, w in require("./Data/BasicSkills") do
 end
 local basicEnglish: { [string]: { string } } = {
 	onehand_sword_p1 = { "Swordsman Guard", "20% more maximum HP and 20% less damage taken." },
-	onehand_sword_p2 = { "Indomitable Heart", "50% chance to remove an inflicted ailment and heal 3% maximum HP. 10 second trigger cooldown." },
+	onehand_sword_p2 = {
+		"Indomitable Heart",
+		"50% chance to remove an inflicted ailment other than instant death and heal 3% maximum HP. 10 second trigger cooldown.",
+	},
 	onehand_sword_p3 = { "Breathing", "20% more maximum HP. Restore 3% maximum HP every 10 seconds." },
 	onehand_sword_p4 = {
 		"Meditation",
 		"After 5 seconds without moving, taking damage or using a skill, heal 1% maximum HP each second. Stationary cooldown recovery is 20% faster.",
 	},
-	twohand_sword_p1 = { "Last Stand", "Once per 3 minutes, survive a lethal hit at 1 HP if initially at least 20% HP, then block damage for 2 seconds." },
+	twohand_sword_p1 = {
+		"Last Stand",
+		"Once per 3 minutes, survive a lethal hit other than instant death at 1 HP if initially at least 20% HP, then block damage for 2 seconds.",
+	},
 	twohand_sword_p2 = { "Assault Stance", "Take 50% less damage for 3 seconds after a movement attack." },
 	twohand_sword_p3 = { "Trample", "Hit at least 3 foes with one area attack to heal 7% maximum HP." },
 	twohand_sword_p4 = { "Intimidation", "Every 30 seconds, nearby foes each have a 30% chance of a 3-second root and a 30% chance of casting interruption." },

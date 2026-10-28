@@ -1,7 +1,4 @@
--- ロビーの部屋の会話は部屋の外へ漏れない（設計書 #174）
---  ・いまいる部屋が属性 LobbyZone に入る（部屋の外は hall）
---  ・通常チャットは同じ部屋の人にだけ届く
---  ・近くのボイスも同じ部屋の人にだけ届く（ギルド・同盟・チームのボイスは部屋に関係なく届く）
+-- Current voice is allies only; retain physical room-zone boundary checks.
 local Runtime = require("./sim/Runtime")
 local roblox = require("@lune/roblox")
 local Policy = require("../src/shared/VoicePolicy")
@@ -13,9 +10,9 @@ end
 local members = { member(1, "near", "room1"), member(2, "near", "room1"), member(3, "near", "hall"), member(4, "near", nil) }
 local ids = Policy.recipients(members[1], members)
 table.sort(ids)
-assert(#ids == 2 and ids[1] == 2 and ids[2] == 4, `近くのボイスは同じ部屋（と場所の分からない人）だけ（{table.concat(ids, ",")}）`)
+assert(#ids == 0, "Legacy proximity voice is disabled; only allies are supported")
 local guildMembers = { member(1, "guild", "room1", "G"), member(5, "guild", "hall", "G") }
-assert(#Policy.recipients(guildMembers[1], guildMembers) == 1, "ギルドのボイスは部屋に関係なく届く")
+assert(#Policy.recipients(guildMembers[1], guildMembers) == 0, "Legacy guild voice is disabled")
 
 local rt = Runtime.new()
 rt:mountProject("lobby.project.json")

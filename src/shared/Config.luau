@@ -13,7 +13,7 @@ Config.BattlePlaceId = 102033014751775
 
 -- #146：無料と同じ抽選を1回直接引く。販売価格10 Robux。通貨は付与しない。
 -- 0は未登録。別の有料抽選・限定商品・大口ゴールドパックは設けない。
-Config.PaidGachaEnabled = false -- Public beta: free draws remain available; no new paid draws.
+Config.PaidGachaEnabled = false -- β期間だけ停止。本公開時にtrueへ戻す。無料抽選・購入済みレシートは維持。
 
 Config.Products = {
 	GachaOnce = { productId = 3718119482, robux = 10, draws = 1 },
@@ -26,8 +26,10 @@ Config.Server = {
 }
 
 Config.Match = {
-	NoCombatDisbandSeconds = 180, -- この間戦闘がなければ部屋を解散（設計書 4.5・#106）
-	NoCombatWarnBeforeSeconds = 30, -- 解散の何秒前に知らせるか
+	DefenderStrength = 0.7,
+	TestDefenderStrength = 1,
+	NoCombatDisbandSeconds = 180, -- 旧設定の互換用。無戦闘で解散する処理は廃止。
+	NoCombatWarnBeforeSeconds = 30, -- 旧設定の互換用。解散予告は行わない。
 	DurationSeconds = 20 * 60,
 	ArrivalWaitSeconds = 30, -- 戦場で全員の到着を待つ上限
 	CountdownSeconds = 10, -- 到着後の出撃カウントダウン
@@ -43,7 +45,7 @@ Config.Match = {
 	LobbyCountdownSeconds = 0, -- 出撃要求から直ちに割り当てる（会社 Q-9）。募集の秒読みなし
 	JoinCutoffSeconds = 5 * 60, -- 残りがこれを切ったら途中参加の締め切り
 	HoldToWinSeconds = 10 * 60, -- 城主が象徴を壊されずにこれだけ守ったら、その時点で勝ち
-	AbsenceRulesInTest = false, -- テスト用：練習試合でも残り1ギルド即勝利ルールを使う
+	AbsenceRulesInTest = false, -- 旧設定の互換用。残り1陣営での即勝利は廃止。
 	RoomSecondsInTest = 20, -- 練習試合で雑談ルームを見せる時間
 	MaxPerTeam = 20, -- ギルド・同盟全体の1試合定員
 	MaxPerTemporaryTeam = 10,
@@ -167,6 +169,7 @@ Config.Gacha = {
 	ExchangeGachaItemCost = 300,
 	ExchangeSpecialItemCost = 150,
 	ExchangeSpecialJobCost = 300, -- 2026-10-14会社決定：追加職300ポイント
+	ExchangeHealerCost = 50, -- 10/28：ヒーラーは特殊職として解放。
 	StarterGold = 1500, -- 最初に配るお金（15 回分。2026-10-22 会社）
 }
 
@@ -197,7 +200,7 @@ Config.Money = {
 	ActiveMovementThreshold = 20, -- 動いたと判定する移動距離（スタッド）
 	ActivityGraceSeconds = 15, -- 行動後の短い待機も行動時間に含める（仮決定）。開始前・放置は含めない。
 	-- 倒れる直前まで行動していた人の復活待ちは行動時間に含める（戦った結果なので。2026-10-03 Claude 仮決定）
-	MatchCap = 300, -- 1 試合で入る上限（3 回分。設計書 11.1b M-2）
+	MatchCap = math.huge, -- 10/28：上限撤廃。旧参照との互換用、計算では使用しない。
 	DailyBattleRate = 0.2, -- 毎日の初出撃は 2 割増し（設計書 6・P-1）
 	DailyWinRate = 0.2, -- 毎日の初勝利は 2 割増し（設計書 6・P-1）
 	PremiumRate = 1.2, -- 会社Q-33。Premium会員のお金のみ。

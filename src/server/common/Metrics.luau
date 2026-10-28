@@ -8,6 +8,7 @@
 -- 送信に失敗してもゲームは止めない。テスト用に直近の記録を Metrics.recent に残す。
 
 local AnalyticsService = game:GetService("AnalyticsService")
+local Statistics = require(script.Parent.Statistics)
 
 local Metrics = {}
 
@@ -47,6 +48,9 @@ local function send(fn: () -> ...any)
 end
 
 function Metrics.onboarding(player: Player, stepName: string)
+	if workspace:GetAttribute("PrivateDebugOwner") ~= nil then
+		return
+	end
 	local step = (Metrics.Onboarding :: any)[stepName]
 	if not step then
 		return
@@ -59,6 +63,10 @@ end
 
 -- 数字の出来事（試合の長さ、待ち時間、ガチャ回数など）
 function Metrics.event(player: Player, name: string, value: number?, fields: { [string]: any }?)
+	if workspace:GetAttribute("PrivateDebugOwner") ~= nil then
+		return
+	end
+	Statistics.event(name, value, fields)
 	remember({ kind = "event", userId = player.UserId, name = name, value = value, fields = fields })
 	send(function()
 		AnalyticsService:LogCustomEvent(player, name, value, fields)
@@ -86,9 +94,13 @@ end
 
 -- お金の出入り。source=true で入り、false で出。how は "Gameplay" / "IAP" / "Shop" など
 function Metrics.gold(player: Player, source: boolean, amount: number, balance: number, how: string, sku: string?)
+	if workspace:GetAttribute("PrivateDebugOwner") ~= nil then
+		return
+	end
 	if amount <= 0 then
 		return
 	end
+	Statistics.add(if source then "economy.goldSource" else "economy.goldSink", amount)
 	remember({ kind = if source then "goldSource" else "goldSink", userId = player.UserId, name = how, value = amount, fields = { sku = sku } })
 	send(function()
 		local flow = if source then Enum.AnalyticsEconomyFlowType.Source else Enum.AnalyticsEconomyFlowType.Sink

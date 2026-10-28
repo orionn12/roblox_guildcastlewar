@@ -234,6 +234,9 @@ function CastleLobby.build(): Folder
 	piece(root, "SortieBackWall", Vector3.new(324, 80, 3), Vector3.new(0, 40, -226.5), stone, Enum.Material.Cobblestone)
 	for _, side in { -1, 1 } do
 		piece(root, "PracticeSideSeal", Vector3.new(122, 24, 2), Vector3.new(side * 101, 12, 299), stone, Enum.Material.Cobblestone)
+		-- The practice wings are inaccessible masonry, not empty covered corridors.
+		piece(root, "PracticeWingFill", Vector3.new(126, 24, 84), Vector3.new(side * 103, 12, 340), stone, Enum.Material.Slate)
+		piece(root, "PracticeFrontSeal", Vector3.new(126, 24, 2), Vector3.new(side * 103, 12, 297), stone, Enum.Material.Slate)
 	end
 	exterior(root)
 	for i = 1, 16 do

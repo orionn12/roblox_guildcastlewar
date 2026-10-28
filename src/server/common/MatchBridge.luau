@@ -71,6 +71,7 @@ export type Ticket = {
 	temporary: boolean?,
 	open: boolean?,
 	requeue: boolean?, -- 前のチームの名簿を検証済み。元の傭兵扱いは保持。
+	inviterId: number?, -- サーバーで検証した友達の招待。合流先でも本人の在席を確認。
 }
 
 -- メモリ上の代わり（SortedMap と同じ使い方の一部だけ）
@@ -158,6 +159,31 @@ local CONTROL = "Control_v1"
 local MATCHES = "MatchInfo_v1"
 local BATTLES = "Battles_v1"
 local TICKETS = "Tickets_v1"
+
+function MatchBridge.setFriendPresence(userId: number, presence: any)
+	return call("FriendPresence_v1", function(m)
+		m:SetAsync(tostring(userId), presence, 60)
+		return true
+	end)
+end
+function MatchBridge.getFriendPresence(userId: number): any
+	local _, result = call("FriendPresence_v1", function(m)
+		return m:GetAsync(tostring(userId))
+	end)
+	return result
+end
+function MatchBridge.admitPostFriend(privateServerId: string, inviterId: number, userId: number): any
+	local _, result = call("PostMatchLobbies_v1", function(m)
+		return m:UpdateAsync(privateServerId, function(old)
+			if not old or not old.members[tostring(inviterId)] then
+				return old
+			end
+			old.members[tostring(userId)] = old.members[tostring(inviterId)]
+			return old
+		end, 24 * 60 * 60)
+	end)
+	return result
+end
 
 local FLAG_TTL = 90
 local MATCH_TTL = 60 * 60

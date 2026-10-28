@@ -16,6 +16,8 @@ local LobbyLayout = require(Shared.LobbyLayout)
 local MapGen = require(Shared.MapGen)
 local MapGeometry = require(Shared.MapGeometry)
 local Scoring = require(Shared.Scoring)
+local Defenders = require(Shared.DefenderRules)
+local humanTeamsSeen: { [string]: boolean } = {}
 local Progression = require(Shared.Progression)
 local Quests = require(Shared.Quests)
 local ActivityClock = require(Shared.ActivityClock)
@@ -178,7 +180,7 @@ local function ensureGuild(id: string, name: string, color: Color3, temporary: b
 	team.TeamColor = brick
 	team:SetAttribute("GuildId", id)
 	team.Parent = Teams
-	local dbGuild = GuildStore.get(id)
+	local dbGuild = if id == Defenders.GuildId then nil else GuildStore.get(id)
 	local mark = if dbGuild and dbGuild.mark then dbGuild.mark else fallbackMark(index)
 	local info: GuildInfo = {
 		id = id,
@@ -605,6 +607,15 @@ local function resolveGuild(player: Player): (string?, string?, Color3?, boolean
 			local chosenOk = if ticket.requeue then MatchRules.canJoin(battleInfo, ticket.guildId) else MatchRules.canJoinAs(battleInfo, ticket.guildId)
 			ok, flag = chosenOk, if chosenOk then ticket.guildId else nil
 		end
+		if ticket.inviterId then
+			local host = playerInfo[ticket.inviterId]
+			ok = host ~= nil
+				and host.guildId == ticket.guildId
+				and (phase == "running" or phase == "countdown")
+				and (counts[ticket.guildId] or 0) < Config.Match.MaxPerTeam
+				and #Players:GetPlayers() <= Config.Server.MaxPlayers
+			flag = if ok then ticket.guildId else nil
+		end
 		if ok and flag then
 			local existing = guilds[flag]
 			if existing then
@@ -619,6 +630,14 @@ local function resolveGuild(player: Player): (string?, string?, Color3?, boolean
 end
 
 local function onPlayerAdded(player: Player)
+	local joinOk, joined: any = pcall(function()
+		return player:GetJoinData()
+	end)
+	if joinOk and joined.ReferredByPlayerId and joined.ReferredByPlayerId > 0 and joined.SourcePlaceId ~= Config.LobbyPlaceId then
+		if require(Common.FriendService).routeToLobby(player) then
+			return
+		end
+	end
 	local data = PlayerStore.get(player) or PlayerStore.load(player)
 	if not data then
 		return
@@ -633,6 +652,7 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	local g = ensureGuild(guildId, name, color, temporary)
+	humanTeamsSeen[guildId] = true
 	if rewardsEnabled then
 		Metrics.onboarding(player, "EnterBattle")
 	end
@@ -682,6 +702,7 @@ local function onPlayerAdded(player: Player)
 		actives = lo.actives,
 		passives = lo.passives,
 	}
+	require(Common.Statistics).add("deployed." .. jobId)
 	player.CharacterAdded:Connect(function(c)
 		onCharacterAdded(player, c)
 	end)
@@ -725,6 +746,9 @@ local function capture(attacker: CombatService.Entity)
 	local t = now()
 	for _, info in playerInfo do
 		trackOwnerContribution(info)
+	end
+	if attacker.guildId == Defenders.GuildId then
+		require(Common.Statistics).add("guard.recaptured")
 	end
 	Scoring.capture(scoring, attacker.guildId, t)
 	symbol.hp = symbol.max
@@ -772,6 +796,13 @@ end
 -- 撃破 ---------------------------------------------------------------
 
 local function onDeath(victim: CombatService.Entity, killer: CombatService.Entity?, assisters: { CombatService.Entity })
+	if killer and phase == "running" then
+		local stats = require(Common.Statistics)
+		local kind = if victim.player then "human" else "guard"
+		local source = if killer.player then "human" else "guard"
+		stats.add("kills." .. source .. "." .. kind .. "." .. tostring(killer.job or "unknown") .. "." .. tostring(victim.lastAttackSkill or "unknown"))
+		stats.add("deaths." .. kind .. "." .. tostring(victim.job or "unknown"))
+	end
 	if killer and phase == "running" then
 		Scoring.kill(scoring, killer.guildId)
 	end
@@ -979,6 +1010,12 @@ local function combatTotal(): number
 end
 
 local function finishMatch(reason: string)
+	local aggregate = require(Common.Statistics)
+	if scoring.owner == Defenders.GuildId then
+		aggregate.add("guard.defended")
+	else
+		aggregate.add("guard.defeated")
+	end
 	for _, player in Players:GetPlayers() do
 		sampleActivity(player)
 	end
@@ -1246,7 +1283,19 @@ local function finishMatch(reason: string)
 				table.insert(targets, gid)
 			end
 			for _, target in targets do
-				local guildResult = { xp = guildXp[target] or 0, won = won, captures = caps, points = pts }
+				local eligible = false
+				for enemy in humanTeamsSeen do
+					if enemy ~= gid then
+						eligible = true
+						break
+					end
+				end
+				local guildResult = {
+					xp = guildXp[target] or 0,
+					won = won and eligible,
+					captures = if won and not eligible then 0 else caps,
+					points = if won and not eligible then 0 else pts,
+				}
 				task.spawn(function()
 					local ok, why = GuildStore.addResult(target, guildResult, summary.matchId)
 					if not ok and why == "failed" then
@@ -1269,7 +1318,11 @@ local roomFolder: Folder? = nil
 
 local function postTeams(): { PostLobby.TeamInfo }
 	local teams = {}
-	for i, gid in guildOrder do
+	for _, gid in guildOrder do
+		if gid == Defenders.GuildId then
+			continue
+		end
+		local i = #teams + 1
 		local g = guilds[gid]
 		local flagGuildId: string? = nil
 		if string.sub(gid, 1, 3) == "al_" then
@@ -1305,8 +1358,8 @@ local function buildRooms()
 	world.setFlagRooms(postTeams())
 	studioPractice().start(roomFolder)
 	table.clear(roomCenters)
-	for i, gid in guildOrder do
-		roomCenters[gid] = LobbyLayout.roomCenter(i)
+	for _, team in postTeams() do
+		roomCenters[team.id] = LobbyLayout.roomCenter(team.room)
 	end
 	if built and built.folder.Parent then
 		for _, piece in built.folder:GetDescendants() do
@@ -1396,6 +1449,10 @@ local function setupMatch(seed: number)
 	end
 	matchSerial += 1
 	scoring = Scoring.new()
+	table.clear(humanTeamsSeen)
+	local guard = ensureGuild(Defenders.GuildId, "守備兵団", Color3.fromRGB(116, 130, 157), true)
+	guard.open = false -- 守備兵団へプレイヤーを傭兵として割り当てない。
+	scoring.owner = Defenders.GuildId
 	symbol.max = Config.Symbol.MaxHp
 	symbol.hp = symbol.max
 	symbol.invulnerableUntil = 0
@@ -1469,17 +1526,21 @@ local function expectedArrivals(): number
 end
 
 local function runLoop()
+	local generation = matchSerial
 	while true do
 		-- 待機：全員の到着か時間切れまで
 		phase = "waiting"
 		phaseEndsAt = now() + (if isTest then 3 else Config.Match.ArrivalWaitSeconds)
 		setStartGate(true)
 		broadcast()
-		while now() < phaseEndsAt do
+		while now() < phaseEndsAt and phase == "waiting" and generation == matchSerial do
 			if not isTest and #Players:GetPlayers() >= expectedArrivals() then
 				break
 			end
 			task.wait(0.5)
+		end
+		if phase ~= "waiting" or generation ~= matchSerial then
+			return
 		end
 		if not isTest and #Players:GetPlayers() == 0 then
 			-- 誰も来なかった
@@ -1491,6 +1552,9 @@ local function runLoop()
 		broadcast()
 		feed({ t = "announce", key = "announce.soon" })
 		task.wait(Config.Match.CountdownSeconds)
+		if (phase :: string) ~= "countdown" or generation ~= matchSerial then
+			return
+		end
 
 		phase = "running"
 		for _, info in playerInfo do
@@ -1499,52 +1563,24 @@ local function runLoop()
 		phaseEndsAt = now() + Config.Match.DurationSeconds
 		setStartGate(false)
 		scoring.ownerSince = now()
+		scoring.heldSince = now()
 		feed({ t = "announce", key = "announce.start" })
 		broadcast()
 		local lastBroadcast = 0
 		local lastPublish = 0
 		local lastCredit = now()
 		local reason = "time"
-		local absenceRules = not isTest or Config.Match.AbsenceRulesInTest
-		-- 3分間戦闘がなければ解散（設計書 4.5・#106）：誰かのHPが減る・象徴や設置物が削られると「戦闘あり」
 		lastCombatAt = now()
 		local lastCombatTotal = combatTotal()
-		local warnedIdle = false
-		while now() < phaseEndsAt do
+		while now() < phaseEndsAt and phase == "running" and generation == matchSerial do
 			local t = now()
 			for _, p in Players:GetPlayers() do
 				sampleActivity(p)
 			end
 			Scoring.tick(scoring, t)
-			if absenceRules then
-				local total = combatTotal()
-				if total > lastCombatTotal then
-					lastCombatTotal = total
-					lastCombatAt = t
-					warnedIdle = false
-				end
-				local idle = t - lastCombatAt
-				if idle >= Config.Match.NoCombatDisbandSeconds then
-					reason = "idle"
-					break
-				elseif idle >= Config.Match.NoCombatDisbandSeconds - Config.Match.NoCombatWarnBeforeSeconds and not warnedIdle then
-					warnedIdle = true
-					feed({ t = "announce", key = "announce.idleWarning", args = { seconds = Config.Match.NoCombatWarnBeforeSeconds } })
-				end
-			end
-			if absenceRules then
-				-- G-6/G-7：守り側が全員抜けても試合は続ける。人がいるギルドが 1 つだけになったら、その時点で終了・残ったギルドの勝ち（設計書 11.1b G-6/G-7）
-				local present = {}
-				for gid in guilds do
-					if playersOf(gid) > 0 then
-						table.insert(present, gid)
-					end
-				end
-				if #present == 1 and #guildOrder >= 2 then
-					Scoring.forfeitTo(scoring, present[1], t)
-					reason = "forfeit"
-					break
-				end
+			local total = combatTotal()
+			if total > lastCombatTotal then
+				lastCombatTotal, lastCombatAt = total, t
 			end
 			-- 城主が 10 分守り切ったら、その時点で勝ち（延長戦はなし）
 			if Scoring.holdWon(scoring, t) then
@@ -1568,8 +1604,14 @@ local function runLoop()
 			task.wait(0.25)
 		end
 
+		if phase ~= "running" or generation ~= matchSerial then
+			return
+		end
 		finishMatch(reason)
 		task.wait(Config.Match.ResultSeconds)
+		if generation ~= matchSerial or phase ~= "ended" then
+			return
+		end
 		openRooms()
 
 		-- 自動再戦・次試合の予約は廃止。Studioも通常の出撃操作で次戦を始める。
@@ -1863,6 +1905,18 @@ function MatchService.restartFromLobby(): boolean
 	end
 	task.spawn(runLoop)
 	return true
+end
+
+function MatchService.humanTeams(): { [string]: number }
+	local result = {}
+	for _, p in Players:GetPlayers() do
+		local info = playerInfo[p.UserId]
+		if info then
+			result[info.guildId] = (result[info.guildId] or 0) + 1
+			humanTeamsSeen[info.guildId] = true
+		end
+	end
+	return result
 end
 
 -- bot から使う

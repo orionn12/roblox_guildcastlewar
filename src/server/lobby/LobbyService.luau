@@ -670,6 +670,9 @@ handlers.exchange = function(player, payload)
 			d.items[id] = true
 		end
 	end)
+	if id == "job_healer" then
+		require(script.Parent.Parent.Common.Statistics).add("economy.healerPurchases")
+	end
 	return success({ id = id }, "exchange.done", { item = id })
 end
 
@@ -1445,6 +1448,15 @@ function LobbyService.start()
 	end)
 	local function onPlayerAdded(player: Player)
 		if PlayerStore.load(player) then
+			local data = PlayerStore.get(player)
+			if data and not data.statisticsFirstSeen then
+				if not data.starterChosen then
+					require(script.Parent.Parent.Common.Statistics).add("newPlayers")
+				end
+				PlayerStore.update(player, function(d)
+					d.statisticsFirstSeen = true
+				end)
+			end
 			pcall(function()
 				player:GetPropertyChangedSignal("HasRobloxSubscription"):Connect(function()
 					LobbyService.pushProfile(player)

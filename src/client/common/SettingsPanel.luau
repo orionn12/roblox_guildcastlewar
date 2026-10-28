@@ -29,6 +29,10 @@ function SettingsPanel.open(screen: ScreenGui)
 			titleLabel.Text = L("settings.title")
 		end
 		local s = ClientSettings.get()
+		local invite = require(script.Parent.FriendInviteClient)
+		if invite.isAvailable() then
+			Ui.button(list, L("friend.invite"), invite.open, { Name = "SettingsInvite", LayoutOrder = 999 })
+		end
 		Ui.button(list, L("ops.feedback"), function()
 			require(script.Parent.OperationsPanel).feedback(screen)
 		end, { Name = "SettingsFeedback", LayoutOrder = 1000 })

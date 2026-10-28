@@ -291,8 +291,8 @@ test("パッシブ：40種類・正しい系統・同一品の重複で効果が
 end)
 
 -- 装備 --------------------------------------------------------------
-test("Loadout: 最初に選べる 5 職は、それぞれ初期装備で 4+4 がすべて埋まる（設計書 4.10）", function()
-	eq(#Jobs.starterChoices, 5)
+test("Loadout: 最初に選べる4職は初期装備で4+4が埋まる", function()
+	eq(#Jobs.starterChoices, 4)
 	ok(table.find(Jobs.starterChoices, "warrior") ~= nil, "戦士を含む")
 	for _, jobId in Jobs.starterChoices do
 		local kit = Loadout.starterKit(jobId)
@@ -558,12 +558,16 @@ test("Gacha: お金は無料分から使う", function()
 	eq(t.paid, 4, "失敗時は減らない")
 end)
 
-test("Gacha：未設計の追加職と特殊装備を販売せず91品を指定交換", function()
+test("Gacha：91品の指定交換とヒーラー50ポイント", function()
 	eq(Gacha.catalogEntry("job:twinblade"), nil)
-	eq(#Gacha.catalog(), 91)
+	eq(#Gacha.catalog(), 92)
 	for _, e in Gacha.catalog() do
-		ok(e.kind == "active" or e.kind == "passive")
-		eq(e.cost, 300)
+		if e.kind == "job" then
+			eq(e.id, "job_healer")
+			eq(e.cost, 50)
+		else
+			eq(e.cost, 300)
+		end
 	end
 end)
 

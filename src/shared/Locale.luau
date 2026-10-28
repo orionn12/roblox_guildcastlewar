@@ -190,7 +190,7 @@ function Locale.msg(m: any, lang: Lang?): string
 		end
 		if typeof(args.item) == "string" then
 			args.item = Locale.itemName(string.gsub(args.item, "^job:", ""), lang)
-			if string.sub(m.args.item, 1, 4) == "job:" then
+			if string.sub(m.args.item, 1, 4) == "job:" or string.sub(m.args.item, 1, 4) == "job_" then
 				args.item = Locale.jobName(string.sub(m.args.item, 5), lang)
 			end
 		end

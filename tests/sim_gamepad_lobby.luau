@@ -72,16 +72,27 @@ if help then
 end
 assert(not nav.blocked(), "ロビーの窓が戦場の操作ロックとして残らない")
 local net = rt.requireInstance(rt.game.ReplicatedStorage.Shared.Net)
-net.event("Feed"):FireClient(p, { t = "result", money = 0, contribution = 0, rank = 1, kills = 0, damage = 0 })
+net.event("Feed"):FireClient(p, { t = "result", reason = "time", money = 0, contribution = 0, rank = 1, kills = 0, damage = 0 })
 rt:run(2)
-local result = ctx.playerGui:FindFirstChild("ResultWindow", true)
-assert(result and service.SelectedObject and service.SelectedObject:IsDescendantOf(result), "戦場の実際の結果画面へ自動選択")
-back()
-assert(not result.Visible and not nav.blocked(), "B/丸で結果を閉じて移動へ戻る")
-activate(ctx.playerGui:FindFirstChild("ReopenResultBtn", true))
-assert(result.Visible and service.SelectedObject:IsDescendantOf(result), "結果の再表示からも操作できる")
+assert(ctx.playerGui:FindFirstChild("MatchOutcome", true), "Battle shows the outcome immediately")
+assert(not ctx.playerGui:FindFirstChild("ResultWindow", true), "Detailed results wait until the gathering")
 net.event("Feed"):FireClient(p, { t = "rooms" })
 rt:run(0.3)
+activate(ctx.playerGui:FindFirstChild("RoomResultButton", true))
+local result = ctx.playerGui:FindFirstChild("ResultWindow", true)
+assert(result and service.SelectedObject and service.SelectedObject:IsDescendantOf(result), "Controller selects detailed results in gathering")
+local timeReasonShown = false
+for _, label in result:GetDescendants() do
+	if label:IsA("TextLabel") and label.Text == "時間切れで城主が決定" then
+		timeReasonShown = true
+	end
+end
+assert(timeReasonShown, "Time-limit results must not say forfeit")
+back()
+assert(not result.Visible and not nav.blocked(), "Closing results restores movement")
+activate(ctx.playerGui:FindFirstChild("ReopenResultBtn", true))
+assert(result.Visible and service.SelectedObject:IsDescendantOf(result), "Controller can reopen results")
+back()
 assert(not ctx.playerGui:FindFirstChild("NextMatchButton", true), "Social exits use physical portals")
 assert(ctx.playerGui:FindFirstChild("MatchRewardPopup", true) and not nav.blocked(), "Reward popup does not lock movement")
 rt:run(6.5)

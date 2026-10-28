@@ -27,6 +27,8 @@ export type Data = {
 	retiredItems: { [string]: boolean },
 	items: { [string]: boolean },
 	specialJobs: { [string]: boolean },
+	healerAccessMigrated: boolean?,
+	statisticsFirstSeen: boolean?,
 	job: string,
 	loadouts: { [string]: JobLoadout },
 	activeSet: number, -- 1, 2, 3（設計書 4.3・4.5 E-9）
@@ -88,6 +90,7 @@ local function defaultData(): Data
 		retiredItems = {},
 		items = {},
 		specialJobs = {},
+		healerAccessMigrated = true,
 		job = Jobs.starterJob,
 		loadouts = {},
 		activeSet = 1,

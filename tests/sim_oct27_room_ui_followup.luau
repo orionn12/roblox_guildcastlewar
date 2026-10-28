@@ -32,6 +32,24 @@ for _, sign in { -1, 1 } do
 		end
 	end
 end
+-- Test solid wall coverage at player height, not only a roof hiding a cavity.
+for _, sign in { -1, 1 } do
+	for _, z in { 297, 299, 320, 360, 381 } do
+		for _, x in { 41, 65, 100, 140, 165 } do
+			local solid = false
+			for _, part in lobby:GetDescendants() do
+				if part:IsA("BasePart") and part.CanCollide then
+					local at = part.CFrame:PointToObjectSpace(R.Vector3.new(sign * x, 4, z))
+					if math.abs(at.X) <= part.Size.X / 2 and math.abs(at.Y) <= part.Size.Y / 2 and math.abs(at.Z) <= part.Size.Z / 2 then
+						solid = true
+						break
+					end
+				end
+			end
+			assert(solid, "Practice side wings and entrance corners cannot be entered")
+		end
+	end
+end
 assert(not lobby.PracticeRoom:FindFirstChild("RoomCeiling"), "shared practice room stays open")
 local guide = ctx.playerGui.ControllerGuide.ControllerMenuHint
 assert(select(2, guide.Text:gsub("\n", "")) == 3, "each desktop command has its own line")

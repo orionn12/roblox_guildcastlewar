@@ -49,7 +49,7 @@ local list: { Types.Job } = {
 		systems = { "prayer", "scripture" },
 		activeSlots = { "prayer", "prayer", "scripture", "scripture" },
 		passiveSlots = { "prayer", "prayer", "scripture", "scripture" },
-		special = false,
+		special = true,
 		description = "祈りで味方を回復し、聖書の強化とバリアで支える。",
 	},
 }
@@ -84,7 +84,7 @@ local kits = {
 return {
 	list = list,
 	byId = byId,
-	starterChoices = { "warrior", "scout", "mage", "archer", "healer" },
+	starterChoices = { "warrior", "scout", "mage", "archer" },
 	starterJob = "warrior",
 	starterKits = kits,
 	icons = { warrior = "⚔️", scout = "🗡️", mage = "🔮", archer = "🏹", healer = "💚" },

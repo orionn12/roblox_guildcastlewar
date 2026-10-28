@@ -302,7 +302,7 @@ function Progression.money(a: Activity): (number, { MoneyLine })
 		basePulls += 1
 	end
 
-	-- 時間によるスケーリング（早く終わると少なくなる。上限 M.MatchCap = 300）
+	-- 時間によるスケーリング。10/28：1試合の金額上限は設けない。
 	local matchDuration = a.matchDurationSeconds or Config.Match.DurationSeconds
 	local played = math.min(matchDuration, a.activeSeconds or a.playedSeconds or matchDuration)
 	local timeRatio = if matchDuration > 0 then math.clamp(played / matchDuration, 0, 1) else 0
@@ -312,9 +312,6 @@ function Progression.money(a: Activity): (number, { MoneyLine })
 
 	local raw = basePulls * M.PullGold * timeRatio
 	local total = math.floor(raw)
-	if total > M.MatchCap then
-		total = M.MatchCap
-	end
 	-- 時間補正と丸めを内訳にも反映し、表示の合計を受取額と一致させる。
 	local allocated = 0
 	for i, line in lines do
@@ -325,7 +322,7 @@ function Progression.money(a: Activity): (number, { MoneyLine })
 
 	if earnedMode then
 		local ownerBonus = math.floor(M.PullGold * math.clamp((a.ownerContributionScore or 0) / M.ActiveScoreThreshold, 0, 1))
-		local extra = math.min(ownerBonus, math.max(0, M.MatchCap - total))
+		local extra = ownerBonus
 		if extra > 0 then
 			table.insert(lines, { key = "money.ownerContribution", amount = extra })
 			total += extra

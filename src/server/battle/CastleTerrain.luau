@@ -246,8 +246,8 @@ function Terrain.clearCanalWalls(walls: Instance, canalZ: number)
 		end
 		p:SetAttribute("CanalAdjusted", true)
 		if p.Size.X >= p.Size.Z then
-			-- A wall running along the canal belongs on its bank, not in its water.
-			p.CFrame = CFrame.new(pos.X, pos.Y, south + p.Size.Z / 2)
+			-- The canal and its barriers already partition this edge. No parallel wall.
+			p:Destroy()
 		else
 			-- Perpendicular walls terminate cleanly at their respective banks.
 			if pos.Z < canalZ then

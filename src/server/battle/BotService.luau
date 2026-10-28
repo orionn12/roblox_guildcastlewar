@@ -1,9 +1,5 @@
 --!strict
--- 練習用の bot（Studio 単独テスト用）。
--- 1 人でも攻城戦の流れ（出撃→交戦→象徴を壊す→城主になる→守る）を確かめられるように、
--- テスト用の 2 ギルドをそれぞれ最低人数まで bot で埋める。
--- 本番の大戦には出さない（人数が少ないときの補充は設計書の未決定事項）。
-
+-- 10/28: Castle defenders and explicit administrator test opponents.
 local Players = game:GetService("Players")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -19,6 +15,12 @@ local CombatService = require(game:GetService("ServerScriptService"):WaitForChil
 local MatchService = require(script.Parent.MatchService)
 
 local BotService = {}
+local Rules = require(Shared.DefenderRules)
+local manual = false
+local hadHumanEnemy = false
+local returnAt = 0
+local previousOwner: string? = nil
+local GUARD = { id = Rules.GuildId, name = "Castle Guard", color = Color3.fromRGB(116, 130, 157) }
 
 local SIDES = {
 	{ id = "TEST_A", name = "Test Red", color = Color3.fromRGB(200, 60, 60) },
@@ -32,6 +34,9 @@ type Bot = {
 	entity: CombatService.Entity,
 	side: string,
 	job: string,
+	deaths: number?,
+	respawnAt: number?,
+	bornAt: number?,
 	strafeSign: number?, -- 戦闘中に回り込む向き（1 か -1）
 	strafeUntil: number?, -- 回り込む向きを変える時刻
 }
@@ -39,7 +44,7 @@ type Bot = {
 local bots: { Bot } = {}
 local spawning = 0
 local function trimBudget()
-	local allowed = math.max(0, Config.Server.MaxPlayers - #Players:GetPlayers())
+	local allowed = if manual then math.max(0, Config.Server.MaxPlayers - #Players:GetPlayers()) else math.huge
 	while #bots > allowed do
 		local removed = table.remove(bots)
 		assert(removed, "bot budget cannot remove an empty list")
@@ -79,15 +84,18 @@ local function countSide(side: string): number
 	return n
 end
 
-local function spawnBot(side: typeof(SIDES[1])): boolean
-	if #Players:GetPlayers() + #bots + spawning >= Config.Server.MaxPlayers then
+local function spawnBot(side: typeof(SIDES[1]), deaths: number?): boolean
+	if manual and #Players:GetPlayers() + #bots + spawning >= Config.Server.MaxPlayers then
 		return false
 	end
 	MatchService.ensureGuild(side.id, side.name, side.color)
 	counter += 1
-	local jobs = Jobs.starterChoices
+	local jobs = table.clone(Jobs.starterChoices)
+	if (deaths or 0) > 0 then
+		table.insert(jobs, "healer")
+	end
 	local job = jobs[(counter - 1) % #jobs + 1]
-	local lo = Loadout.starterKit(job)
+	local lo = Loadout.randomStarterKit(job)
 	assert(lo, "練習兵の装備")
 	spawning += 1
 	local ok, model = pcall(function()
@@ -99,17 +107,39 @@ local function spawnBot(side: typeof(SIDES[1])): boolean
 		return false
 	end
 	local m = model :: Model
-	if #Players:GetPlayers() + #bots >= Config.Server.MaxPlayers then
+	if manual and #Players:GetPlayers() + #bots >= Config.Server.MaxPlayers then
 		m:Destroy()
 		return false
 	end
-	m.Name = `練習兵{counter}（{Jobs.byId[job].name}）`
+	m.Name = `守備兵{counter}（{Jobs.byId[job].name}）`
 	local cf = MatchService.spawnCFrameFor(side.id) or CFrame.new(0, 5, 20)
 	m:PivotTo(cf + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
 	m.Parent = workspace
 	local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if root then
 		root:SetNetworkOwner(nil)
+	end
+	m:SetAttribute("Defender", true)
+	m:SetAttribute(
+		"CombatStrength",
+		if workspace:GetAttribute("PrivateDebugOwner") ~= nil then Config.Match.TestDefenderStrength else Config.Match.DefenderStrength
+	)
+	for _, d in m:GetDescendants() do
+		if d:IsA("Decal") then
+			d:Destroy()
+		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and d.Name ~= "Head" then
+			d.Material, d.Color = Enum.Material.Metal, Color3.fromRGB(104, 115, 132)
+		end
+	end
+	local head = m:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		local helmet = Instance.new("Part")
+		helmet.Name, helmet.Size, helmet.CFrame = "GuardHelmet", head.Size + Vector3.new(0.15, 0.25, 0.2), head.CFrame
+		helmet.Material, helmet.Color = Enum.Material.Metal, Color3.fromRGB(82, 90, 104)
+		helmet.CanCollide, helmet.CanQuery, helmet.CanTouch, helmet.Massless = false, false, false, true
+		helmet.Parent = m
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1, weld.Parent = head, helmet, helmet
 	end
 	local entity = CombatService.register(m, {
 		player = nil,
@@ -120,7 +150,7 @@ local function spawnBot(side: typeof(SIDES[1])): boolean
 		passives = lo.passives,
 	})
 	MatchService.decorate(m, side.id, nil, job) -- 頭上の札にボットの職業を出す（2026-10-20：全員ウォーリアーと表示されていた）
-	table.insert(bots, { model = m, entity = entity, side = side.id, job = job })
+	table.insert(bots, { model = m, entity = entity, side = side.id, job = job, deaths = deaths or 0, bornAt = workspace:GetServerTimeNow() })
 	return true
 end
 
@@ -315,6 +345,14 @@ end
 
 -- 各ギルドの最低人数（プレイヤー＋bot）。練習用のコマンドから変える
 function BotService.setPerSide(n: number)
+	if not manual then
+		for _, b in bots do
+			CombatService.unregister(b.model)
+			b.model:Destroy()
+		end
+		table.clear(bots)
+	end
+	manual = true
 	perSide = math.clamp(math.floor(n), 0, Config.Server.MaxPlayers / #SIDES)
 	trimBudget()
 	for _, side in SIDES do
@@ -338,37 +376,97 @@ function BotService.setPerSide(n: number)
 	end
 end
 
-function BotService.start()
-	if not MatchService.isTest() then
+local function removeAt(i: number)
+	local b = table.remove(bots, i)
+	if b then
+		CombatService.removePlaceablesOf(b.entity)
+		CombatService.unregister(b.model)
+		b.model:Destroy()
+	end
+end
+
+function BotService.reconcile()
+	if manual then
 		return
 	end
+	local t = workspace:GetServerTimeNow()
+	local owner = MatchService.getOwner()
+	if previousOwner and owner ~= previousOwner and owner ~= Rules.GuildId then
+		for _, b in bots do
+			local cf = MatchService.spawnCFrameFor(b.side)
+			if cf and b.model.Parent and b.entity.alive then
+				b.model:PivotTo(cf)
+				CombatService.graceMovement(b.model, 2)
+			end
+		end
+	end
+	previousOwner = owner
+	local desired, enemy = Rules.count(MatchService.getOwner(), MatchService.humanTeams())
+	if enemy then
+		hadHumanEnemy, returnAt = true, t + Rules.ReturnDelay
+	elseif hadHumanEnemy then
+		hadHumanEnemy, returnAt = false, t + Rules.ReturnDelay
+	end
+	if MatchService.getOwner() ~= Rules.GuildId and t < returnAt then
+		desired = 0
+	end
+	local phase = MatchService.getPhase()
+	if phase ~= "running" and phase ~= "countdown" then
+		desired = 0
+	end
+	while #bots > desired do
+		removeAt(#bots)
+	end
+	for i = #bots, 1, -1 do
+		local b = bots[i]
+		if not b.entity.alive or not b.model.Parent then
+			if not b.respawnAt then
+				local survived = math.floor((t - (b.bornAt or t)) / Config.Match.RespawnSurvivalWindow)
+				b.deaths = math.max(0, (b.deaths or 0) - survived) + 1
+				b.respawnAt = t + math.min(Config.Match.MaxRespawnSeconds, Config.Match.RespawnSeconds + ((b.deaths or 1) - 1) * Config.Match.RespawnPenalty)
+			end
+			if t >= b.respawnAt then
+				local deaths = b.deaths
+				removeAt(i)
+				spawnBot(GUARD, deaths)
+			end
+		end
+	end
+	while #bots + spawning < desired do
+		if not spawnBot(GUARD) then
+			break
+		end
+	end
+	workspace:SetAttribute("DefenderCount", #bots)
+end
+
+function BotService.start()
 	local configured = workspace:GetAttribute("PrivateDebugBots")
 	if typeof(configured) == "number" then
+		manual = true
 		perSide = math.clamp(math.floor(configured), 0, 24)
 	end
 	refreshParams()
-	Players.PlayerAdded:Connect(function()
-		task.defer(trimBudget)
-	end)
 	MatchService.Reset:Connect(function()
 		refreshParams()
-		for _, b in bots do
-			if b.entity.alive then
-				local cf = MatchService.spawnCFrameFor(b.side)
-				if cf then
-					b.model:PivotTo(cf + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
-				end
-			end
+		for i = #bots, 1, -1 do
+			removeAt(i)
 		end
+		returnAt, hadHumanEnemy = 0, false
 	end)
 	task.spawn(function()
 		while true do
 			task.wait(0.3)
+			if not manual then
+				BotService.reconcile()
+			else
+				trimBudget()
+			end
 			for i = #bots, 1, -1 do
 				local b = bots[i]
-				if not b.model.Parent then
+				if manual and not b.model.Parent then
 					table.remove(bots, i)
-				else
+				elseif b.model.Parent then
 					task.spawn(think, b)
 				end
 			end
@@ -378,13 +476,10 @@ function BotService.start()
 		while true do
 			task.wait(Config.Match.RespawnSeconds)
 			local phase = MatchService.getPhase()
-			if phase == "running" or phase == "countdown" then
+			if manual and (phase == "running" or phase == "countdown") then
 				for _, side in SIDES do
 					while countSide(side.id) < perSide do
 						if not spawnBot(side) then
-							break
-						end
-						if workspace:GetAttribute("PrivateDebugBots") == nil then
 							break
 						end
 						task.wait()

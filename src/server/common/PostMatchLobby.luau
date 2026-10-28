@@ -75,6 +75,9 @@ function PostLobby.admit(player: Player): boolean
 		return true
 	end
 	local gid = info.members[tostring(player.UserId)]
+	if not gid and require(script.Parent.FriendRouting).authorizePostLobby(player, info) then
+		gid = info.members[tostring(player.UserId)]
+	end
 	if not gid then
 		-- 追従して来た部外者を、移動の再試行中も専用ロビーに残さない。
 		player:Kick("This lobby is reserved for match participants. Please rejoin the game.")

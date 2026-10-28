@@ -401,6 +401,8 @@ end
 do
 	local rt, _, _, p = setup()
 	local monetization = rt.requireInstance(rt.game:GetService("ServerScriptService"):FindFirstChild("Lobby"):FindFirstChild("Monetization"))
+	-- Explicitly test the future paid release; production beta remains disabled.
+	rt.requireInstance(rt.game.ReplicatedStorage.Shared.Config).PaidGachaEnabled = true
 	local policy = rt.services.PolicyService
 	local original = policy.GetPolicyInfoForPlayerAsync
 	policy.GetPolicyInfoForPlayerAsync = function()

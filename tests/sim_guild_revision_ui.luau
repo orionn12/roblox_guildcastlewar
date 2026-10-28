@@ -84,6 +84,6 @@ for _, child in screen:GetDescendants() do
 		assert(not child.Selectable and not child.Active, "custom image disables preset selection")
 	end
 end
-assert(count == 120, "all 120 emblems are available after clearing custom image")
+assert(count == rt.requireInstance(rep.Shared.Config).Guild.MarkSymbols and count == 240, "全240紋章を表示し、独自画像の間は選択不可")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS guild UI: separate tabs, confirmation/cancel, celebration, discussion/recruitment, custom-image preset disabling")

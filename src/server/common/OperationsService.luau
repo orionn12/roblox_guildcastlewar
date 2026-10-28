@@ -32,6 +32,8 @@ function Service.start()
 				return { ok = ok, message = message, temporary = Store.isTemporary() }
 			elseif action == "snapshot" then
 				return Store.snapshot()
+			elseif action == "statistics" then
+				return require(script.Parent.Statistics).snapshot(if typeof(payload) == "string" then payload else nil)
 			elseif action == "reviews" then
 				return Store.reviews()
 			elseif action == "review" and typeof(payload) == "table" and typeof(payload.id) == "string" then

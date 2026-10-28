@@ -57,6 +57,10 @@ SettingsService.start()
 Monetization.start()
 Matchmaker.start()
 LobbyService.start()
+require(Common.FriendService).start(function(player)
+	Matchmaker.leaveFlag(player)
+end)
+require(Common.Statistics).start()
 if not room then
 	LobbyPractice.start(lobbyRoot)
 end

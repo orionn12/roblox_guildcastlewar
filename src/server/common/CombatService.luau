@@ -66,6 +66,7 @@ export type Entity = {
 	name: string,
 	guildId: string,
 	job: string?,
+	strength: number?,
 	actives: { string },
 	passives: { string },
 	poison: { owner: Entity, weapon: Weapon, damage: number, nextTick: number, endsAt: number }?,
@@ -518,6 +519,11 @@ function CombatService.register(model: Model, opts: RegisterOptions): Entity
 	local humanoid = model:WaitForChild("Humanoid") :: Humanoid
 	local root = model:WaitForChild("HumanoidRootPart") :: BasePart
 	local stats = Loadout.computeStats(opts.passives)
+	local strength = model:GetAttribute("CombatStrength")
+	local powerScale = if typeof(strength) == "number" then math.clamp(strength, 0.1, 1) else 1
+	if typeof(strength) == "number" then
+		stats.maxHp = math.max(1, math.floor(stats.maxHp * math.clamp(strength, 0.1, 1)))
+	end
 	local t = now()
 	local e: Entity = {
 		model = model,
@@ -542,6 +548,7 @@ function CombatService.register(model: Model, opts: RegisterOptions): Entity
 		damageBuffLayers = {},
 		revealSources = {},
 		stats = stats,
+		strength = powerScale,
 		cooldowns = {},
 		casting = nil,
 		statuses = Combat.newStatusState(),
@@ -882,6 +889,7 @@ local function poisonTarget(attacker: Entity, target: Entity, weapon: Weapon)
 end
 
 function CombatService.damageEntity(attacker: Entity, target: Entity, weapon: Weapon, base: number)
+	base *= attacker.strength or 1
 	if not hooks.canFight() then
 		return
 	end
@@ -1083,6 +1091,7 @@ function CombatService.damageEntity(attacker: Entity, target: Entity, weapon: We
 end
 
 local function damagePlaceable(attacker: Entity, p: Placeable, amount: number, weapon: Weapon)
+	amount *= attacker.strength or 1
 	if basic and basic.damagePlacement(attacker, p, amount) then
 		return
 	end
@@ -1172,6 +1181,7 @@ local function hitSymbol(attacker: Entity, weapon: Weapon)
 	end
 	local buff = if t < attacker.damageBuffUntil then attacker.damageBuff else 0
 	local amount = weapon.damage * (1 + scope(attacker, weapon, "damage")) * (1 + buff) * (weapon.siege or 1) * MatchRules.symbolCrowdFactor(n)
+	amount *= attacker.strength or 1
 	if hooks.symbolHealth then
 		amount = math.min(amount, math.max(0, hooks.symbolHealth()))
 	end

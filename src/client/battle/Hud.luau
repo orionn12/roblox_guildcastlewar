@@ -529,10 +529,16 @@ local function showResult(r: { [string]: any })
 			if summary.winnerName then
 				Ui.text(panel, L("result.owner", { name = summary.winnerName }), { TextXAlignment = Enum.TextXAlignment.Center })
 			end
-			if r.reason == "hold" or r.reason == "forfeit" or r.reason == "idle" then
+			if r.reason == "hold" or r.reason == "time" or r.reason == "forfeit" or r.reason == "idle" then
 				Ui.text(
 					panel,
-					L(if r.reason == "hold" then "result.reasonHold" elseif r.reason == "idle" then "result.reasonIdle" else "result.reasonForfeit"),
+					L(
+						if r.reason == "hold"
+							then "result.reasonHold"
+							elseif r.reason == "time" then "result.reasonTime"
+							elseif r.reason == "idle" then "result.reasonIdle"
+							else "result.reasonForfeit"
+					),
 					{
 						TextXAlignment = Enum.TextXAlignment.Center,
 						TextSize = 14,

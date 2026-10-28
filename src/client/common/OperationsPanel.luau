@@ -5,6 +5,53 @@ local Locale = require(Rep.Shared.Locale)
 local Catalog = require(Rep.Shared.ShowcaseCatalog)
 local Ui = require(script.Parent.Ui)
 local Panel = {}
+function Panel.statistics(screen: ScreenGui, daysAgo: number?)
+	Ui.closePanels(screen)
+	local _, body = Ui.panel(screen, Locale.t("ops.statistics"))
+	local list = Ui.scroll(body)
+	Ui.list(list, 8)
+	local offset = math.clamp(daysAgo or 0, 0, 6)
+	local requestedDay = os.date("!%Y%m%d", os.time() + 9 * 3600 - offset * 86400)
+	local result = Net.func("Operations"):InvokeServer("statistics", requestedDay)
+	if not result.ok then
+		Ui.toast("common.busy", "error")
+		return
+	end
+	Ui.text(
+		list,
+		Locale.t("ops.statisticsGuide", { day = result.day, n = result.localPlayers }),
+		{ LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 90), TextWrapped = true }
+	)
+	local keys = {}
+	Ui.button(list, Locale.t("ops.previousDay"), function()
+		Panel.statistics(screen, offset + 1)
+	end, { LayoutOrder = -2 })
+	Ui.button(list, Locale.t("ops.nextDay"), function()
+		Panel.statistics(screen, offset - 1)
+	end, { LayoutOrder = -1 })
+	for key in result.counts do
+		table.insert(keys, key)
+	end
+	table.sort(keys)
+	for i, key in keys do
+		local label = Locale.t("stats." .. key)
+		if label == "stats." .. key then
+			local job = key:match("^deployed%.(.+)$") or key:match("^job%.(.+)$")
+			local hour = key:match("^hour%.(%d%d)%.playerMinutes$")
+			local country = key:match("^country%.(.+)$")
+			if job then
+				label = Locale.t("stats.job", { job = Locale.jobName(job) })
+			elseif hour then
+				label = Locale.t("stats.hour", { hour = hour })
+			elseif country then
+				label = Locale.t("stats.country", { country = country })
+			else
+				label = key
+			end
+		end
+		Ui.text(list, label .. "  :  " .. tostring(result.counts[key]), { LayoutOrder = i, Size = UDim2.new(1, -8, 0, 42), TextSize = 22, TextWrapped = true })
+	end
+end
 local L = Locale.t
 local function request(action: string, payload: any?): any
 	local ok, result = pcall(function()

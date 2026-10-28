@@ -185,7 +185,7 @@ local settings: { [string]: any } = {
 		mct = 0,
 		castTime = 0.0,
 		damage = 60,
-		description = "1体に振り下ろし威力60、50%で3秒スタン。不発でも振り下ろしの演出と音",
+		description = "1体に振り下ろし威力60、50%で3秒スタン",
 		englishDescription = "Deal 60 damage to one foe; 50% chance to stun for 3 seconds.",
 	},
 	tornado = {
@@ -211,7 +211,7 @@ local settings: { [string]: any } = {
 		mct = 12.0,
 		castTime = 0.0,
 		damage = 50,
-		description = "威力50。前方を扇状に斬り、敵を押し飛ばす。チャージに応じて横幅を保ちながら扇が前方へ伸びる（射程25～60）。",
+		description = "威力50。前方を扇状に斬り、敵を押し飛ばす。チャージに応じて横幅を保ちながら扇が前方へ伸びる（射程25〜60）",
 		englishDescription = "Deal 50 damage and push foes back in a fan. Charge gradually stretches the fan forward from range 25 to 60 without widening it.",
 	},
 	whirlwind = {

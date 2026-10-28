@@ -219,6 +219,13 @@ function Runtime.new(options)
 
 	-- DataModel と サービス --------------------------------------------------
 	local game = Instance.new("DataModel")
+	local teleportData = setmetatable({}, { __mode = "k" })
+	roblox.implementMethod("TeleportOptions", "SetTeleportData", function(self, value)
+		teleportData[self] = value
+	end)
+	roblox.implementMethod("TeleportOptions", "GetTeleportData", function(self)
+		return teleportData[self]
+	end)
 	local workspace = game:GetService("Workspace")
 	rt.game = game
 	rt.workspace = workspace
@@ -631,6 +638,9 @@ function Runtime.new(options)
 			IsFriendsWith = function(self2, uid)
 				return rt.friends[self2.UserId .. ":" .. uid] == true or rt.friends[uid .. ":" .. self2.UserId] == true
 			end,
+			IsFriendsWithAsync = function(self2, uid)
+				return rt.friends[self2.UserId .. ":" .. uid] == true or rt.friends[uid .. ":" .. self2.UserId] == true
+			end,
 			GetAttribute = function(_, k)
 				return attributes[k]
 			end,
@@ -835,7 +845,10 @@ function Runtime.new(options)
 					if options then
 						code = options.ReservedServerAccessCode
 					end
-					table.insert(rt.teleports, { placeId = placeId, players = names, accessCode = code, at = rt.now })
+					table.insert(
+						rt.teleports,
+						{ placeId = placeId, players = names, accessCode = code, data = if options then options:GetTeleportData() else nil, at = rt.now }
+					)
 				end
 				else unavailable("Teleport"),
 			ReserveServer = if live
@@ -916,7 +929,8 @@ function Runtime.new(options)
 		return setmetatable({
 			JobId = rt.options.jobId or "sim-job",
 			PrivateServerId = rt.options.privateServerId or "",
-			PlaceId = 0,
+			PlaceId = rt.options.placeId or 0,
+			GameId = rt.options.gameId or 0,
 			GetService = function(_, name)
 				return serviceTable[name] or game:GetService(name)
 			end,

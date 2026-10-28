@@ -28,6 +28,8 @@ SettingsService.start()
 require(Common.GuardLog).start()
 PinService.start()
 MatchService.start()
+require(Common.FriendService).start()
+require(Common.Statistics).start()
 require(Common.EquipmentService).start(function()
 	return MatchService.getPhase() == "rooms"
 end)
