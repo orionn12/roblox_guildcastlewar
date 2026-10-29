@@ -1319,6 +1319,7 @@ local function forTargets(attacker: Entity, shape: Shape, weapon: Weapon, sightF
 	if
 		sp
 		and base > 0
+		and not (weapon.targetLock and weapon.targetLock.entity)
 		and shape(sp, SYMBOL_RADIUS, workspace)
 		and (
 			not sightFrom
@@ -1417,7 +1418,7 @@ local function selectSkillTarget(e: Entity, w: Weapon, dir: Vector3): any
 		end
 	end
 	local symbol = hooks.symbolPosition()
-	if not friendly and symbol and hooks.symbolAttackable(e) and w.mechanic ~= "shadow_pin" and w.mechanic ~= "word_bind" then
+	if not best and not friendly and symbol and hooks.symbolAttackable(e) and w.mechanic ~= "shadow_pin" and w.mechanic ~= "word_bind" then
 		consider(symbol, nil, true)
 	end
 	return best
@@ -1510,7 +1511,7 @@ local function explosiveStep(p: Projectile, from: Vector3, step: number): (Vecto
 		end
 	end
 	local symbolPos = hooks.symbolPosition()
-	if symbolPos and hooks.symbolAttackable(p.owner) then
+	if symbolPos and not (p.weapon.targetLock and p.weapon.targetLock.entity) and hooks.symbolAttackable(p.owner) then
 		contact(symbolPos, SYMBOL_RADIUS + PROJECTILE_RADIUS, workspace)
 	end
 	local hit = distance <= step
@@ -1581,7 +1582,7 @@ local function stepProjectiles(dt: number)
 			end
 		end
 		local symbolPos = hooks.symbolPosition()
-		if symbolPos and not p.hit.symbol and hooks.symbolAttackable(owner) then
+		if symbolPos and not (weapon.targetLock and weapon.targetLock.entity) and not p.hit.symbol and hooks.symbolAttackable(owner) then
 			contact(symbolPos, SYMBOL_RADIUS + PROJECTILE_RADIUS, "symbol", nil)
 		end
 		table.sort(contacts, function(a, b)

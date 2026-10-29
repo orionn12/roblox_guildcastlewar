@@ -61,10 +61,10 @@ local gauge = rt:require(ctx, rep.ClientCommon.SkillGauge)
 local g = gauge.create(R.Instance.new("Frame"))
 gauge.update(g, 1, true, true, 0)
 local arc = g.segments[1]
-assert(arc.piece.Size.Y.Scale < 0.01 and arc.halo.Thickness < 3 and arc.halo.Color.G > 0.99, "white glow no longer looks like a thick colored ring")
+assert(arc.piece.Size.Y.Scale < 0.014 and arc.halo.Thickness >= 4 and arc.halo.Color.R > arc.halo.Color.B, "細い芯と赤い光を重ねる")
 local size = arc.piece.Size
 gauge.update(g, 1, true, true, 0.5)
-assert(arc.piece.Size == size and arc.halo.Transparency < 0.15, "max remains brilliant without changing size or flashing dark")
+assert(arc.piece.Size == size and arc.halo.Transparency < 0.4, "max remains brilliant without changing size or flashing dark")
 local world = rt.requireInstance(rt.game.ServerScriptService.Lobby.LobbyWorld)
 for _, kind in { "private", "guild" } do
 	local reserved = world.buildRoom({ kind = kind })

@@ -6,6 +6,7 @@ local Channels = {}
 local started = false
 local Input = game:GetService("UserInputService")
 local Ui = require(script.Parent.Ui)
+local Presentation = require(game:GetService("ReplicatedStorage").Shared.ChatPresentation)
 function Channels.fit()
 	local phone = Input.TouchEnabled and not Input.KeyboardEnabled and not Input.GamepadEnabled
 	pcall(function()
@@ -26,7 +27,66 @@ function Channels.start()
 	Channels.fit()
 	Input.LastInputTypeChanged:Connect(Channels.fit)
 	pcall(function()
-		Chat.ChannelTabsConfiguration.Enabled = true
+		-- 標準タブには並び順の公開APIがないため、同じTextChannelを選ぶ専用の3ボタンを使用。
+		Chat.ChannelTabsConfiguration.Enabled = false
+		Chat.BubbleChatConfiguration.Enabled = true
+		Chat.OnBubbleAdded = function(message: TextChatMessage)
+			local properties = Instance.new("BubbleChatMessageProperties")
+			properties.BackgroundColor3 = Presentation.color(Presentation.kind(message.TextChannel))
+			properties.TextColor3 = Color3.fromRGB(24, 32, 40)
+			properties.BackgroundTransparency = 0.04
+			return properties
+		end
+	end)
+	local selector = Ui.screen("ChatDestinationUi", 15)
+	selector.IgnoreGuiInset = true
+	local row = Ui.frame(selector, { Name = "Destinations", Visible = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(270, 32) })
+	local buttons = {}
+	for index, mode in Presentation.Order do
+		local button = Ui.button(row, Locale.t("chat.channel." .. mode), function()
+			local folder = Chat:FindFirstChild("TextChannels")
+			if folder then
+				for _, channel in folder:GetChildren() do
+					if channel:IsA("TextChannel") and Presentation.kind(channel) == mode then
+						Chat.ChatInputBarConfiguration.TargetTextChannel = channel
+						return
+					end
+				end
+			end
+		end, {
+			Name = "ChatTab_" .. mode,
+			Position = UDim2.fromScale((index - 1) / 3, 0),
+			Size = UDim2.new(1 / 3, -3, 1, 0),
+			TextSize = if Ui.isTouch() then 16 else 20,
+		})
+		buttons[mode] = button
+	end
+	task.spawn(function()
+		while selector.Parent do
+			pcall(function()
+				local window, input = Chat.ChatWindowConfiguration, Chat.ChatInputBarConfiguration
+				local size, position = window.AbsoluteSize, input.AbsolutePosition
+				row.Visible = window.Enabled and size.X > 0
+				row.Position = UDim2.fromOffset(position.X, position.Y + input.AbsoluteSize.Y + 4)
+				row.Size = UDim2.fromOffset(math.max(210, size.X), if Ui.isTouch() then 30 else 36)
+				local folder = Chat:FindFirstChild("TextChannels")
+				for mode, button in buttons do
+					local available = false
+					if folder then
+						for _, channel in folder:GetChildren() do
+							available = available or (channel:IsA("TextChannel") and Presentation.kind(channel) == mode)
+						end
+					end
+					button.Active, button.Selectable = available, available
+					button.TextTransparency = if available then 0 else 0.55
+					button.BackgroundColor3 = Presentation.color(mode)
+					button.TextColor3 = Color3.fromRGB(24, 32, 40)
+					button.BackgroundTransparency = if Presentation.kind(input.TargetTextChannel) == mode then 0 else 0.4
+					button.Text = Locale.t("chat.channel." .. mode)
+				end
+			end)
+			task.wait(0.2)
+		end
 	end)
 	local function apply(channel: Instance)
 		if not channel:IsA("TextChannel") or not channel.Parent then

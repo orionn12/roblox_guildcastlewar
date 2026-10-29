@@ -99,6 +99,8 @@ local scoring = Scoring.new()
 local built: MapBuilder.Built? = nil
 local currentMap: MapGen.Map? = nil
 local symbol = { hp = Config.Symbol.MaxHp, max = Config.Symbol.MaxHp, invulnerableUntil = 0 }
+local directSymbolHits: { [CombatService.Entity]: number } = {}
+local symbolHitSerial = 0
 local respawnPending: { [Player]: boolean } = {}
 local roomCenters: { [string]: Vector3 } = {} -- 試合後の共通雑談広場（全ギルドが同じ場所）
 local lastResultSummary: { [string]: any }? = nil
@@ -751,8 +753,10 @@ local function trackOwnerContribution(info: PlayerInfo)
 	info.lastContributionScore = score
 end
 
-local function capture(attacker: CombatService.Entity)
+local function capture(attacker: CombatService.Entity, cause: string?)
 	local t = now()
+	require(Common.Statistics).add("symbol.capture." .. (cause or "direct"))
+	table.clear(directSymbolHits)
 	for _, info in playerInfo do
 		trackOwnerContribution(info)
 	end
@@ -786,6 +790,10 @@ local function capture(attacker: CombatService.Entity)
 end
 
 local function onSymbolHit(attacker: CombatService.Entity, amount: number)
+	if amount > 0 then
+		symbolHitSerial += 1
+		directSymbolHits[attacker] = symbolHitSerial
+	end
 	if built then
 		Net.event("Fx"):FireAllClients({
 			t = "hit",
@@ -802,31 +810,39 @@ local function onSymbolHit(attacker: CombatService.Entity, amount: number)
 	end
 end
 
--- 象徴のまわりに城主以外のキャラがいると、人数に関係なく一定の速さで削れる（#350）。
--- 割れたときは、いちばん近くにいたキャラのチームが城主になる。
+-- #351：象徴室の中にいる攻め手で一定の削り。直接攻撃の履歴は今も在室するキャラだけ有効。
 local function erodeSymbol(dt: number)
-	if not built or dt <= 0 then
+	if not built or not currentMap or dt <= 0 then
 		return
 	end
 	local center = built.symbolPosition
+	local cx, cz = MapGeometry.cellCenter(built.dims, currentMap.symbol.x, currentMap.symbol.y)
+	local half = built.dims.cellSize / 2 - 1
 	local nearest: CombatService.Entity? = nil
-	local nearestDistance = math.huge
+	local lastHitter: CombatService.Entity? = nil
+	local nearestDistance, lastSerial = math.huge, -math.huge
 	for _, e in CombatService.allEntities() do
 		if e.alive and e.root and e.root.Parent and symbolAttackable(e) then
-			local d = (e.root.Position - center).Magnitude
-			if d <= Config.Symbol.SiegeRadius and d < nearestDistance then
-				nearest, nearestDistance = e, d
+			local pos = e.root.Position
+			if math.abs(pos.X - cx) < half and math.abs(pos.Z - cz) < half and math.abs(pos.Y - center.Y) <= 12 then
+				local distance = (pos - center).Magnitude
+				if distance < nearestDistance then
+					nearest, nearestDistance = e, distance
+				end
+				local serial = directSymbolHits[e]
+				if serial and serial > lastSerial then
+					lastHitter, lastSerial = e, serial
+				end
 			end
 		end
 	end
 	if not nearest then
 		return
 	end
-	local amount = math.min(Config.Symbol.SiegePerSecond * dt, math.max(0, symbol.hp))
-	nearest.contribution.symbolDamage += amount
-	symbol.hp -= amount
+	-- 削りは人数に依存せず、直接攻撃の貢献度に加えない。
+	symbol.hp -= math.min(Config.Symbol.SiegePerSecond * dt, math.max(0, symbol.hp))
 	if symbol.hp <= 0 then
-		capture(nearest)
+		capture(lastHitter or nearest, "erosion")
 	end
 end
 
@@ -1490,6 +1506,8 @@ local function setupMatch(seed: number)
 	local guard = ensureGuild(Defenders.GuildId, "守備兵団", Color3.fromRGB(116, 130, 157), true)
 	guard.open = false -- 守備兵団へプレイヤーを傭兵として割り当てない。
 	scoring.owner = Defenders.GuildId
+	table.clear(directSymbolHits)
+	symbolHitSerial = 0
 	symbol.max = Config.Symbol.MaxHp
 	symbol.hp = symbol.max
 	symbol.invulnerableUntil = 0

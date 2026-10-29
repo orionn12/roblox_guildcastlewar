@@ -113,6 +113,23 @@
       "file": "assets/models/CastleFurnitureDetailed.rbxm",
       "importedScripts": 0,
       "unionGeometryPreserved": true
+    },
+    {
+      "source": "https://create.roblox.com/store/asset/1666042982",
+      "name": "Medieval fountain",
+      "creator": "Xurnz",
+      "creatorId": 70101861,
+      "price": 0,
+      "freeVerifiedAt": "2026-10-29",
+      "license": "Roblox Creator Store terms",
+      "file": "assets/models/MedievalFountain.rbxm",
+      "originalParts": 111,
+      "adoptedParts": 100,
+      "removed": "Unrelated humanoid character and TempestBlades weapon model (11 parts)",
+      "importedScripts": 0,
+      "unionGeometryPreserved": true,
+      "decorativeOnly": true,
+      "sha256": "9357f840c878e227ef298ff6339007c3b4a8f7ad741a6ca6b8dc41e31dfb5a40"
     }
   ],
   "existingPacksRetained": [

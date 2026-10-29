@@ -361,8 +361,9 @@ function MapBuilder.build(map: MapGen.Map): Built
 
 	-- 象徴の部屋
 	local sc = center(map.symbol.x, map.symbol.y)
-	local symbolPos = sc + Vector3.new(0, 5, 0)
-	part(props, "Altar", Vector3.new(8, 1, 8), CFrame.new(sc + Vector3.new(0, 0.5, 0)), Color3.fromRGB(75, 83, 97), Enum.Material.Slate)
+	local altarCenter = sc + Vector3.new(0, 0, -S * 0.23)
+	local symbolPos = altarCenter + Vector3.new(0, 5, 0)
+	part(props, "Altar", Vector3.new(8, 1, 8), CFrame.new(altarCenter + Vector3.new(0, 0.5, 0)), Color3.fromRGB(75, 83, 97), Enum.Material.Slate)
 	local symbol = part(
 		props,
 		"Keepheart",
@@ -378,14 +379,14 @@ function MapBuilder.build(map: MapGen.Map): Built
 			props,
 			"AltarTrim",
 			if alongX then Vector3.new(7.8, 0.18, 0.25) else Vector3.new(0.25, 0.18, 7.8),
-			CFrame.new(sc + offset),
+			CFrame.new(altarCenter + offset),
 			COLORS.trim,
 			Enum.Material.Metal
 		)
 		edge.CanCollide = false
 		edge.CanQuery = false
 	end
-	symbol.CanCollide = false
+	symbol.CanCollide = true
 	symbol.CanQuery = false -- 象徴への当たりは CombatService が距離で判定する
 	MedievalArt.symbolShrine(props, sc, S)
 	CollectionService:AddTag(symbol, "Keepheart")

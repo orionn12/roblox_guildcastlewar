@@ -1,61 +1,78 @@
 --!strict
--- 寸法固定の円周ゲージ。CTは濃青、チャージは濃赤。満杯は白い同色光。
+-- #354：輪の寸法は固定。芯・色の光・柔らかいにじみを重ね、満タンだけ光粒を動かす。
 local Gauge = {}
 local STEPS = 80
+local BLUE, RED = Color3.fromRGB(0, 135, 255), Color3.fromRGB(255, 38, 12)
 function Gauge.create(parent: GuiObject): any
 	local folder = Instance.new("Frame")
-	folder.Name = "CircularGauge"
-	folder.BackgroundTransparency = 1
-	folder.Size = UDim2.fromScale(1, 1)
-	folder.ZIndex = 4
-	folder.Parent = parent
+	folder.Name, folder.BackgroundTransparency = "CircularGauge", 1
+	folder.Size, folder.ZIndex, folder.Parent = UDim2.fromScale(1, 1), 4, parent
 	local segments = {}
 	for i = 1, STEPS do
 		local a = (i - 0.5) / STEPS * math.pi * 2
 		local piece = Instance.new("Frame")
-		piece.Name = "Arc" .. i
-		piece.AnchorPoint = Vector2.new(0.5, 0.5)
+		piece.Name, piece.AnchorPoint = "Arc" .. i, Vector2.new(0.5, 0.5)
 		piece.Position = UDim2.fromScale(0.5 + math.sin(a) * 0.48, 0.5 - math.cos(a) * 0.48)
-		piece.Size = UDim2.fromScale(0.042, 0.006)
-		piece.Rotation = math.deg(a)
-		piece.BorderSizePixel = 0
-		piece.ZIndex = 4
-		piece.Parent = folder
+		piece.Size, piece.Rotation = UDim2.fromScale(0.042, 0.009), math.deg(a)
+		piece.BorderSizePixel, piece.ZIndex, piece.Parent = 0, 5, folder
 		local glow = Instance.new("UIStroke")
-		glow.Thickness = 2
-		glow.Transparency = 0.65
-		glow.Parent = piece
+		glow.Name, glow.Thickness, glow.Parent = "ColoredLight", 1.3, piece
 		local bloom = Instance.new("Frame")
-		bloom.Name = "Bloom"
-		bloom.Size = UDim2.fromScale(1, 1)
-		bloom.BackgroundTransparency = 1
-		bloom.ZIndex = 3
-		bloom.Parent = piece
+		bloom.Name, bloom.Size, bloom.BackgroundTransparency = "Bloom", UDim2.fromScale(1, 1), 1
+		bloom.ZIndex, bloom.Parent = 3, piece
 		local halo = Instance.new("UIStroke")
-		halo.Name, halo.Thickness, halo.Transparency = "OuterBloom", 9, 1
-		halo.Parent = bloom
-		segments[i] = { piece = piece, glow = glow, halo = halo }
+		halo.Name, halo.Thickness, halo.Transparency, halo.Parent = "OuterBloom", 5, 1, bloom
+		local mistFrame = Instance.new("Frame")
+		mistFrame.Name, mistFrame.Size, mistFrame.BackgroundTransparency = "SoftBloom", UDim2.fromScale(1, 1), 1
+		mistFrame.ZIndex, mistFrame.Parent = 2, piece
+		local mist = Instance.new("UIStroke")
+		mist.Thickness, mist.Transparency, mist.Parent = 10, 1, mistFrame
+		segments[i] = { piece = piece, glow = glow, halo = halo, mist = mist }
 	end
-	return { root = folder, segments = segments, stamp = -math.huge }
+	local sparks = {}
+	for i = 1, 8 do
+		local spark = Instance.new("Frame")
+		spark.Name, spark.AnchorPoint = "OrbitLight" .. i, Vector2.new(0.5, 0.5)
+		spark.Size = if i % 2 == 0 then UDim2.fromScale(0.055, 0.008) else UDim2.fromScale(0.014, 0.014)
+		spark.BorderSizePixel, spark.ZIndex, spark.Visible, spark.Parent = 0, 7, false, folder
+		local light = Instance.new("UIStroke")
+		light.Thickness, light.Transparency, light.Parent = 2, 0.35, spark
+		sparks[i] = { part = spark, light = light }
+	end
+	return { root = folder, segments = segments, sparks = sparks, stamp = -math.huge }
 end
 function Gauge.update(gauge: any, ratio: number, red: boolean, full: boolean, now: number)
 	local count = math.floor(math.clamp(ratio, 0, 1) * STEPS)
-	if gauge.count == count and gauge.red == red and gauge.full == full and not full then
+	local changed = gauge.count ~= count or gauge.red ~= red or gauge.full ~= full
+	if not changed and (not full or now - gauge.stamp < 0.05) then
 		return
 	end
-	gauge.count, gauge.red, gauge.full = count, red, full
+	gauge.count, gauge.red, gauge.full, gauge.stamp = count, red, full, now
+	local base = if red then RED else BLUE
+	local core = base:Lerp(Color3.new(1, 1, 1), if full then 0.65 else 0.38)
+	local pulse = (1 + math.sin(now * 3.2)) / 2
 	for i, segment in gauge.segments do
 		local lit = i <= count
-		local base = if red then Color3.fromRGB(235, 12, 45) else Color3.fromRGB(15, 85, 255)
-		local color = base:Lerp(Color3.new(1, 1, 1), if full then 0.995 else 0.7)
-		segment.piece.BackgroundColor3 = if lit then color else Color3.fromRGB(52, 51, 58)
-		segment.piece.BackgroundTransparency = if lit then 0 else 0.65
-		segment.glow.Color = if full then Color3.new(1, 1, 1) else color
-		segment.glow.Transparency = if lit then 0 else 1
-		segment.glow.Thickness = 0.4
-		segment.halo.Color = if full then Color3.new(1, 1, 1) else color
-		segment.halo.Transparency = if lit and full then 0.03 + 0.05 * (1 + math.sin(now * math.pi * 1.3)) elseif lit then 0.12 else 1
-		segment.halo.Thickness = 2.5
+		if changed then
+			segment.piece.Size = UDim2.fromScale(0.042, if full then 0.013 else 0.009)
+			segment.piece.BackgroundColor3 = if lit then core else Color3.fromRGB(52, 51, 58)
+			segment.piece.BackgroundTransparency = if lit then 0 else 0.75
+			segment.glow.Color, segment.halo.Color, segment.mist.Color = base, base, base
+			segment.glow.Transparency = if lit then 0.08 else 1
+			segment.halo.Thickness = if full then 6 else 4
+			segment.mist.Thickness = if full then 12 else 8
+		end
+		segment.halo.Transparency = if not lit then 1 elseif full then 0.22 + pulse * 0.09 else 0.55
+		segment.mist.Transparency = if not lit then 1 elseif full then 0.77 + pulse * 0.04 else 0.91
+	end
+	for i, spark in gauge.sparks do
+		spark.part.Visible = full
+		if full then
+			local angle = now * (if i % 2 == 0 then -1.1 else 1.4) + i * 2.4
+			spark.part.Position = UDim2.fromScale(0.5 + math.sin(angle) * 0.48, 0.5 - math.cos(angle) * 0.48)
+			spark.part.Rotation = math.deg(angle) + (if i % 2 == 0 then math.sin(now * 8 + i) * 16 else 0)
+			spark.part.BackgroundColor3, spark.light.Color = core, base
+		end
 	end
 end
 return Gauge

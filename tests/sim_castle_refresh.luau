@@ -5,7 +5,7 @@ local fs = require("@lune/fs")
 local rt = Runtime.new({ live = true, jobId = "castle-refresh" })
 rt:mountProject("lobby.project.json")
 local rep = rt.game.ReplicatedStorage
-for _, path in { "ApprovedSets", "CastleMaterials", "CastleNature", "CastleFurniture", "CastleFurnitureDetailed" } do
+for _, path in { "ApprovedSets", "CastleMaterials", "CastleNature", "CastleFurniture", "CastleFurnitureDetailed", "MedievalFountain" } do
 	for _, model in R.deserializeModel(fs.readFile("assets/models/" .. path .. ".rbxm")) do
 		model.Parent = rep.ArtAssets
 	end

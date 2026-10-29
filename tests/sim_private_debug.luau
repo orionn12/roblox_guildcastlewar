@@ -49,7 +49,8 @@ else
 	local owner = battle:addPlayer("Owner")
 	local outsider = battle:addPlayer("Outsider")
 	local second = battle:addPlayer("SecondAdmin")
-	battle:run(24)
+	-- Count the initial roster before combat deaths enter the 15-second respawn queue.
+	battle:run(6)
 	assert(owner:GetAttribute("GuildId") == "TEST_B", "Requested player team is retained")
 	assert(not outsider:GetAttribute("GuildId"), "Other users cannot join dedicated battle")
 	assert(battle.game.ReplicatedStorage.Remotes:FindFirstChild("StudioDebug"), "Dedicated battle enables owner test controls")
@@ -97,6 +98,12 @@ else
 	)
 	local ctx = battle:createClient(owner)
 	battle:require(ctx, battle.game.StarterPlayer.StarterPlayerScripts.BattleClient.GuildTags).start()
+	for jobId in battle.requireInstance(battleShared.Data.Jobs).byId do
+		customTag:SetAttribute("Job", jobId)
+		battle:run(0.35)
+		assert(customTag.Plate.Job.BackgroundTransparency == 1, "all job badges retain transparent backgrounds")
+		assert(customTag.Plate.Job:GetAttribute("ShownJob") == jobId, "all job badges render their current job")
+	end
 	assert(tags.TEST_A.Plate.Mark.Text ~= tags.TEST_B.Plate.Mark.Text, "client renders distinct emblems for opposing test teams")
 	assert(match.setTestJob(owner, "mage"), "owner can respawn as another test job")
 	battle:run(1)

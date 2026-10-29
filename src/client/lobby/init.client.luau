@@ -49,11 +49,6 @@ require(script.PrivateDebug).start()
 require(script.AdminRoomClient).start()
 require(ClientCommon.StealthView).start()
 
-pcall(function()
-	local TextChatService = game:GetService("TextChatService")
-	TextChatService.ChannelTabsConfiguration.Enabled = true
-end)
-
 local T = Ui.Theme
 local L = Locale.t
 local screen = Ui.screen("LobbyUi", 5)

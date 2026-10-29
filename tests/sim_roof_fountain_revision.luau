@@ -3,6 +3,9 @@ local Runtime = require("./sim/Runtime")
 local R = require("@lune/roblox")
 local rt = Runtime.new()
 rt:mountProject("lobby.project.json")
+for _, model in R.deserializeModel(require("@lune/fs").readFile("assets/models/MedievalFountain.rbxm")) do
+	model.Parent = rt.game.ReplicatedStorage.ArtAssets
+end
 local rep = rt.game.ReplicatedStorage
 rt.requireInstance(rep.Shared.Net).setup()
 local world = rt.requireInstance(rt.game.ServerScriptService.Lobby.LobbyWorld)
@@ -63,6 +66,10 @@ assert(flow.position(1, 0).Y < flow.position(0, 0).Y and flow.position(0.2, 0).Y
 for _, p in drops do
 	assert(not p.CanCollide and not p.CanQuery, "animated water never changes combat collision")
 end
-assert(fountain.FountainCollider.CanCollide and fountain.FountainCollider.CanQuery, "the fountain itself remains solid cover")
+for _, part in fountain:GetDescendants() do
+	if part:IsA("BasePart") then
+		assert(not part.CanCollide and not part.CanQuery, "#356: 飾りの噴水は移動と攻撃を妨げない")
+	end
+end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS retained roof edges, entrance cutaway, restored stone rails, removed ceiling beams and genuinely moving fountain water")

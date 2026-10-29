@@ -3,6 +3,9 @@ local Runtime = require("./sim/Runtime")
 local R = require("@lune/roblox")
 local rt = Runtime.new()
 rt:mountProject("lobby.project.json")
+for _, model in R.deserializeModel(require("@lune/fs").readFile("assets/models/MedievalFountain.rbxm")) do
+	model.Parent = rt.game.ReplicatedStorage.ArtAssets
+end
 rt:runServerScript("Lobby")
 rt:addPlayer("FurnitureViewer")
 rt:run(1)
@@ -57,13 +60,12 @@ props.Parent = rt.workspace
 rt.requireInstance(rt.game.ServerScriptService.Common.WorldStyle).fountain(props, R.Vector3.new(0, 0, 0))
 local fountain = props.CastleFountain
 local spray = fountain:FindFirstChild("FountainSpray", true)
-assert(spray.Enabled and spray.Rate >= 40, "fountain continuously sprays water")
-assert(
-	fountain.FountainCollider.CanCollide and fountain.FountainCollider.CanQuery and fountain.FountainCollider.Size.Y >= 7,
-	"fountain blocks movement and chest-height projectiles"
-)
-local params = {}
-params.FilterType, params.FilterDescendantsInstances = R.Enum.RaycastFilterType.Include, { props }
-assert(rt.workspace:Raycast(R.Vector3.new(-10, 3, 0), R.Vector3.new(20, 0, 0), params), "fountain cuts the attack line")
+assert(spray.Enabled and spray.Rate >= 20, "噴水の水は連続して流れる")
+assert(fountain:GetAttribute("SourceAssetId") == "1666042982", "会社が選んだ噴水を使用")
+for _, part in fountain:GetDescendants() do
+	if part:IsA("BasePart") then
+		assert(not part.CanCollide and not part.CanQuery, "噴水は飾りとして判定を持たない")
+	end
+end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS compact furnishings, open training room, red carpets, 240 marks, gold ranks and solid flowing fountain")

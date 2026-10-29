@@ -56,6 +56,12 @@
       "$properties": {
         "ChatVersion": "TextChatService",
         "CreateDefaultTextChannels": false
+      },
+      "BubbleChatConfiguration": {
+        "$className": "BubbleChatConfiguration",
+        "$properties": {
+          "Enabled": true
+        }
       }
     },
     "VoiceChatService": {

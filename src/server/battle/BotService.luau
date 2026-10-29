@@ -77,7 +77,7 @@ local function countSide(side: string): number
 		end
 	end
 	for _, b in bots do
-		if b.side == side and b.entity.alive then
+		if b.side == side then
 			n += 1
 		end
 	end
@@ -423,7 +423,11 @@ function BotService.reconcile()
 			if not b.respawnAt then
 				local survived = math.floor((t - (b.bornAt or t)) / Config.Match.RespawnSurvivalWindow)
 				b.deaths = math.max(0, (b.deaths or 0) - survived) + 1
-				b.respawnAt = t + math.min(Config.Match.MaxRespawnSeconds, Config.Match.RespawnSeconds + ((b.deaths or 1) - 1) * Config.Match.RespawnPenalty)
+				b.respawnAt = t
+					+ math.min(
+						Config.Match.DefenderMaxRespawnSeconds,
+						Config.Match.DefenderRespawnSeconds + ((b.deaths or 1) - 1) * Config.Match.DefenderRespawnPenalty
+					)
 			end
 			if t >= b.respawnAt then
 				local deaths = b.deaths
@@ -464,8 +468,26 @@ function BotService.start()
 			end
 			for i = #bots, 1, -1 do
 				local b = bots[i]
-				if manual and not b.model.Parent then
-					table.remove(bots, i)
+				if manual and (not b.entity.alive or not b.model.Parent) then
+					local t = workspace:GetServerTimeNow()
+					if not b.respawnAt then
+						local survived = math.floor((t - (b.bornAt or t)) / Config.Match.RespawnSurvivalWindow)
+						b.deaths = math.max(0, (b.deaths or 0) - survived) + 1
+						b.respawnAt = t
+							+ math.min(
+								Config.Match.DefenderMaxRespawnSeconds,
+								Config.Match.DefenderRespawnSeconds + ((b.deaths or 1) - 1) * Config.Match.DefenderRespawnPenalty
+							)
+					end
+					if t >= b.respawnAt and (MatchService.getPhase() == "running" or MatchService.getPhase() == "countdown") then
+						local deaths, sideId = b.deaths, b.side
+						removeAt(i)
+						for _, side in SIDES do
+							if side.id == sideId then
+								spawnBot(side, deaths)
+							end
+						end
+					end
 				elseif b.model.Parent then
 					task.spawn(think, b)
 				end

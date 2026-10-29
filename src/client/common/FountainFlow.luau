@@ -7,9 +7,9 @@ local Flow = {}
 local started = false
 local records: { [Instance]: any } = {}
 
-function Flow.position(phase: number, angle: number): Vector3
+function Flow.position(phase: number, angle: number, fall: number?): Vector3
 	local t = math.clamp(phase, 0, 1)
-	return Vector3.new(math.sin(angle) * 2.6 * t, 4 * t - 7 * t * t, math.cos(angle) * 2.6 * t)
+	return Vector3.new(math.sin(angle) * 2.6 * t, 4 * t - (4 + (fall or 3)) * t * t, math.cos(angle) * 2.6 * t)
 end
 
 local function mount(spout: Instance)
@@ -17,6 +17,8 @@ local function mount(spout: Instance)
 		return
 	end
 	local model = spout.Parent
+	local attribute = spout:GetAttribute("FallDistance")
+	local fall = if typeof(attribute) == "number" then attribute else 3
 	if records[model] then
 		return
 	end
@@ -34,12 +36,12 @@ local function mount(spout: Instance)
 			p.Color, p.Material, p.Transparency = Color3.fromRGB(157, 220, 235), Enum.Material.Glass, 0.22
 			p.Reflectance = 0.18
 			local angle = stream / streams * math.pi * 2
-			p.CFrame = CFrame.new(spout.Position + Vector3.new(0, 0.2, 0) + Flow.position(sample / samples, angle))
+			p.CFrame = CFrame.new(spout.Position + Vector3.new(0, 0.2, 0) + Flow.position(sample / samples, angle, fall))
 			p.Parent = root
 			table.insert(drops, { part = p, phase = sample / samples, angle = stream / streams * math.pi * 2 })
 		end
 	end
-	records[model] = { spout = spout, root = root, drops = drops }
+	records[model] = { spout = spout, root = root, drops = drops, fall = fall }
 end
 
 function Flow.update(t: number)
@@ -53,8 +55,8 @@ function Flow.update(t: number)
 			local origin = record.spout.Position + Vector3.new(0, 0.2, 0)
 			for _, drop in record.drops do
 				local phase = (t * 0.9 + drop.phase) % 1
-				local pos = origin + Flow.position(phase, drop.angle)
-				local velocity = Vector3.new(math.sin(drop.angle) * 2.6, 4 - 14 * phase, math.cos(drop.angle) * 2.6)
+				local pos = origin + Flow.position(phase, drop.angle, record.fall)
+				local velocity = Vector3.new(math.sin(drop.angle) * 2.6, 4 - 2 * (4 + record.fall) * phase, math.cos(drop.angle) * 2.6)
 				drop.part.CFrame = CFrame.lookAt(pos, pos + velocity) * CFrame.Angles(math.pi / 2, 0, 0)
 			end
 		end

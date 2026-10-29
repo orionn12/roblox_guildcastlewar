@@ -12,6 +12,8 @@ local S: { [string]: Entry } = {
 	["stats.newPlayers"] = { ja = "新規プレイヤー数", en = "New players" },
 	["stats.guard.defended"] = { ja = "守備兵団が守り切った試合", en = "Matches defended by the Guard" },
 	["stats.guard.defeated"] = { ja = "人が城主で終わった試合", en = "Matches won by human teams" },
+	["stats.symbol.capture.direct"] = { ja = "直接攻撃で象徴を破壊", en = "Symbols broken by direct attacks" },
+	["stats.symbol.capture.erosion"] = { ja = "部屋の削りで象徴を破壊", en = "Symbols broken by room pressure" },
 	["stats.guard.recaptured"] = { ja = "守備兵団が取り返した回数", en = "Guard recaptures" },
 	["stats.economy.goldSource"] = { ja = "お金の入手量", en = "Gold earned" },
 	["stats.economy.goldSink"] = { ja = "お金の使用量", en = "Gold spent" },
@@ -244,8 +246,8 @@ local S: { [string]: Entry } = {
 		en = "Capture the symbol from the Castle Guard! Hold for 10 minutes or own it when time expires. If the Guard holds it, you lose.",
 	},
 	["travel.siege"] = {
-		ja = "象徴のまわりにいるだけで、象徴は少しずつ削れていく。人数が多くても削れる速さは同じ。1人でも約3分で割れるが、みんなで攻撃したほうがずっと早い",
-		en = "Just standing near the Keepheart slowly wears it down, at the same speed no matter how many are there. One player can break it in about 3 minutes, but attacking together is much faster.",
+		ja = "象徴の部屋に攻め込むだけで、象徴は少しずつ削れていく。人数が多くても削れる速さは同じ。1人でも約3分で割れるが、みんなで攻撃したほうがずっと早い",
+		en = "Entering the Keepheart room as an attacker slowly wears it down, at the same speed no matter how many are there. One player can break it in about 3 minutes, but attacking together is much faster.",
 	},
 	["travel.guild"] = {
 		ja = "臨時ギルドより、ギルドで正規メンバー、傭兵として参加するほうが、もらえるお金が{guild}倍",
@@ -408,8 +410,8 @@ local S: { [string]: Entry } = {
 		en = "Fight for the Keepheart deep inside the castle.",
 	},
 	["tutorial.steps"] = {
-		ja = "① 北の端にある出撃門、または画面の「出撃」から戦場へ向かいます。\n② 所属ギルドがあればその戦場へ、無所属は参加先を選びます。\n③ 城の奥の象徴「キープハート」を砕いたギルドが城主です。象徴は攻撃するほか、まわりにいるだけでも少しずつ削れます（人数に関係なく同じ速さ）。時間切れのときの城主、または10分守り切った城主の勝ちです。",
-		en = "1. Head to the battlefield through the deployment gate at the north end, or use Deploy on screen.\n2. Join your guild's battlefield, or choose a team if you have no guild.\n3. The guild that breaks the Keepheart deep inside the castle becomes the owner. Besides attacking it, simply standing near it slowly wears it down (same speed regardless of numbers). The owner at time up, or an owner who holds for 10 minutes, wins.",
+		ja = "① 北の端にある出撃門、または画面の「出撃」から戦場へ向かいます。\n② 所属ギルドがあればその戦場へ、無所属は参加先を選びます。\n③ 城の奥の象徴「キープハート」を砕いたギルドが城主です。象徴は攻撃するほか、象徴の部屋に攻め込むと少しずつ削れます（人数に関係なく同じ速さ）。時間切れのときの城主、または10分守り切った城主の勝ちです。",
+		en = "1. Head to the battlefield through the deployment gate at the north end, or use Deploy on screen.\n2. Join your guild's battlefield, or choose a team if you have no guild.\n3. The guild that breaks the Keepheart deep inside the castle becomes the owner. Besides attacking it, entering its room as an attacker slowly wears it down (same speed regardless of numbers). The owner at time up, or an owner who holds for 10 minutes, wins.",
 	},
 	["tutorial.gift"] = {
 		ja = "このまま戦場へ参加できます。",
@@ -1234,12 +1236,12 @@ local S: { [string]: Entry } = {
 		en = "[Controller Controls]\n• Left stick: move; right stick: aim\n• LB/L1, RB/R1, LT/L2, RT/R2: skills 1–4\n• Aim: choose direction with right stick (fixed distance)\n• Y/△: select menus / leave selection\n• D-pad: navigate; A/×: select; B/○: back\n• X/□: interact with nearby entrances\n• In combat: D-pad up: attack ping; down: quick chat\n• Settings, equipment and board work from menus",
 	},
 	["help.guidePc"] = {
-		ja = "【PC操作ガイド】\n・WASD / 矢印キー: 移動\n・左 / 右クリック: 技1 / 2\n・1〜4 / Q E R F: 技1〜4\n・中ボタンドラッグ: 見回し\n・マウス移動: 照準の方向を指定。範囲・設置技はその方向の固定距離に発動\n・Gキー: 「攻めろ」ピン合図\n・Hキー: 「危険」ピン合図\n・Tキー: 定型文チャット（味方に送信）\n・ミニマップクリック: 戦術合図（ピン）を打つ\n・左側味方リストクリック: その仲間の方向をカメラ注視\n・城の最奥にある象徴キープハート◆を破壊して城主になれ！ まわりにいるだけでも少しずつ削れる",
-		en = "[PC Controls Guide]\n• WASD / Arrows: Move\n• Left / Right Click: Skills 1 / 2\n• 1-4 / Q E R F: Skills 1-4\n• Middle Drag: Look around\n• Mouse: choose aim direction. Area & placement skills use a fixed distance in that direction\n• G Key: Ping Attack\n• H Key: Ping Danger\n• T Key: Quick Chat (sent to allies)\n• Click Minimap: Place tactical pings\n• Click Ally List: Pan camera to focus ally\n• Break the Keepheart ◆ deep inside the castle to win! Standing near it also slowly wears it down",
+		ja = "【PC操作ガイド】\n・WASD / 矢印キー: 移動\n・左 / 右クリック: 技1 / 2\n・1〜4 / Q E R F: 技1〜4\n・中ボタンドラッグ: 見回し\n・マウス移動: 照準の方向を指定。範囲・設置技はその方向の固定距離に発動\n・Gキー: 「攻めろ」ピン合図\n・Hキー: 「危険」ピン合図\n・Tキー: 定型文チャット（味方に送信）\n・ミニマップクリック: 戦術合図（ピン）を打つ\n・左側味方リストクリック: その仲間の方向をカメラ注視\n・城の最奥にある象徴キープハート◆を破壊して城主になれ！ 象徴の部屋に攻め込むと少しずつ削れる",
+		en = "[PC Controls Guide]\n• WASD / Arrows: Move\n• Left / Right Click: Skills 1 / 2\n• 1-4 / Q E R F: Skills 1-4\n• Middle Drag: Look around\n• Mouse: choose aim direction. Area & placement skills use a fixed distance in that direction\n• G Key: Ping Attack\n• H Key: Ping Danger\n• T Key: Quick Chat (sent to allies)\n• Click Minimap: Place tactical pings\n• Click Ally List: Pan camera to focus ally\n• Break the Keepheart ◆ deep inside the castle to win! Entering its room as an attacker also slowly wears it down",
 	},
 	["help.guideTouch"] = {
-		ja = "【スマホ操作ガイド】\n・右下の技ボタン: タップで技を発動\n・すべての技: ボタンからドラッグして方向を定め、離して発動（設置距離は固定）\n・💬ボタン: 定型文チャット（味方に送信）\n・ミニマップタップ: 戦術合図（ピン）を打つ\n・画面下の味方リストをタップ: その仲間の方向をカメラ注視\n・城の最奥にある象徴キープハート◆を破壊して城主になれ！ まわりにいるだけでも少しずつ削れる",
-		en = "[Touch Controls Guide]\n• Skill Buttons: Tap to use skills\n• All Skills: Drag to choose direction, release to cast (placement distance is fixed)\n• 💬 Button: Quick Chat (sent to allies)\n• Tap Minimap: Place tactical pings\n• Tap the ally list (bottom): Pan camera to focus ally\n• Break the Keepheart ◆ deep inside the castle to win! Standing near it also slowly wears it down",
+		ja = "【スマホ操作ガイド】\n・右下の技ボタン: タップで技を発動\n・すべての技: ボタンからドラッグして方向を定め、離して発動（設置距離は固定）\n・💬ボタン: 定型文チャット（味方に送信）\n・ミニマップタップ: 戦術合図（ピン）を打つ\n・画面下の味方リストをタップ: その仲間の方向をカメラ注視\n・城の最奥にある象徴キープハート◆を破壊して城主になれ！ 象徴の部屋に攻め込むと少しずつ削れる",
+		en = "[Touch Controls Guide]\n• Skill Buttons: Tap to use skills\n• All Skills: Drag to choose direction, release to cast (placement distance is fixed)\n• 💬 Button: Quick Chat (sent to allies)\n• Tap Minimap: Place tactical pings\n• Tap the ally list (bottom): Pan camera to focus ally\n• Break the Keepheart ◆ deep inside the castle to win! Entering its room as an attacker also slowly wears it down",
 	},
 
 	["spectate.title"] = { ja = "👁️ 観戦中: {name}（{job}）", en = "👁️ Spectating: {name} ({job})" },

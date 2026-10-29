@@ -51,10 +51,10 @@ for _, e in combat.allEntities() do
 		guard = e
 	end
 end
-assert(guard and guard.model:GetAttribute("CombatStrength") == 0.6, "通常の守備兵は6割（#348）")
+assert(guard and guard.model:GetAttribute("CombatStrength") == 0.7, "通常の守備兵は7割（#352）")
 assert(guard.model:FindFirstChild("GuardHelmet"), "顔を覆う兜を装備")
 local lo = rt.requireInstance(rep.Shared.Loadout)
-assert(guard.stats.maxHp == math.floor(lo.computeStats(guard.passives).maxHp * 0.6), "最大HPへ倍率を適用")
+assert(guard.stats.maxHp == math.floor(lo.computeStats(guard.passives).maxHp * 0.7), "最大HPへ倍率を適用")
 -- #350：城主以外のキャラが象徴のまわりにいると、人数に関係なく一定の速さで削れる
 local config = rt.requireInstance(rep.Shared.Config)
 local _, builtMap = match.getMap()

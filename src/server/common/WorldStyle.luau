@@ -70,7 +70,7 @@ function Style.apply(root: Instance)
 	local railings = root:FindFirstChild("Railings")
 	Style.install()
 	for _, p in root:GetDescendants() do
-		if not p:IsA("BasePart") or p:IsA("MeshPart") or p.Transparency > 0.5 then
+		if not p:IsA("BasePart") or p:IsA("MeshPart") or p.Transparency > 0.5 or p:GetAttribute("PreserveAssetAppearance") == true then
 			continue
 		end
 		local material = p.Material
@@ -121,52 +121,45 @@ function Style.apply(root: Instance)
 	end
 end
 function Style.fountain(parent: Instance, pos: Vector3)
-	local model = Instance.new("Model")
-	model.Name, model.Parent = "CastleFountain", parent
-	local function stone(name: string, size: Vector3, offset: Vector3): Part
-		local p = Instance.new("Part")
-		p.Name, p.Size, p.CFrame = name, size, CFrame.new(pos + offset)
-		p.Color, p.Material = Color3.fromRGB(206, 202, 183), Enum.Material.Cobblestone
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-		p.Parent = model
-		return p
+	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("ArtAssets")
+	local template = assets and assets:FindFirstChild("MedievalFountain")
+	if not template or not template:IsA("Model") then
+		return
 	end
-	for i = 0, 11 do
-		local a = i * math.pi / 6
-		local rim = stone("FountainRim", Vector3.new(1.7, 1.6, 0.7), Vector3.new(math.sin(a) * 3, 0.8, math.cos(a) * 3))
-		rim.CFrame *= CFrame.Angles(0, a, 0)
+	local model = template:Clone()
+	model.Name = "CastleFountain"
+	model:PivotTo(CFrame.new(pos))
+	model.Parent = parent
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+			p:SetAttribute("PreserveAssetAppearance", true)
+			if p.Transparency > 0.3 and p.Size.X > 10 then
+				if p:IsA("UnionOperation") then
+					p.UsePartColor = true
+				end
+				require(script.Parent.CastleWater).decorate(p)
+				require(script.Parent.EnvironmentalAudio).water(p, 6)
+			end
+		end
 	end
-	local water = stone("FountainWater", Vector3.new(0.15, 5.6, 5.6), Vector3.new(0, 0.65, 0))
-	water.Shape = Enum.PartType.Cylinder
-	water.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
-	require(script.Parent.CastleWater).decorate(water)
-	local pillar = stone("FountainCore", Vector3.new(1.1, 3.6, 1.1), Vector3.new(0, 1.8, 0))
-	pillar.CanCollide = true
-	local bowl = stone("FountainBowl", Vector3.new(0.5, 2.4, 2.4), Vector3.new(0, 3.5, 0))
-	bowl.Shape = Enum.PartType.Cylinder
-	bowl.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+	-- 既存の四つ葉形の水盤と石彫は保持し、水だけを安全な共通演出で動かす。
+	local spout = Instance.new("Part")
+	spout.Name, spout.Size, spout.CFrame = "FountainSpout", Vector3.new(0.2, 0.2, 0.2), CFrame.new(pos + Vector3.new(0, 6.1, 0))
+	spout.Transparency, spout.Anchored, spout.CanCollide, spout.CanQuery, spout.CanTouch = 1, true, false, false, false
+	spout:SetAttribute("FallDistance", 3.8)
+	spout.Parent = model
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name, emitter.Texture = "FountainSpray", "rbxasset://textures/particles/sparkles_main.dds"
-	emitter.Color = ColorSequence.new(Color3.fromRGB(186, 224, 227))
-	emitter.LightEmission, emitter.Rate = 0.5, 100
-	emitter.Lifetime, emitter.Speed = NumberRange.new(1, 1.4), NumberRange.new(7, 10)
-	emitter.Acceleration, emitter.SpreadAngle = Vector3.new(0, -18, 0), Vector2.new(15, 15)
-	emitter.Size = NumberSequence.new(0.24, 0.06)
-	emitter.Transparency = NumberSequence.new(0.3, 1)
-	local nozzle = Instance.new("Attachment")
-	nozzle.Name = "UprightWaterNozzle"
-	local spout = stone("FountainSpout", Vector3.new(0.5, 0.3, 0.5), Vector3.new(0, 3.9, 0))
-	nozzle.Parent = spout
-	emitter.Parent = nozzle
-	local middle = stone("FountainMiddleBowl", Vector3.new(0.4, 4.2, 4.2), Vector3.new(0, 1.9, 0))
-	middle.Shape = Enum.PartType.Cylinder
-	middle.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
-	local collision = stone("FountainCollider", Vector3.new(6.5, 7, 6.5), Vector3.new(0, 3.5, 0))
-	collision.Transparency, collision.CanCollide, collision.CanQuery, collision.CastShadow = 1, true, true, false
-	require(script.Parent.EnvironmentalAudio).water(water, 6)
+	emitter.Color, emitter.LightEmission = ColorSequence.new(Color3.fromRGB(180, 224, 238)), 0.3
+	emitter.Rate, emitter.Lifetime, emitter.Speed = 28, NumberRange.new(1, 1.3), NumberRange.new(3, 5)
+	emitter.Acceleration, emitter.SpreadAngle = Vector3.new(0, -15, 0), Vector2.new(14, 14)
+	emitter.Size, emitter.Transparency = NumberSequence.new(0.12, 0.04), NumberSequence.new(0.25, 1)
+	emitter.Parent = spout
 	game:GetService("CollectionService"):AddTag(model, "FlowingFountain")
 	game:GetService("CollectionService"):AddTag(spout, "FountainFlowSpout")
 end
+
 function Style.battle(root: Instance)
 	local floors = root:FindFirstChild("Floors")
 	if not floors then

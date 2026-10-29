@@ -20,10 +20,10 @@ rt:run(0.1)
 local gui = player.PlayerGui.SkillBar
 local button = gui:FindFirstChild("Skill1", true)
 local gauge = button:FindFirstChild("CircularGauge")
-assert(gauge and #gauge:GetChildren() == 80, "円周ゲージを生成")
+assert(gauge and gauge:FindFirstChild("Arc80") and not gauge:FindFirstChild("Arc81"), "円周ゲージを生成")
 local lit = 0
 for _, segment in gauge:GetChildren() do
-	if segment.BackgroundTransparency == 0 then
+	if segment.Name:match("^Arc%d+$") and segment.BackgroundTransparency == 0 then
 		lit += 1
 	end
 end
@@ -36,7 +36,7 @@ assert(button:FindFirstChild("Cooldown", true) == nil or button:FindFirstChild("
 assert(segment:FindFirstChild("Bloom") ~= nil, "glow layers use separate frames")
 lit = 0
 for _, arc in gauge:GetChildren() do
-	if arc.BackgroundTransparency == 0 then
+	if arc.Name:match("^Arc%d+$") and arc.BackgroundTransparency == 0 then
 		lit += 1
 	end
 end

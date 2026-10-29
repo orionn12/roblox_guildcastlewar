@@ -141,7 +141,7 @@ local function apply(tag: BillboardGui)
 			jobLabel.Text = Jobs.icons[jobId] or ""
 		end
 		jobLabel.TextScaled = true
-		jobLabel.BackgroundTransparency = 0.25
+		jobLabel.BackgroundTransparency = 1
 		if not jobLabel:FindFirstChildOfClass("UICorner") then
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(0.5, 0)

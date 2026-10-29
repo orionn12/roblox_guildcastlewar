@@ -3,6 +3,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
 local expected = {
+	MedievalFountain = { parts = 100, assetId = "1666042982" },
 	HayWagon = { parts = 39, assetId = "834907081" },
 	Barrel = { parts = 2, assetId = "13018691172" },
 	WellStone = { parts = 12, assetId = "12194196717" },
@@ -39,7 +40,7 @@ for _, file in fs.readDir("assets/models") do
 		audited += 1
 	end
 end
-assert(audited == 8, "all eight documented templates and asset sets must be present")
+assert(audited == 9, "all nine documented templates and asset sets must be present")
 for name, spec in
 	{
 		WellStone = { parts = 12, assetId = "12194196717" },

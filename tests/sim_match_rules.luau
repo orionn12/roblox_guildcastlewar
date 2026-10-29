@@ -26,11 +26,14 @@ for _, p in { alice, bob } do
 	p.Character:PivotTo(roblox.CFrame.new(pos + roblox.Vector3.new(0, 0, 5)))
 end
 local a, b = combat.entityOf(alice), combat.entityOf(bob)
+-- Isolate direct capture from #351's higher-priority character targeting.
+bob.Character:PivotTo(roblox.CFrame.new(pos + roblox.Vector3.new(30, 0, 20)))
 a.actives, b.actives = { "sword_slash", "sword_thrust" }, { "sword_slash", "sword_thrust" }
 local direction = roblox.Vector3.new(0, 0, -1)
 assert(combat.useSkill(a, 1, direction), "first attack accepted")
 rt:run(0.6)
 assert(match.getOwner() == a.guildId, "last hit claims neutral symbol")
+alice.Character:PivotTo(roblox.CFrame.new(pos + roblox.Vector3.new(30, 0, 20)))
 assert(#built.flagLabels == #built.flagParts * 2, "both faces of every flag are tracked")
 for _, label in built.flagLabels do
 	assert(label:GetAttribute("LocRaw") == "Test Red", "flag front and back receive the current owner")
@@ -47,7 +50,7 @@ end
 assert(b.root.CFrame.Position.Z > 0, "enemy is teleported to start area on capture (G-4)")
 combat.graceMovement(bob.Character, 20)
 bob.Character:PivotTo(roblox.CFrame.new(pos + roblox.Vector3.new(0, 0, 5)))
-assert(combat.useSkill(b, 1, direction), "enemy attack during symbol protection executes")
+assert(not combat.useSkill(b, 1, direction), "protected symbol alone is not an eligible attack target")
 rt:run(0.6)
 assert(match.getOwner() == a.guildId, "symbol protection prevents immediate recapture")
 rt:run(1.5)

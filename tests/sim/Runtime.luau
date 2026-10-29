@@ -245,6 +245,12 @@ function Runtime.new(options)
 		return store
 	end
 
+	local bubbleCallback = nil
+	roblox.implementProperty("TextChatService", "OnBubbleAdded", function()
+		return bubbleCallback
+	end, function(_, callback)
+		bubbleCallback = callback
+	end)
 	local chatCallbacks = {}
 	rt.chatCallbacks = chatCallbacks
 	roblox.implementProperty("TextChannel", "ShouldDeliverCallback", function(self)
@@ -1139,7 +1145,7 @@ function Runtime.new(options)
 
 	function rt:mountProject(projectFile)
 		local chat = self.game:GetService("TextChatService")
-		for _, class in { "ChatInputBarConfiguration", "ChannelTabsConfiguration", "ChatWindowConfiguration" } do
+		for _, class in { "ChatInputBarConfiguration", "ChannelTabsConfiguration", "ChatWindowConfiguration", "BubbleChatConfiguration" } do
 			if not chat:FindFirstChild(class) then
 				local config = roblox.Instance.new(class)
 				config.Name, config.Parent = class, chat

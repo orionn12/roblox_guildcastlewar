@@ -26,8 +26,11 @@ Config.Server = {
 }
 
 Config.Match = {
-	DefenderStrength = 0.6, -- 2026-10-28 会社：守備兵は人の6割（#348）
+	DefenderStrength = 0.7, -- 2026-10-29 #352：通常の守備兵は7割
 	TestDefenderStrength = 1,
+	DefenderRespawnSeconds = 15,
+	DefenderRespawnPenalty = 3,
+	DefenderMaxRespawnSeconds = 30,
 	NoCombatDisbandSeconds = 180, -- 旧設定の互換用。無戦闘で解散する処理は廃止。
 	NoCombatWarnBeforeSeconds = 30, -- 旧設定の互換用。解散予告は行わない。
 	DurationSeconds = 20 * 60,
@@ -64,7 +67,7 @@ Config.Symbol = {
 	CrowdWindowSeconds = 5, -- この秒数以内に殴った人を「同時に殴っている」と数える
 	-- 2026-10-28 会社 #350：城主以外のキャラが象徴のまわりにいると、人数に関係なく一定の速さで削れる
 	-- （1人で相手をしながらでも割れるように。3550 ÷ 20 ≒ 3分。大人数なら攻撃したほうが早い）【仮調整】
-	SiegeRadius = 15,
+	-- #351：削りは距離ではなく象徴室の床範囲で判定。
 	SiegePerSecond = 20,
 }
 

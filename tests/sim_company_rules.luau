@@ -109,7 +109,8 @@ assert(alice.Character:FindFirstChildOfClass("Humanoid").Health >= hp, "players 
 
 -- G-4：象徴を割ると、割ったギルド以外の全員がスタート地点へ戻る
 place(bob, built.symbolPosition + V3.new(0, 0, 5))
-place(alice, built.symbolPosition + V3.new(0, 0, 5))
+-- Keep the other character away so #351 does not correctly prioritize her over the symbol.
+place(alice, built.symbolPosition + V3.new(30, 0, 20))
 rt:run(2)
 b = combat.entityOf(bob)
 b.actives = { "sword_slash", "sword_rush" }

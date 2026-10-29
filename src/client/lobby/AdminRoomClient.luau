@@ -119,7 +119,12 @@ function Room.start()
 				zoneButton.Text = if zoneIndex == 0 then Locale.t("adminChat.hall") else Locale.t("adminChat.room", { n = zoneIndex })
 			end)
 			local status = Ui.text(list, "", { Size = UDim2.new(1, 0, 0, 200) })
-			for _, mode in { "public", "team", "guild" } do
+			for _, mode in require(Rep.Shared.ChatPresentation).Order do
+				Ui.text(
+					list,
+					Locale.t("chat.channel." .. mode),
+					{ BackgroundTransparency = 0, BackgroundColor3 = require(Rep.Shared.ChatPresentation).color(mode), TextColor3 = Color3.fromRGB(24, 32, 40) }
+				)
 				Ui.button(list, Locale.t("chat.channel." .. mode), function()
 					local rows = request("chat", mode, if zoneIndex == 0 then "hall" else "room" .. zoneIndex)
 					local lines = {}

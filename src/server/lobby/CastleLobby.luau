@@ -386,6 +386,7 @@ function CastleLobby.build(): Folder
 	WorldText.set(label, "world.deployGate")
 
 	require(script.Parent.Parent.Common.ApprovedScenery).lobby(root)
+	require(script.Parent.Parent.Common.WorldStyle).fountain(root, Vector3.new(38, 0, 0))
 	require(script.Parent.Parent.Common.WorldStyle).apply(root)
 	return root
 end
