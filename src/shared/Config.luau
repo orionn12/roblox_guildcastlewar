@@ -215,7 +215,7 @@ Config.Money = {
 -- サーバー内の直近の制限記録。保持人数/事象の上限【仮決定】。
 Config.GuardLog = { MaxUsers = 200, MaxEvents = 20 }
 
-Config.AdminUserIds = { 9704392268, 3844597244 } :: { number }
+Config.AdminUserIds = { 9704392268, 3844597244, 3898935579 } :: { number }
 
 Config.Guild = {
 	NameMin = 3,
