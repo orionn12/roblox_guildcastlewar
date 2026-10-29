@@ -124,12 +124,12 @@
       "license": "Roblox Creator Store terms",
       "file": "assets/models/MedievalFountain.rbxm",
       "originalParts": 111,
-      "adoptedParts": 100,
-      "removed": "Unrelated humanoid character and TempestBlades weapon model (11 parts)",
+      "adoptedParts": 98,
+      "removed": "Unrelated humanoid and weapon (11 parts), plus two inaccessible flower meshes (MeshId 550588389)",
       "importedScripts": 0,
       "unionGeometryPreserved": true,
       "decorativeOnly": true,
-      "sha256": "9357f840c878e227ef298ff6339007c3b4a8f7ad741a6ca6b8dc41e31dfb5a40"
+      "sha256": "6933d3d35a998ff612bae58c026fa7d01728098814b3348d6d11e41d047534ca"
     }
   ],
   "existingPacksRetained": [

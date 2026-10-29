@@ -3,7 +3,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
 local expected = {
-	MedievalFountain = { parts = 100, assetId = "1666042982" },
+	MedievalFountain = { parts = 98, assetId = "1666042982" },
 	HayWagon = { parts = 39, assetId = "834907081" },
 	Barrel = { parts = 2, assetId = "13018691172" },
 	WellStone = { parts = 12, assetId = "12194196717" },

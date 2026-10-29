@@ -66,8 +66,13 @@ function Channels.start()
 			pcall(function()
 				local window, input = Chat.ChatWindowConfiguration, Chat.ChatInputBarConfiguration
 				local size, position = window.AbsoluteSize, input.AbsolutePosition
-				row.Visible = window.Enabled and size.X > 0
-				row.Position = UDim2.fromOffset(position.X, position.Y + input.AbsoluteSize.Y + 4)
+				local activeOk, active = pcall(function()
+					return game:GetService("StarterGui"):GetCore("ChatActive")
+				end)
+				row.Visible = activeOk and active == true and window.Enabled and size.X > 0
+				-- Core chat positions include a different inset origin from our ScreenGui.
+				local origin = selector.AbsolutePosition
+				row.Position = UDim2.fromOffset(position.X - origin.X, position.Y + input.AbsoluteSize.Y + 4 - origin.Y)
 				row.Size = UDim2.fromOffset(math.max(210, size.X), if Ui.isTouch() then 30 else 36)
 				local folder = Chat:FindFirstChild("TextChannels")
 				for mode, button in buttons do
