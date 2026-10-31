@@ -28,6 +28,8 @@ client.start()
 rt:run(0.2)
 local gui = ctx.playerGui.FriendInviteUi
 assert(gui.ScreenInsets == R.Enum.ScreenInsets.CoreUISafeInsets, "Console safe area")
+-- 10/31：ロビーの窓（LobbyUi＝5）の暗幕より下。職業選びなどの窓に重ならない
+assert(gui.DisplayOrder < 5, "招待ボタンはロビーの窓より下に描く")
 assert(gui.InviteFriends.Visible == capability and calls == 0, "Prompt requires an explicit press and supported platform")
 if capability then
 	rt:click(gui.InviteFriends)

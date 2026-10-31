@@ -38,7 +38,8 @@ function Invite.start()
 		return
 	end
 	started = true
-	local gui = Ui.screen("FriendInviteUi", 8)
+	-- 10/31：ロビーの窓（LobbyUi 5 の暗幕）より下に置き、職業選びなどの窓の上に重ならないようにする。
+	local gui = Ui.screen("FriendInviteUi", 4)
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	-- 2026-10-28 会社 #345：白い四角（✉ の字がない）で悪い位置だった。
 	-- 図形で描いたフレンドのマークを付け、右上の操作ガイド（❓）のすぐ下・ミニマップ（右上150幅）の左に置く。
