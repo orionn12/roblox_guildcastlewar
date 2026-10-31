@@ -4,6 +4,11 @@
 
 local Config = {}
 Config.OperationsNotice = { ja = "", en = "" } -- Empty hides the operator notice beneath the lobby guide.
+-- #357：見た目だけの調整。戦闘・技・報酬の値とは分離する。
+Config.Presentation = {
+	Fountain = { Transparency = 0.56, Reflectance = 0.12, FlowSpeed = 0.32, UpdateInterval = 0.1 },
+	Gauge = { SoftLightSize = 14, FullSoftLightSize = 22, SoftTransparency = 0.78, FullSoftTransparency = 0.55 },
+}
 -- New IDs default to test. Mark items[id] / jobs[id] public after operator testing.
 Config.ContentRelease = { items = {} :: { [string]: string }, jobs = {} :: { [string]: string } }
 

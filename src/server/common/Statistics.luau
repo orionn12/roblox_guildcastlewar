@@ -80,7 +80,8 @@ function Stats.snapshot(requestedDay: string?, readLive: boolean?): any
 	if not d:match("^%d%d%d%d%d%d%d%d$") then
 		return { ok = false }
 	end
-	local counts = {}
+	-- 0件も表示し、未記録・読込失敗と「まだ発生していない」を区別する。
+	local counts = { ["guard.defended"] = 0, ["guard.defeated"] = 0, ["symbol.capture.direct"] = 0, ["symbol.capture.erosion"] = 0 }
 	local ok = true
 	if Run:IsStudio() and not readLive then
 		merge(counts, cached[d] or {})

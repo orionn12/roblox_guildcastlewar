@@ -198,9 +198,13 @@ elseif phase == "battle" then
 			-- 近づく（見張りに掛からない速さ）
 			local d = Vector3.new(best.X - pos.X, 0, best.Z - pos.Z)
 			if d.Magnitude > 6 then
-				root.CFrame = roblox.CFrame.new(pos + d.Unit * math.min(4, d.Magnitude - 5))
+				root.CFrame = roblox.CFrame.new(pos + d.Unit * math.min(2.5, d.Magnitude - 5))
 			end
-			rt:fireServer("UseSkill", p, math.random(1, 6), { dir = if d.Magnitude > 0.1 then d.Unit else Vector3.new(0, 0, -1), target = best })
+			local skillIdx = math.random(1, 4)
+			if d.Magnitude <= 8 and (p == frank or math.random() < 0.5) then
+				skillIdx = 1
+			end
+			rt:fireServer("UseSkill", p, skillIdx, { dir = if d.Magnitude > 0.1 then d.Unit else Vector3.new(0, 0, -1), target = best })
 		end
 	end
 	local published = false

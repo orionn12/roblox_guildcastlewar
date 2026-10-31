@@ -57,15 +57,12 @@ assert(fountain and not fountain:FindFirstChild("FlowingWaterJet", true), "stati
 local flow = rt:require(ctx, rep.ClientCommon.FountainFlow)
 flow.start()
 flow.update(0.1)
-local drops = fountain.AnimatedFountainWater:GetChildren()
-assert(#drops >= 24 and #drops <= 72, "bounded water pool, including a lighter mobile layout")
-local before = drops[1].CFrame.Position
+assert(not fountain:FindFirstChild("AnimatedFountainWater"), "飛ぶ水粒は作らない")
+local surface = fountain:FindFirstChild("WaterRipples1", true)
+local before = surface.OffsetStudsU
 flow.update(0.4)
-assert((drops[1].CFrame.Position - before).Magnitude > 0.1, "water really moves rather than displaying a static object")
-assert(flow.position(1, 0).Y < flow.position(0, 0).Y and flow.position(0.2, 0).Y > 0, "water rises, arcs outward, and falls back into the basin")
-for _, p in drops do
-	assert(not p.CanCollide and not p.CanQuery, "animated water never changes combat collision")
-end
+assert(surface.OffsetStudsU ~= before, "水面の模様が流れる")
+assert(not fountain:FindFirstChild("FountainSpout", true), "水しぶきの発生源は残さない")
 for _, part in fountain:GetDescendants() do
 	if part:IsA("BasePart") then
 		assert(not part.CanCollide and not part.CanQuery, "#356: 飾りの噴水は移動と攻撃を妨げない")

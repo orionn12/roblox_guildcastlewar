@@ -20,7 +20,7 @@ gauge.update(g, 1, true, true, 0)
 local position, size = g.sparks[1].part.Position, g.segments[1].piece.Size
 gauge.update(g, 1, true, true, 0.2)
 assert(g.sparks[1].part.Visible and position ~= g.sparks[1].part.Position, "満タンの光粒は円周に沿って動く")
-assert(g.segments[1].piece.Size == size and g.segments[1].halo.Transparency < 0.4, "輪は伸縮せず光も消えない")
+assert(g.segments[1].piece.Size == size and g.segments[1].soft.ImageTransparency < 0.7, "輪は伸縮せず柔らかい光も消えない")
 assert(g.segments[1].glow.Color.R > 0.9 and g.segments[1].glow.Color.B < 0.1, "満タンも赤みを保ち白い塗りにならない")
 gauge.update(g, 0.3, false, false, 1)
 assert(not g.sparks[1].part.Visible, "CT中は満タンの粒を隠す")

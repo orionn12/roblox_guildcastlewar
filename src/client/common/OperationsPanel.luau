@@ -49,7 +49,11 @@ function Panel.statistics(screen: ScreenGui, daysAgo: number?)
 				label = key
 			end
 		end
-		Ui.text(list, label .. "  :  " .. tostring(result.counts[key]), { LayoutOrder = i, Size = UDim2.new(1, -8, 0, 42), TextSize = 22, TextWrapped = true })
+		Ui.text(
+			list,
+			label .. "  :  " .. tostring(result.counts[key]),
+			{ Name = "Statistic_" .. key, LayoutOrder = i, Size = UDim2.new(1, -8, 0, 42), TextSize = 22, TextWrapped = true }
+		)
 	end
 end
 local L = Locale.t

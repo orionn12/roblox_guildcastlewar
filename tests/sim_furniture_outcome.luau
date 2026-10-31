@@ -59,8 +59,8 @@ local props = R.Instance.new("Folder")
 props.Parent = rt.workspace
 rt.requireInstance(rt.game.ServerScriptService.Common.WorldStyle).fountain(props, R.Vector3.new(0, 0, 0))
 local fountain = props.CastleFountain
-local spray = fountain:FindFirstChild("FountainSpray", true)
-assert(spray.Enabled and spray.Rate >= 20, "噴水の水は連続して流れる")
+assert(not fountain:FindFirstChild("FountainSpray", true), "噴水の水しぶきを撤去")
+assert(fountain:FindFirstChild("WaterRipples1", true), "水面の流れは維持")
 assert(fountain:GetAttribute("SourceAssetId") == "1666042982", "会社が選んだ噴水を使用")
 for _, part in fountain:GetDescendants() do
 	if part:IsA("BasePart") then

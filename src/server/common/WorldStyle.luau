@@ -1,6 +1,7 @@
 --!strict
 -- Shared photogrammetric stone palette. Decorative materials never change collision or combat.
 local Style = {}
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 function Style.roomLight(parent: Instance, width: number, depth: number, height: number)
 	local p = Instance.new("Part")
 	p.Name, p.Anchored, p.Transparency = "InteriorLightSource", true, 1
@@ -139,25 +140,55 @@ function Style.fountain(parent: Instance, pos: Vector3)
 					p.UsePartColor = true
 				end
 				require(script.Parent.CastleWater).decorate(p)
+				p.Transparency, p.Reflectance = Config.Presentation.Fountain.Transparency, Config.Presentation.Fountain.Reflectance
+				for _, texture in p:GetChildren() do
+					if texture:IsA("Texture") then
+						local collection = game:GetService("CollectionService")
+						collection:RemoveTag(texture, "CastleWaterRipple")
+						collection:AddTag(texture, "FountainSurfaceFlow")
+					end
+				end
 				require(script.Parent.EnvironmentalAudio).water(p, 6)
 			end
 		end
 	end
-	-- 既存の四つ葉形の水盤と石彫は保持し、水だけを安全な共通演出で動かす。
-	local spout = Instance.new("Part")
-	spout.Name, spout.Size, spout.CFrame = "FountainSpout", Vector3.new(0.2, 0.2, 0.2), CFrame.new(pos + Vector3.new(0, 6.1, 0))
-	spout.Transparency, spout.Anchored, spout.CanCollide, spout.CanQuery, spout.CanTouch = 1, true, false, false, false
-	spout:SetAttribute("FallDistance", 3.8)
-	spout.Parent = model
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Name, emitter.Texture = "FountainSpray", "rbxasset://textures/particles/sparkles_main.dds"
-	emitter.Color, emitter.LightEmission = ColorSequence.new(Color3.fromRGB(180, 224, 238)), 0.3
-	emitter.Rate, emitter.Lifetime, emitter.Speed = 28, NumberRange.new(1, 1.3), NumberRange.new(3, 5)
-	emitter.Acceleration, emitter.SpreadAngle = Vector3.new(0, -15, 0), Vector2.new(14, 14)
-	emitter.Size, emitter.Transparency = NumberSequence.new(0.12, 0.04), NumberSequence.new(0.25, 1)
-	emitter.Parent = spout
+	-- 同じ無料素材の花びらを再利用し、利用拒否された2か所を埋める。
+	local petals = {}
+	for _, item in template:GetDescendants() do
+		if item:IsA("Part") and item.Name == "Flower" and item.Size.X < 1.1 then
+			for _, sibling in item.Parent:GetChildren() do
+				if sibling:IsA("Part") and sibling.Name == "Flower" then
+					table.insert(petals, sibling)
+				end
+			end
+			break
+		end
+	end
+	for index, center in { Vector3.new(2.035, 2.81, -0.189), Vector3.new(-0.45, 2.574, 1.907) } do
+		local flower = Instance.new("Model")
+		flower.Name, flower.Parent = "RestoredFlower" .. index, model
+		flower:SetAttribute("SourceAssetId", "1666042982")
+		local firstPetal = petals[1]
+		local firstCFrame = firstPetal.CFrame
+		local basePos = firstCFrame.Position
+		for _, petal in petals do
+			local copy = petal:Clone()
+			copy.Size = petal.Size * 0.75
+			local petalCFrame = petal.CFrame
+			local offset = petalCFrame.Position - basePos
+			copy.CFrame = CFrame.new(pos + center + offset * 0.75) * petalCFrame.Rotation
+			copy.Color = Color3.fromRGB(207, 157, 192)
+			copy.Anchored, copy.CanCollide, copy.CanQuery, copy.CanTouch = true, false, false, false
+			copy:SetAttribute("PreserveAssetAppearance", true)
+			for _, mesh in copy:GetChildren() do
+				if mesh:IsA("SpecialMesh") then
+					mesh.Scale, mesh.Offset = mesh.Scale * 0.75, mesh.Offset * 0.75
+				end
+			end
+			copy.Parent = flower
+		end
+	end
 	game:GetService("CollectionService"):AddTag(model, "FlowingFountain")
-	game:GetService("CollectionService"):AddTag(spout, "FountainFlowSpout")
 end
 
 function Style.battle(root: Instance)

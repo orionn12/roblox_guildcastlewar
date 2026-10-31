@@ -1,6 +1,7 @@
 --!strict
 -- #354：輪の寸法は固定。芯・色の光・柔らかいにじみを重ね、満タンだけ光粒を動かす。
 local Gauge = {}
+local Tuning = require(game:GetService("ReplicatedStorage").Shared.Config).Presentation.Gauge
 local STEPS = 80
 local BLUE, RED = Color3.fromRGB(0, 135, 255), Color3.fromRGB(255, 38, 12)
 function Gauge.create(parent: GuiObject): any
@@ -22,12 +23,11 @@ function Gauge.create(parent: GuiObject): any
 		bloom.ZIndex, bloom.Parent = 3, piece
 		local halo = Instance.new("UIStroke")
 		halo.Name, halo.Thickness, halo.Transparency, halo.Parent = "OuterBloom", 5, 1, bloom
-		local mistFrame = Instance.new("Frame")
-		mistFrame.Name, mistFrame.Size, mistFrame.BackgroundTransparency = "SoftBloom", UDim2.fromScale(1, 1), 1
-		mistFrame.ZIndex, mistFrame.Parent = 2, piece
-		local mist = Instance.new("UIStroke")
-		mist.Thickness, mist.Transparency, mist.Parent = 10, 1, mistFrame
-		segments[i] = { piece = piece, glow = glow, halo = halo, mist = mist }
+		local soft = Instance.new("ImageLabel")
+		soft.Name, soft.BackgroundTransparency, soft.AnchorPoint = "SoftLight" .. i, 1, Vector2.new(0.5, 0.5)
+		soft.Image, soft.Position = "rbxasset://textures/particles/flare_main.dds", piece.Position
+		soft.Size, soft.ZIndex, soft.ImageTransparency, soft.Parent = UDim2.fromOffset(Tuning.SoftLightSize, Tuning.SoftLightSize), 2, 1, folder
+		segments[i] = { piece = piece, glow = glow, halo = halo, soft = soft }
 	end
 	local sparks = {}
 	for i = 1, 8 do
@@ -57,13 +57,14 @@ function Gauge.update(gauge: any, ratio: number, red: boolean, full: boolean, no
 			segment.piece.Size = UDim2.fromScale(0.042, if full then 0.013 else 0.009)
 			segment.piece.BackgroundColor3 = if lit then core else Color3.fromRGB(52, 51, 58)
 			segment.piece.BackgroundTransparency = if lit then 0 else 0.75
-			segment.glow.Color, segment.halo.Color, segment.mist.Color = base, base, base
+			segment.glow.Color, segment.halo.Color, segment.soft.ImageColor3 = base, base, base
 			segment.glow.Transparency = if lit then 0.08 else 1
 			segment.halo.Thickness = if full then 6 else 4
-			segment.mist.Thickness = if full then 12 else 8
+			local lightSize = if full then Tuning.FullSoftLightSize else Tuning.SoftLightSize
+			segment.soft.Size = UDim2.fromOffset(lightSize, lightSize)
 		end
-		segment.halo.Transparency = if not lit then 1 elseif full then 0.22 + pulse * 0.09 else 0.55
-		segment.mist.Transparency = if not lit then 1 elseif full then 0.77 + pulse * 0.04 else 0.91
+		segment.halo.Transparency = if not lit then 1 elseif full then 0.72 + pulse * 0.06 else 0.86
+		segment.soft.ImageTransparency = if not lit then 1 elseif full then Tuning.FullSoftTransparency + pulse * 0.07 else Tuning.SoftTransparency
 	end
 	for i, spark in gauge.sparks do
 		spark.part.Visible = full
