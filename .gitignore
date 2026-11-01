@@ -10,3 +10,4 @@ assets/packs/*.zip
 .env.*
 __pycache__/
 **/.sync.json
+/設計書/
