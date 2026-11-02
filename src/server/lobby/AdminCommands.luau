@@ -60,6 +60,11 @@ function AdminCommands.erase(userId: number, arg: string)
 	local online = Players:GetPlayerByUserId(target)
 	if online then
 		online:Kick()
+		-- PlayerRemovingの非同期コールバックだけに依存せず、保存とロック解放の成否を確認する。
+		if not PlayerStore.release(online) then
+			reply(userId, "admin.eraseFailed", { id = target }, "error")
+			return
+		end
 		for _ = 1, 40 do
 			if not online.Parent and not PlayerStore.get(online) then
 				break
@@ -68,24 +73,29 @@ function AdminCommands.erase(userId: number, arg: string)
 		end
 		task.wait(1)
 	end
-	local ok, guilds = PlayerStore.erase(target)
+	-- ギルド側の削除に失敗した場合、プロフィールの参照先を残して再試行可能にする。
+	local failed = 0
+	local ok, guilds = PlayerStore.erase(target, function(ids)
+		for _, gid in ids do
+			local gok = GuildStore.eraseUser(gid, target)
+			if not gok then
+				failed += 1
+			end
+		end
+		if not GuildStore.eraseUserEverywhere(target) then
+			failed += 1
+		end
+		if not require(script.Parent.Parent.Common.OperationsStore).eraseUser(target) then
+			failed += 1
+		end
+		return failed == 0
+	end)
 	if not ok then
-		reply(userId, "admin.eraseFailed", { id = target }, "error")
+		reply(userId, if failed > 0 then "admin.erasePartial" else "admin.eraseFailed", { id = target, n = failed }, "error")
 		return
 	end
 	require(script.Parent.Parent.Common.GuardLog).erase(target)
-	local failed = 0
-	for _, gid in guilds do
-		local gok = GuildStore.eraseUser(gid, target)
-		if not gok then
-			failed += 1
-		end
-	end
-	if failed > 0 then
-		reply(userId, "admin.erasePartial", { id = target, n = failed }, "error")
-	else
-		reply(userId, "admin.eraseDone", { id = target, n = #guilds }, "good")
-	end
+	reply(userId, "admin.eraseDone", { id = target, n = #guilds }, "good")
 end
 
 function AdminCommands.start()

@@ -715,8 +715,24 @@ function GuildStore.eraseUser(id: string, userId: number): (boolean, string?)
 	local last = false
 	local ok, err = mutate(id, function(g)
 		local uid = tostring(userId)
+		if g.dissolved and g.ownerId == userId then
+			g.ownerId = 0
+		end
 		if g.pending then
 			g.pending[uid] = nil
+		end
+		if g.roles then
+			g.roles[uid] = nil
+		end
+		if g.perms then
+			g.perms[uid] = nil
+		end
+		if g.discussion then
+			for i = #g.discussion, 1, -1 do
+				if g.discussion[i].userId == userId then
+					table.remove(g.discussion, i)
+				end
+			end
 		end
 		if g.members[uid] then
 			if g.memberCount <= 1 then
@@ -728,9 +744,71 @@ function GuildStore.eraseUser(id: string, userId: number): (boolean, string?)
 		return nil
 	end)
 	if ok and last then
-		return GuildStore.dissolve(id, userId)
+		local dissolved, why = GuildStore.dissolve(id, userId)
+		if not dissolved then
+			return false, why
+		end
+		return mutate(id, function(g)
+			if g.dissolved and g.ownerId == userId then
+				g.ownerId = 0
+			end
+			return nil
+		end)
 	end
-	return ok, err
+	return ok or err == "guild.notFound", err
+end
+
+-- 脱退済みのギルドにも交流板の投稿が残るため、現在の所属一覧だけに限定しない。
+function GuildStore.eraseUserEverywhere(userId: number): boolean
+	if not ensureStores() then
+		return false
+	end
+	local ids: { string } = {}
+	if memoryOnly then
+		for id in memory do
+			table.insert(ids, id)
+		end
+	else
+		local ok = pcall(function()
+			local pages = (guilds :: DataStore):ListKeysAsync("g_", 50)
+			while true do
+				for _, row in pages:GetCurrentPage() do
+					table.insert(ids, row.KeyName:sub(3))
+				end
+				if pages.IsFinished then
+					break
+				end
+				pages:AdvanceToNextPageAsync()
+			end
+		end)
+		if not ok then
+			return false
+		end
+	end
+	local uid = tostring(userId)
+	for _, id in ids do
+		local g, readOk = GuildStore.read(id, true)
+		if not readOk then
+			return false
+		end
+		if g then
+			local found = g.ownerId == userId
+				or g.members[uid] ~= nil
+				or (g.pending and g.pending[uid] ~= nil)
+				or (g.roles and g.roles[uid] ~= nil)
+				or (g.perms and g.perms[uid] ~= nil)
+			for _, post in ipairs(g.discussion or {}) do
+				if post.userId == userId then
+					found = true
+					break
+				end
+			end
+			if found and not GuildStore.eraseUser(id, userId) then
+				return false
+			end
+		end
+	end
+	return true
 end
 
 function GuildStore.leave(id: string, userId: number): (boolean, string?)

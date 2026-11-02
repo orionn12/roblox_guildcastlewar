@@ -36,4 +36,14 @@ local beforeSave = serde.encode("json", ds[key])
 assert(not store.save(current), "旧メモリから新しい形式を上書きしない")
 assert(serde.encode("json", ds[key]) == beforeSave, "保存拒否後も新形式を保持")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
+local nextEquipment = rt:addPlayer("NextEquipmentFormat")
+local equipmentKey = "u_" .. nextEquipment.UserId
+ds[equipmentKey] = { version = 9, equipmentVersion = 2, gold = { free = 888, paid = 20 }, receipts = { "future-equipment" } }
+local equipmentSnapshot = serde.encode("json", ds[equipmentKey])
+assert(store.load(nextEquipment) == nil, "装備形式だけが新しいデータもロック取得前に拒否")
+assert(serde.encode("json", ds[equipmentKey]) == equipmentSnapshot, "装備の新形式を読み込み拒否してもデータとロックを変えない")
+ds[key].version, ds[key].equipmentVersion = 9, 2
+local equipmentBeforeSave = serde.encode("json", ds[key])
+assert(not store.save(current), "旧装備形式からの保存で新装備を上書きしない")
+assert(serde.encode("json", ds[key]) == equipmentBeforeSave, "保存拒否で新装備と通貨を保持")
 print("✓ 保存形式の更新：新形式の読み込み/旧メモリ保存を拒否・通貨/レシート/新装備保持 OK")

@@ -62,6 +62,29 @@ function Stores.new(rt, initial)
 		self.data[name] = self.data[name] or {}
 		local bucket = self.data[name]
 		local store = {}
+		function store.ListKeysAsync(_, prefix, pageSize)
+			local keys = {}
+			for key in bucket do
+				if not prefix or key:sub(1, #prefix) == prefix then
+					table.insert(keys, key)
+				end
+			end
+			table.sort(keys)
+			local size, offset = pageSize or 50, 1
+			local pages = { IsFinished = #keys <= size }
+			function pages:GetCurrentPage()
+				local rows = {}
+				for i = offset, math.min(offset + size - 1, #keys) do
+					table.insert(rows, { KeyName = keys[i] })
+				end
+				return rows
+			end
+			function pages:AdvanceToNextPageAsync()
+				offset += size
+				self.IsFinished = offset + size > #keys
+			end
+			return pages
+		end
 		function store.GetAsync(_, key)
 			return copy(bucket[key])
 		end

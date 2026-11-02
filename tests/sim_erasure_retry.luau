@@ -1,0 +1,106 @@
+--!strict
+local Runtime = require("./sim/Runtime")
+local rt = Runtime.new({ live = true, jobId = "erasure-test" })
+rt:mountProject("lobby.project.json")
+local common = rt.game.ServerScriptService.Common
+local store = rt.requireInstance(common.PlayerStore)
+local guilds = rt.requireInstance(common.GuildStore)
+rt.requireInstance(rt.game.ReplicatedStorage.Shared.Net).setup()
+local owner = rt:addPlayer("Administrator", function(player)
+	player.UserId = 9704392268
+end)
+local target = rt:addPlayer("ErasureTarget")
+local uid, key = target.UserId, "u_" .. target.UserId
+assert(store.load(target))
+local ok, guild = guilds.create(owner.UserId, owner.Name, "ErasureTest", 1)
+assert(ok, "現在の所属ギルドを準備")
+local formerOk, former = guilds.create(owner.UserId, owner.Name, "FormerGuild", 1)
+assert(formerOk, "脱退済みギルドを準備")
+rt.stores.data.Guilds_v1["g_" .. former.id].discussion = {
+	{ userId = uid, name = target.Name, text = "left long ago", at = 0 },
+}
+assert(guilds.join(guild.id, uid, target.Name))
+local raw = rt.stores.data.Guilds_v1["g_" .. guild.id]
+raw.discussion = {
+	{ userId = uid, name = target.Name, text = "remove", at = 1 },
+	{ userId = owner.UserId, name = owner.Name, text = "retain", at = 2 },
+}
+raw.roles = { [tostring(uid)] = "sub" }
+raw.perms = { [tostring(uid)] = { approve = true } }
+store.update(target, function(data)
+	data.guildId, data.guildIds = guild.id, { guild.id }
+end)
+assert(store.release(target))
+rt:removePlayer(target)
+local data = rt.stores.data.PlayerData_v1
+local allowed = false
+assert(not store.erase(uid, function(ids)
+	assert(ids[1] == guild.id, "削除の前処理へ所属先が渡る")
+	return allowed
+end), "関連データの前処理失敗ではプロフィール削除を中止")
+assert(data[key] and data[key].guildIds[1] == guild.id, "関連処理が失敗したら削除先の一覧を失わない")
+data[key].lock = { jobId = "other-server", at = rt.baseTime }
+local called = false
+assert(not store.erase(uid, function()
+	called = true
+	return true
+end), "別サーバーの有効な保存ロックがあれば削除を中止")
+assert(not called and data[key], "有効な別サーバーロックがあれば関連データも削除しない")
+data[key].lock = nil
+local admin = rt.requireInstance(rt.game.ServerScriptService.Lobby.AdminCommands)
+rt.stores.data.Operations_v1 = {
+	reviews = {
+		mine = { userId = uid, comment = "remove" },
+		other = { userId = owner.UserId, comment = "retain" },
+	},
+}
+for i = 1, 55 do
+	rt.stores.data.Operations_v1["feedback:old-day-" .. i] = {
+		counts = { [tostring(uid)] = 1, [tostring(owner.UserId)] = 1 },
+		entries = {
+			{ userId = uid, text = "remove" },
+			{ userId = owner.UserId, text = "retain" },
+		},
+	}
+end
+local function eraseCommand()
+	local done = false
+	rt:spawn(function()
+		admin.erase(owner.UserId, tostring(uid) .. " confirm")
+		done = true
+	end)
+	rt:run(15)
+	assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
+	assert(done, "削除コマンドが完了していること")
+end
+local eraseUser = guilds.eraseUser
+guilds.eraseUser = function()
+	return false, "common.network"
+end
+eraseCommand()
+assert(data[key] and data[key].guildIds[1] == guild.id, "運営コマンドも部分失敗でプロフィールを残す")
+guilds.eraseUser = eraseUser
+eraseCommand()
+assert(data[key] == nil, "同じ依頼を再試行して最後にプロフィールを削除")
+assert(#guilds.get(former.id, true).discussion == 0, "現在の所属一覧にない過去ギルドの投稿も除去")
+for i = 1, 55 do
+	local day = rt.stores.data.Operations_v1["feedback:old-day-" .. i]
+	assert(
+		day.counts[tostring(uid)] == nil and #day.entries == 1 and day.entries[1].userId == owner.UserId,
+		"2ページ以上の古い投稿も対象者の分だけ除去"
+	)
+end
+assert(rt.stores.data.Operations_v1.reviews.mine == nil and rt.stores.data.Operations_v1.reviews.other, "素材評価も対象者の分だけ除去")
+local cleaned = guilds.get(guild.id, true)
+assert(cleaned.members[tostring(uid)] == nil and cleaned.memberCount == 1, "対象者だけがメンバーから外れる")
+assert(cleaned.roles[tostring(uid)] == nil and cleaned.perms[tostring(uid)] == nil, "役職と旧権限を除去")
+assert(#cleaned.discussion == 1 and cleaned.discussion[1].userId == owner.UserId, "対象者の交流板投稿だけを除去")
+local created, solo = guilds.create(uid, target.Name, "ErasureSolo", 1)
+assert(created, "最後の1人の削除用ギルドを準備")
+assert(guilds.eraseUser(solo.id, uid))
+local dissolved = guilds.get(solo.id, true)
+assert(dissolved.dissolved and dissolved.ownerId == 0, "最終メンバーの削除では元マスターIDも消す")
+assert(guilds.eraseUser(solo.id, uid), "解散後も再試行できる")
+assert(guilds.eraseUser("MISSING", uid), "既にないギルドも再試行の妨げにしない")
+assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
+print("PASS 削除の部分失敗から再試行・別サーバーロック拒否・交流板/役職/解散ギルドの対象ID除去")

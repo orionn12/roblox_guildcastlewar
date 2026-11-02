@@ -130,9 +130,13 @@ function Style.fountain(parent: Instance, pos: Vector3)
 	local model = template:Clone()
 	model.Name = "CastleFountain"
 	model:PivotTo(CFrame.new(pos))
+	-- 素材のピボットは底面ではなく中央。水盤が床下へ埋まらないよう底面を合わせる。
+	local bounds, size = model:GetBoundingBox()
+	local elevation = pos.Y - (bounds.Position.Y - size.Y / 2)
 	model.Parent = parent
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
+			p.CFrame += Vector3.new(0, elevation, 0)
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 			p:SetAttribute("PreserveAssetAppearance", true)
 			if p.Transparency > 0.3 and p.Size.X > 10 then

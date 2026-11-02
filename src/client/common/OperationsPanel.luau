@@ -23,6 +23,20 @@ function Panel.statistics(screen: ScreenGui, daysAgo: number?)
 		{ LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 90), TextWrapped = true }
 	)
 	local keys = {}
+	-- 守備兵戦と象徴の割れ方は一覧の下に埋めず、4項目を先頭で比較できるようにする。
+	local summaryKeys = { "guard.defended", "guard.defeated", "symbol.capture.direct", "symbol.capture.erosion" }
+	local summary = Ui.frame(list, { Name = "BattleStatisticsSummary", LayoutOrder = -3, Size = UDim2.new(1, -8, 0, 108) })
+	local grid = Instance.new("UIGridLayout")
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.CellSize, grid.CellPadding, grid.Parent = UDim2.new(0.5, -4, 0, 50), UDim2.fromOffset(8, 8), summary
+	for i, key in summaryKeys do
+		Ui.text(summary, Locale.t("stats." .. key) .. "  :  " .. tostring(result.counts[key] or 0), {
+			Name = "Statistic_" .. key,
+			LayoutOrder = i,
+			TextSize = 20,
+			TextWrapped = true,
+		})
+	end
 	Ui.button(list, Locale.t("ops.previousDay"), function()
 		Panel.statistics(screen, offset + 1)
 	end, { LayoutOrder = -2 })
@@ -30,7 +44,9 @@ function Panel.statistics(screen: ScreenGui, daysAgo: number?)
 		Panel.statistics(screen, offset - 1)
 	end, { LayoutOrder = -1 })
 	for key in result.counts do
-		table.insert(keys, key)
+		if not table.find(summaryKeys, key) then
+			table.insert(keys, key)
+		end
 	end
 	table.sort(keys)
 	for i, key in keys do

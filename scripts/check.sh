@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # すべての検査：テスト → lint → 整形 → 型 → ビルド
 set -euo pipefail
+test -n "${GCW_DESIGN_DOCUMENT:-}" && test -f "$GCW_DESIGN_DOCUMENT" || {
+    echo 'GCW_DESIGN_DOCUMENT must point to the current design document.' >&2
+    exit 1
+}
 cd "$(dirname "$0")/.."
 T="${RBXTOOLS:-$HOME/.local/rbxtools}"
 
@@ -44,6 +48,10 @@ done
 "$T/lune" run tests/sim_basic_effects.luau
 "$T/lune" run tests/system_equipment.luau
 "$T/lune" run tests/sim_profile_version.luau
+"$T/lune" run tests/sim_data_recovery.luau
+"$T/lune" run tests/sim_erasure_retry.luau
+"$T/lune" run tests/sim_statistics_board.luau
+"$T/lune" run tests/sim_fountain_floor.luau
 "$T/lune" run tests/sim_test_account.luau
 "$T/lune" run tests/sim_test_account_ui.luau
 "$T/lune" run tests/sim_seat_controls.luau

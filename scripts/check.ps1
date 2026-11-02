@@ -1,5 +1,8 @@
 param([string]$Tools = $env:RBXTOOLS)
 $ErrorActionPreference = 'Stop'
+if (-not $env:GCW_DESIGN_DOCUMENT -or -not (Test-Path -LiteralPath $env:GCW_DESIGN_DOCUMENT -PathType Leaf)) {
+    throw 'GCW_DESIGN_DOCUMENT must point to the current design document.'
+}
 if (-not $Tools) { $Tools = Join-Path $env:USERPROFILE '.local/rbxtools' }
 Push-Location (Join-Path $PSScriptRoot '..')
 function Invoke-Check([string]$Name, [string[]]$Arguments) {
@@ -46,6 +49,10 @@ try {
     Invoke-Check lune @('run', 'tests/sim_basic_effects.luau')
     Invoke-Check lune @('run', 'tests/system_equipment.luau')
     Invoke-Check lune @('run', 'tests/sim_profile_version.luau')
+    Invoke-Check lune @('run', 'tests/sim_data_recovery.luau')
+    Invoke-Check lune @('run', 'tests/sim_erasure_retry.luau')
+    Invoke-Check lune @('run', 'tests/sim_statistics_board.luau')
+    Invoke-Check lune @('run', 'tests/sim_fountain_floor.luau')
     Invoke-Check lune @('run', 'tests/sim_test_account.luau')
     Invoke-Check lune @('run', 'tests/sim_test_account_ui.luau')
     Invoke-Check lune @('run', 'tests/sim_seat_controls.luau')

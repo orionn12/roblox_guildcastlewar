@@ -124,4 +124,63 @@ function Store.reviews(): any
 	local ok, value = read("reviews")
 	return { ok = ok, temporary = temporary, reviews = if ok then value or {} else {}, message = if ok then nil else "ops.saveFailed" }
 end
+
+-- 過去の投稿日も列挙する。画面に表示する直近7日だけで削除済みとは判断しない。
+function Store.eraseUser(userId: number): boolean
+	local keys: { string } = {}
+	if temporary then
+		for key in memory do
+			if key:sub(1, 9) == "feedback:" then
+				table.insert(keys, key)
+			end
+		end
+	else
+		local listed = pcall(function()
+			local pages = DataStores:GetDataStore("Operations_v1"):ListKeysAsync("feedback:", 50)
+			while true do
+				for _, row in pages:GetCurrentPage() do
+					table.insert(keys, row.KeyName)
+				end
+				if pages.IsFinished then
+					break
+				end
+				pages:AdvanceToNextPageAsync()
+			end
+		end)
+		if not listed then
+			return false
+		end
+	end
+	for _, key in keys do
+		local ok = update(key, function(old)
+			if type(old) ~= "table" then
+				return nil
+			end
+			if old.counts then
+				old.counts[tostring(userId)] = nil
+			end
+			for i = #(old.entries or {}), 1, -1 do
+				if old.entries[i].userId == userId then
+					table.remove(old.entries, i)
+				end
+			end
+			return old
+		end)
+		if not ok then
+			return false
+		end
+	end
+	local ok = update("reviews", function(old)
+		if type(old) ~= "table" then
+			return nil
+		end
+		for id, review in old do
+			if review.userId == userId then
+				old[id] = nil
+			end
+		end
+		return old
+	end)
+	return ok
+end
 return Store

@@ -83,6 +83,14 @@ end
 
 local DATA_VERSION = 9
 
+local function newerFormat(data: any): boolean
+	return type(data) == "table"
+		and (
+			(type(data.version) == "number" and data.version > DATA_VERSION)
+			or (type(data.equipmentVersion) == "number" and data.equipmentVersion > SystemProfile.EquipmentVersion)
+		)
+end
+
 local function defaultData(): Data
 	return {
 		version = DATA_VERSION,
@@ -220,7 +228,7 @@ local function loadFromStore(userId: number): (Data?, string?)
 		local ok, result = pcall(function()
 			return ds:UpdateAsync(key(userId), function(old: any)
 				lockedByOther, newerVersion = false, false
-				if type(old) == "table" and type(old.version) == "number" and old.version > DATA_VERSION then
+				if newerFormat(old) then
 					newerVersion = true
 					return nil -- 新しい形式の所持品/セットやロックを変更しない。
 				end
@@ -269,7 +277,7 @@ local function saveToStore(userId: number, data: Data, release: boolean): boolea
 	for _ = 1, 3 do
 		local ok, result = pcall(function()
 			return ds:UpdateAsync(key(userId), function(old: any)
-				if type(old) == "table" and type(old.version) == "number" and old.version > DATA_VERSION then
+				if newerFormat(old) then
 					return nil -- 更新前のサーバーから新形式を上書きしない。
 				end
 				if not old or not old.lock or old.lock.jobId ~= game.JobId then
@@ -330,6 +338,35 @@ local function copyData(value: any): any
 	return copy
 end
 
+-- 復旧候補だけを現行形式へ移行する。保存・ロック取得・既存プロフィールの変更は行わない。
+function PlayerStore.prepareRecovery(value: any): (Data?, string?)
+	if type(value) ~= "table" or newerFormat(value) then
+		return nil, "unsupported-format"
+	end
+	if type(value.version) ~= "number" or value.version < 1 or value.version ~= math.floor(value.version) then
+		return nil, "invalid-profile"
+	end
+	if
+		(value.version >= 2 and type(value.gold) ~= "table")
+		or (value.stats ~= nil and type(value.stats) ~= "table")
+		or (value.receipts ~= nil and type(value.receipts) ~= "table")
+	then
+		return nil, "invalid-profile"
+	end
+	local ok, candidate = pcall(reconcile, copyData(value))
+	if not ok then
+		return nil, "invalid-profile"
+	end
+	local function validBalance(amount: any): boolean
+		return type(amount) == "number" and amount == amount and amount >= 0 and amount < math.huge
+	end
+	if not validBalance(candidate.gold.free) or not validBalance(candidate.gold.paid) or not validBalance(candidate.points) then
+		return nil, "invalid-balance"
+	end
+	(candidate :: any).lock = nil
+	return candidate, nil
+end
+
 -- 移動・退出直前に、戦場の未精算報酬などを同じ保存に含める。コールバックは yield しない。
 function PlayerStore.onBeforeRelease(fn: (Player) -> ())
 	table.insert(beforeRelease, fn)
@@ -377,10 +414,10 @@ end
 
 -- データ消去（Roblox の Right to Erasure の依頼。設計書 7）：その人の保存データを消す。
 -- 消す前に入っていた（申請していた）ギルドを返す（ギルドの記録からも名前を消すため）。サーバーにいる人は先に退出させておくこと
-function PlayerStore.erase(userId: number): (boolean, { string })
+function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolean)?): (boolean, { string })
 	local guilds: { string } = {}
 	if memoryOnly then
-		return true, guilds
+		return not beforeDelete or beforeDelete(guilds), guilds
 	end
 	local ds = store
 	if ds == nil then
@@ -391,9 +428,13 @@ function PlayerStore.erase(userId: number): (boolean, { string })
 			table.insert(guilds, id)
 		end
 	end
-	local ok, err = pcall(function()
+	local removed = false
+	local ok, err = pcall(function(): any
 		local old = (ds :: DataStore):GetAsync(key(userId))
 		if type(old) == "table" then
+			if old.lock and now() - old.lock.at < LOCK_STALE_SECONDS then
+				return nil -- 別サーバーを含め、保存中のプロフィールは削除しない。
+			end
 			for _, id in old.guildIds or {} do
 				add(id)
 			end
@@ -403,12 +444,18 @@ function PlayerStore.erase(userId: number): (boolean, { string })
 			end
 			add(old.pendingGuild)
 		end
+		-- 関連データを先に消す。失敗したら参照先を残し、安全に再試行できるようにする。
+		if beforeDelete and not beforeDelete(guilds) then
+			return nil
+		end
 		(ds :: DataStore):RemoveAsync(key(userId))
+		removed = true
+		return nil
 	end)
 	if not ok then
 		warn("[PlayerStore] データ消去に失敗:", err)
 	end
-	return ok, guilds
+	return ok and removed, guilds
 end
 
 function PlayerStore.isMemoryOnly(): boolean

@@ -13,7 +13,9 @@ local locale = rt.requireInstance(shared.Locale)
 assert(locale.t("detail.cast", { n = 0.5599999999999999 }, "ja"):find("0.56", 1, true), "小数誤差を丸めて表示")
 local rules = rt.requireInstance(shared.SkillRules)
 local fs = require("@lune/fs")
-local document = fs.readFile("設計書/設計書.md")
+local documentPath = require("@lune/process").env.GCW_DESIGN_DOCUMENT
+assert(documentPath and documentPath ~= "", "検査対象の正本をGCW_DESIGN_DOCUMENTで指定してください")
+local document = fs.readFile(documentPath)
 local byName = {}
 for _, w in weapons.list do
 	byName[w.name] = w

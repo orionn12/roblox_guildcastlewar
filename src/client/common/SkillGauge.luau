@@ -25,7 +25,7 @@ function Gauge.create(parent: GuiObject): any
 		halo.Name, halo.Thickness, halo.Transparency, halo.Parent = "OuterBloom", 5, 1, bloom
 		local soft = Instance.new("ImageLabel")
 		soft.Name, soft.BackgroundTransparency, soft.AnchorPoint = "SoftLight" .. i, 1, Vector2.new(0.5, 0.5)
-		soft.Image, soft.Position = "rbxasset://textures/particles/flare_main.dds", piece.Position
+		soft.Image, soft.Position = "rbxasset://textures/particles/sparkles_main.dds", piece.Position
 		soft.Size, soft.ZIndex, soft.ImageTransparency, soft.Parent = UDim2.fromOffset(Tuning.SoftLightSize, Tuning.SoftLightSize), 2, 1, folder
 		segments[i] = { piece = piece, glow = glow, halo = halo, soft = soft }
 	end
@@ -63,7 +63,7 @@ function Gauge.update(gauge: any, ratio: number, red: boolean, full: boolean, no
 			local lightSize = if full then Tuning.FullSoftLightSize else Tuning.SoftLightSize
 			segment.soft.Size = UDim2.fromOffset(lightSize, lightSize)
 		end
-		segment.halo.Transparency = if not lit then 1 elseif full then 0.72 + pulse * 0.06 else 0.86
+		segment.halo.Transparency = if not lit then 1 elseif full then 0.93 + pulse * 0.02 else 0.97
 		segment.soft.ImageTransparency = if not lit then 1 elseif full then Tuning.FullSoftTransparency + pulse * 0.07 else Tuning.SoftTransparency
 	end
 	for i, spark in gauge.sparks do

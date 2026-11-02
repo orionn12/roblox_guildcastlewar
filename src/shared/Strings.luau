@@ -670,16 +670,16 @@ local S: { [string]: Entry } = {
 	["controls.mouseHint"] = { ja = "左クリック:1　右クリック:2　長押し:3・4", en = "Left click: 1   Right click: 2   Hold: 3 / 4" },
 	["admin.eraseUsage"] = { ja = "使い方：/erase UserId confirm", en = "Usage: /erase UserId confirm" },
 	["admin.eraseDone"] = {
-		ja = "UserId {id} のデータを消しました（ギルド {n} 件の記録からも消しました）",
-		en = "Erased data for UserId {id} (also removed from {n} guild records).",
+		ja = "UserId {id} の現在のプロフィールと関連記録を削除しました。保存先の過去版の確認は別途必要です",
+		en = "Erased the current profile and related records for UserId {id}. Stored historical versions still require a separate review.",
 	},
 	["admin.erasePartial"] = {
-		ja = "UserId {id} のデータは消しましたが、ギルド {n} 件の記録を直せませんでした。少し待ってもう一度どうぞ",
-		en = "Erased UserId {id}, but {n} guild records failed. Please run it again shortly.",
+		ja = "UserId {id} の関連記録 {n} 件を削除できなかったため、プロフィールを残しています。少し待ってもう一度どうぞ",
+		en = "Could not erase {n} related records for UserId {id}. The profile was retained so you can retry shortly.",
 	},
 	["admin.eraseFailed"] = {
-		ja = "UserId {id} のデータを消せませんでした（保存先につながらない）",
-		en = "Could not erase UserId {id} (data store unavailable).",
+		ja = "UserId {id} のデータを削除できませんでした。保存先への接続と、プレイや保存が終了しているかを確認してください",
+		en = "Could not erase UserId {id}. Check data store access and make sure the player session and pending saves have ended.",
 	},
 	["room.title"] = { ja = "ルーム", en = "Rooms" },
 	["invite.title"] = { ja = "ギルドからのお誘い", en = "Guild invitation" },
