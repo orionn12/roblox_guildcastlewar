@@ -102,5 +102,28 @@ local dissolved = guilds.get(solo.id, true)
 assert(dissolved.dissolved and dissolved.ownerId == 0, "最終メンバーの削除では元マスターIDも消す")
 assert(guilds.eraseUser(solo.id, uid), "解散後も再試行できる")
 assert(guilds.eraseUser("MISSING", uid), "既にないギルドも再試行の妨げにしない")
+-- A stopped server's unfinished claim is resumed through the full administrator
+-- workflow, so related cleanup is not accidentally bypassed.
+local interrupted = store.prepareRecovery({ version = 9, gold = { free = 0, paid = 0 } })
+assert(interrupted, "prepare an interrupted-deletion fixture")
+interrupted.guildId, interrupted.guildIds = former.id, { former.id }
+interrupted.erasing = "offline-reviewed-token"
+interrupted.lock = { jobId = "erase:offline-reviewed-token", at = rt.baseTime - 200 }
+data[key] = interrupted
+local formerRaw = rt.stores.data.Guilds_v1["g_" .. former.id]
+table.insert(formerRaw.discussion, { userId = uid, name = target.Name, text = "pending cleanup", at = 0 })
+local function resume(token)
+	local done = false
+	rt:spawn(function()
+		admin.erase(owner.UserId, tostring(uid) .. " confirm", token)
+		done = true
+	end)
+	rt:run(15)
+	assert(done and #rt.errors == 0, "offline administrator resume finishes without runtime errors")
+end
+resume("incorrect-token")
+assert(data[key] and #formerRaw.discussion == 1, "incorrect resume token cannot delete profile or related posts")
+resume("offline-reviewed-token")
+assert(data[key] == nil and #guilds.get(former.id, true).discussion == 0, "resumed command reruns all related cleanup before erasing profile")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS 削除の部分失敗から再試行・別サーバーロック拒否・交流板/役職/解散ギルドの対象ID除去")

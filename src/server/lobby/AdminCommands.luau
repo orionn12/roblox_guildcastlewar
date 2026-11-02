@@ -46,7 +46,7 @@ function AdminCommands.resetMark(userId: number, arg: string)
 end
 
 -- データ消去。打ち間違いで消さないよう、最後に confirm が必要
-function AdminCommands.erase(userId: number, arg: string)
+function AdminCommands.erase(userId: number, arg: string, resumeToken: string?)
 	if not isAdmin(userId) then
 		return
 	end
@@ -89,7 +89,7 @@ function AdminCommands.erase(userId: number, arg: string)
 			failed += 1
 		end
 		return failed == 0
-	end)
+	end, resumeToken)
 	if not ok then
 		reply(userId, if failed > 0 then "admin.erasePartial" else "admin.eraseFailed", { id = target, n = failed }, "error")
 		return
