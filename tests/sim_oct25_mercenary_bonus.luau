@@ -12,7 +12,9 @@ local bridge = rt.requireInstance(common.MatchBridge)
 local guilds = rt.requireInstance(common.GuildStore)
 local ok, guild = guilds.create(1001, "Member", "報酬検査ギルド", 1)
 assert(ok, "ギルド作成")
-rt.stores.data.PlayerData_v1 = { u_1001 = { version = 2, guildId = guild.id, guildIds = { guild.id }, starterChosen = true, items = {} } }
+-- 版2以降の保存データには必ずお金がある（cd12ac9 から、欠けたデータは壊れたものとして読み込まない）
+rt.stores.data.PlayerData_v1 =
+	{ u_1001 = { version = 2, guildId = guild.id, guildIds = { guild.id }, starterChosen = true, items = {}, gold = { free = 0, paid = 0 } } }
 bridge.setMatch("psid-bonus", {
 	matchId = "bonus-audit",
 	accessCode = "bonus",

@@ -18,7 +18,9 @@ local team = "al_testally"
 local uidA, uidB = 1001, 1002
 for _, pair in { { uidA, idA }, { uidB, idB } } do
 	rt.stores.data.PlayerData_v1 = rt.stores.data.PlayerData_v1 or {}
-	rt.stores.data.PlayerData_v1["u_" .. pair[1]] = { version = 2, guildId = pair[2], guildIds = { pair[2] }, starterChosen = true, items = {} }
+	-- 版2以降の保存データには必ずお金がある（cd12ac9 から、欠けたデータは壊れたものとして読み込まない）
+	rt.stores.data.PlayerData_v1["u_" .. pair[1]] =
+		{ version = 2, guildId = pair[2], guildIds = { pair[2] }, starterChosen = true, items = {}, gold = { free = 0, paid = 0 } }
 end
 MatchBridge.setMatch("psid-ally", {
 	matchId = "m-ally",
