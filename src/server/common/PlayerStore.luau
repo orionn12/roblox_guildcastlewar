@@ -6,6 +6,7 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -65,6 +66,8 @@ local closing = false
 local profiles: { [Player]: Data } = {}
 local saving: { [Player]: boolean } = {}
 local releasing: { [Player]: boolean } = {}
+local erasing: { [number]: boolean } = {}
+local eraseTokens: { [number]: string } = {}
 local beforeRelease: { (Player) -> () } = {}
 local changedEvent = Instance.new("BindableEvent")
 PlayerStore.Changed = changedEvent.Event -- (player, data)
@@ -225,12 +228,22 @@ local function loadFromStore(userId: number): (Data?, string?)
 	for _ = 1, 8 do
 		local lockedByOther = false
 		local newerVersion = false
+		local deletionPending = false
+		local malformed = false
 		local ok, result = pcall(function()
 			return ds:UpdateAsync(key(userId), function(old: any)
-				lockedByOther, newerVersion = false, false
+				lockedByOther, newerVersion, deletionPending, malformed = false, false, false, false
+				if type(old) == "table" and old.erasing ~= nil then
+					deletionPending = true
+					return nil
+				end
 				if newerFormat(old) then
 					newerVersion = true
 					return nil -- 新しい形式の所持品/セットやロックを変更しない。
+				end
+				if old ~= nil and not PlayerStore.prepareRecovery(old) then
+					malformed = true
+					return nil -- 壊れた値を初期プロフィールやロックで上書きしない。
 				end
 				local data = old
 				if data == nil then
@@ -247,6 +260,12 @@ local function loadFromStore(userId: number): (Data?, string?)
 		end)
 		if ok and newerVersion then
 			return nil, "kick.newerData"
+		end
+		if ok and deletionPending then
+			return nil, "kick.erasing"
+		end
+		if ok and malformed then
+			return nil, "kick.loadFailed"
 		end
 		if ok and not lockedByOther and result then
 			local data = result :: any
@@ -277,7 +296,7 @@ local function saveToStore(userId: number, data: Data, release: boolean): boolea
 	for _ = 1, 3 do
 		local ok, result = pcall(function()
 			return ds:UpdateAsync(key(userId), function(old: any)
-				if newerFormat(old) then
+				if newerFormat(old) or (type(old) == "table" and old.erasing ~= nil) then
 					return nil -- 更新前のサーバーから新形式を上書きしない。
 				end
 				if not old or not old.lock or old.lock.jobId ~= game.JobId then
@@ -340,6 +359,9 @@ end
 
 -- 復旧候補だけを現行形式へ移行する。保存・ロック取得・既存プロフィールの変更は行わない。
 function PlayerStore.prepareRecovery(value: any): (Data?, string?)
+	if type(value) == "table" and value.erasing ~= nil then
+		return nil, "erasure-pending"
+	end
 	if type(value) ~= "table" or newerFormat(value) then
 		return nil, "unsupported-format"
 	end
@@ -414,8 +436,11 @@ end
 
 -- データ消去（Roblox の Right to Erasure の依頼。設計書 7）：その人の保存データを消す。
 -- 消す前に入っていた（申請していた）ギルドを返す（ギルドの記録からも名前を消すため）。サーバーにいる人は先に退出させておくこと
-function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolean)?): (boolean, { string })
+function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolean)?, resumeToken: string?): (boolean, { string })
 	local guilds: { string } = {}
+	if userId <= 0 or userId >= math.huge or userId ~= math.floor(userId) or erasing[userId] then
+		return false, guilds
+	end
 	if memoryOnly then
 		return not beforeDelete or beforeDelete(guilds), guilds
 	end
@@ -429,12 +454,37 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 		end
 	end
 	local removed = false
+	local token = resumeToken or eraseTokens[userId] or HttpService:GenerateGUID(false)
+	erasing[userId] = true
+	-- 保存成功後に通信だけ失敗する場合も、次の再試行で同じ削除権を確認できるよう先に保持。
+	eraseTokens[userId] = token
 	local ok, err = pcall(function(): any
-		local old = (ds :: DataStore):GetAsync(key(userId))
-		if type(old) == "table" then
-			if old.lock and now() - old.lock.at < LOCK_STALE_SECONDS then
-				return nil -- 別サーバーを含め、保存中のプロフィールは削除しない。
+		-- 同じキーのUpdateAsyncで削除権を確保。関連処理がyieldしても、新規読込/古い保存を止める。
+		local old = (ds :: DataStore):UpdateAsync(key(userId), function(current: any, info: DataStoreKeyInfo?)
+			if type(current) == "table" then
+				if newerFormat(current) then
+					return nil
+				end
+				if current.lock and current.lock.jobId ~= "erase:" .. token and now() - current.lock.at < LOCK_STALE_SECONDS then
+					return nil
+				end
+				if current.erasing ~= nil then
+					if current.erasing ~= token then
+						return nil
+					end
+				end
+			elseif current ~= nil then
+				return nil
 			end
+			local claimed: any = if current then table.clone(current) else {}
+			claimed.erasing = token
+			claimed.lock = { jobId = "erase:" .. token, at = now() }
+			return claimed, if info then info:GetUserIds() else nil, if info then info:GetMetadata() else nil
+		end)
+		if not old then
+			return nil
+		end
+		if type(old) == "table" then
 			for _, id in old.guildIds or {} do
 				add(id)
 			end
@@ -450,8 +500,10 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 		end
 		(ds :: DataStore):RemoveAsync(key(userId))
 		removed = true
+		eraseTokens[userId] = nil
 		return nil
 	end)
+	erasing[userId] = nil
 	if not ok then
 		warn("[PlayerStore] データ消去に失敗:", err)
 	end

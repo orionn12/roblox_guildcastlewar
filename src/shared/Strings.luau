@@ -113,6 +113,10 @@ local S: { [string]: Entry } = {
 	["debug.trySkills"] = { ja = "技を試す：{names}", en = "Try skills: {names}" },
 	["debug.returnLobby"] = { ja = "ロビーへ戻る", en = "Return to lobby" },
 	["reason.debugReturn"] = { ja = "テストを終了", en = "Test ended" },
+	["kick.erasing"] = {
+		ja = "データの削除処理中です。時間をおいて入り直してください。",
+		en = "Your data is being erased. Please try joining again later.",
+	},
 	["kick.newerData"] = {
 		ja = "ゲームの更新が必要です。新しいサーバーへ入り直してください。保存データは変更していません。",
 		en = "This server needs an update. Please rejoin a newer server. Your saved data has not been changed.",

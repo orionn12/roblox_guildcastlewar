@@ -46,4 +46,19 @@ ds[key].version, ds[key].equipmentVersion = 9, 2
 local equipmentBeforeSave = serde.encode("json", ds[key])
 assert(not store.save(current), "旧装備形式からの保存で新装備を上書きしない")
 assert(serde.encode("json", ds[key]) == equipmentBeforeSave, "保存拒否で新装備と通貨を保持")
-print("✓ 保存形式の更新：新形式の読み込み/旧メモリ保存を拒否・通貨/レシート/新装備保持 OK")
+for _, corrupt in
+	{
+		{ version = 9, gold = { free = -10, paid = 5 } },
+		{ version = 9, gold = { free = "broken", paid = 5 } },
+		{ version = 9, gold = { free = 50, paid = 5 }, stats = "broken" },
+		"not-a-profile",
+	}
+do
+	local damaged = rt:addPlayer("DamagedProfile")
+	local damagedKey = "u_" .. damaged.UserId
+	ds[damagedKey] = corrupt
+	local original = serde.encode("json", corrupt)
+	assert(store.load(damaged) == nil and damaged.Parent == nil, "malformed live profile is refused without an exception")
+	assert(serde.encode("json", ds[damagedKey]) == original, "malformed live profile is not replaced or locked")
+end
+print("✓ 保存形式の更新：新形式/破損の読み込み/旧メモリ保存を拒否・通貨/レシート/新装備保持 OK")

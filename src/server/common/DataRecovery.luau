@@ -98,4 +98,82 @@ function Recovery.restore(userId: number, sourceVersion: string, expectedVersion
 	return ok and result ~= nil, if not ok then "write-failed" elseif result == nil then reason else nil
 end
 
+export type Request = { userId: number, sourceVersion: string, expectedVersion: string }
+export type Plan = { requests: { Request }, blocked: { { userId: number, reason: string } } }
+
+-- 書き込まずに、事故前時刻を使って全プロフィールの復旧計画を作る。
+-- スナップショットの代替ではない。版の保持期限を過ぎたキー/購入差分は自動修復しない。
+function Recovery.planAt(cutoffMillis: number): (Plan?, string?)
+	if cutoffMillis <= 0 or cutoffMillis > os.time() * 1000 or cutoffMillis ~= math.floor(cutoffMillis) then
+		return nil, "invalid-time"
+	end
+	local plan: Plan = { requests = {}, blocked = {} }
+	local ok = pcall(function()
+		local ds = DataStores:GetDataStore("PlayerData_v1")
+		local pages = ds:ListKeysAsync("u_", 50)
+		while true do
+			for _, entry in pages:GetCurrentPage() do
+				local id = tonumber(string.match(entry.KeyName, "^u_(%d+)$"))
+				if not id or not validId(id) then
+					continue
+				end
+				local options = Instance.new("DataStoreGetOptions")
+				options.UseCache = false
+				local current, info = ds:GetAsync(entry.KeyName, options)
+				local candidate, reason = PlayerStore.prepareRecovery(current)
+				local sourceVersion: string? = nil
+				if not info or not candidate then
+					reason = reason or "missing-current"
+				elseif online(id) or (current.lock and os.time() - current.lock.at < 90) then
+					reason = "player-online"
+				else
+					local versions = ds:ListVersionsAsync(entry.KeyName, Enum.SortDirection.Descending, nil, cutoffMillis, 50)
+					-- 最も新しい対象版が削除印なら、古い版へさかのぼって復活させない。
+					local source = versions:GetCurrentPage()[1]
+					if not source or source.IsDeleted then
+						reason = "missing-source"
+					else
+						local past, why = Recovery.inspect(id, source.Version)
+						if past and sameReceipts(past.receipts, candidate.receipts) then
+							sourceVersion = source.Version
+						else
+							reason = why or "receipts-changed"
+						end
+					end
+				end
+				if sourceVersion then
+					table.insert(plan.requests, { userId = id, sourceVersion = sourceVersion, expectedVersion = info.Version })
+				else
+					table.insert(plan.blocked, { userId = id, reason = reason or "invalid-profile" })
+				end
+			end
+			if pages.IsFinished then
+				break
+			end
+			pages:AdvanceToNextPageAsync()
+		end
+	end)
+	return if ok then plan else nil, if ok then nil else "read-failed"
+end
+
+-- 一括処理でも各人のVersionを再検査。失敗した位置で止め、部分成功を必ず返す。
+function Recovery.restoreBatch(requests: { Request }): (boolean, { { userId: number, ok: boolean, reason: string? } })
+	local seen: { [number]: boolean } = {}
+	for _, request in requests do
+		if not validId(request.userId) or seen[request.userId] or request.sourceVersion == "" or request.expectedVersion == "" then
+			return false, {}
+		end
+		seen[request.userId] = true
+	end
+	local results = {}
+	for _, request in requests do
+		local ok, reason = Recovery.restore(request.userId, request.sourceVersion, request.expectedVersion)
+		table.insert(results, { userId = request.userId, ok = ok, reason = reason })
+		if not ok then
+			return false, results
+		end
+	end
+	return true, results
+end
+
 return Recovery
