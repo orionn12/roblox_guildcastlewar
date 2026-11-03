@@ -40,9 +40,22 @@ end
 rt.services.VoiceChatService.IsVoiceEnabledForUserIdAsync = function(_, id)
 	return id <= 3
 end
+-- 標準ボイス（EnableDefaultVoice=true）が作る距離つきの入力：参加前からあるものも、あとから来るものも誰にも届けない。
+local earlyDefault = roblox.Instance.new("AudioDeviceInput")
+earlyDefault.Name, earlyDefault.Parent = "AudioDeviceInput", players[2]
 local voice = rt.requireInstance(rt.game:GetService("ServerScriptService").Common.VoiceService)
 voice.start()
 rt:run(1)
+local lateDefault = roblox.Instance.new("AudioDeviceInput")
+lateDefault.Name, lateDefault.Parent = "AudioDeviceInput", players[1]
+players[1].ChildAdded:Fire(lateDefault)
+for _, default in { earlyDefault, lateDefault } do
+	assert(
+		default.AccessType == roblox.Enum.AccessModifierType.Allow and allowed[default] and #allowed[default] == 0,
+		"標準ボイスの距離つきの入力は届け先を空にする（近くの敵・他ギルドに聞こえない）"
+	)
+end
+assert(lateDefault:GetChildren()[1] == nil, "標準ボイスの入力から味方の出力へは線を引かない")
 local function input(p)
 	return p:FindFirstChild("GuildVoiceInput")
 end

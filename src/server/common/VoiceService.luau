@@ -1,6 +1,9 @@
 --!strict
 -- Voice is fixed to server-verified allies; no public or guild-only voice route.
--- VoiceChatServiceのUseAudioApi=Enabled/EnableDefaultVoice=falseはPlace側で設定する。
+-- VoiceChatServiceのUseAudioApi=Enabled/EnableDefaultVoice=trueはPlace側で設定する。
+-- EnableDefaultVoice=falseだと、クライアントがマイクを開かず声が送られない（11/4 実機で確認・設計書D-10）。
+-- そのため標準ボイスは有効にし、標準で作られる距離つきの声（AudioDeviceInput）は誰にも届けない。
+-- 声は下の GuildVoiceInput から味方の出力へ直接つなぐ線だけで届ける。
 local Players = game:GetService("Players")
 local VoiceChatService = game:GetService("VoiceChatService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -96,8 +99,30 @@ local function schedule()
 		VoiceService.refresh()
 	end)
 end
+-- 標準ボイスが作る AudioDeviceInput（距離つきで近くの全員に聞こえる声）は、届け先を空にして誰にも届けない。
+-- マイクの録音を始めさせるためだけに残す（消すとクライアントが録音しない恐れがある）。
+local function silenceDefault(child: Instance)
+	if not child:IsA("AudioDeviceInput") or child.Name == "GuildVoiceInput" then
+		return
+	end
+	local default = child :: AudioDeviceInput
+	local function apply()
+		if default.AccessType ~= Enum.AccessModifierType.Allow then
+			default.AccessType = Enum.AccessModifierType.Allow
+		end
+		default:SetUserIdAccessList({})
+	end
+	apply()
+	default:GetPropertyChangedSignal("AccessType"):Connect(apply)
+end
 local function join(player: Player)
 	present[player] = true
+	if typeof(player) == "Instance" then -- 模擬検査の仮のプレイヤー（表）には子がない
+		for _, child in player:GetChildren() do
+			silenceDefault(child)
+		end
+		player.ChildAdded:Connect(silenceDefault)
+	end
 	player:SetAttribute("VoiceReady", false)
 	player:SetAttribute("VoiceMode", "team")
 	for _, attr in { "VoiceMode", "VoiceGuildId", "VoiceAllianceId", "GuildId", "LobbyZone", "VoiceAllyId", "AllyChatId" } do

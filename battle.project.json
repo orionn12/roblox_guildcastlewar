@@ -67,7 +67,7 @@
     "VoiceChatService": {
       "$properties": {
         "UseAudioApi": "Enabled",
-        "EnableDefaultVoice": false
+        "EnableDefaultVoice": true
       }
     },
     "Lighting": {
