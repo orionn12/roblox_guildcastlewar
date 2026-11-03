@@ -19,6 +19,12 @@ function Channels.fit()
 		window.BackgroundTransparency = 0.12
 	end)
 end
+-- 11/3：チャット欄は使わないと自動で消えるが、送り先ボタンだけが画面の真ん中に残っていた（実機2人で確認）。
+-- 入力欄を使っている間と、そのあと少しの間（ボタンを押すと入力欄の選択が外れるため）だけ出す。
+Channels.FocusGraceSeconds = 4
+function Channels.rowVisible(chatActive: boolean, windowEnabled: boolean, windowWidth: number, sinceFocused: number): boolean
+	return chatActive and windowEnabled and windowWidth > 0 and sinceFocused < Channels.FocusGraceSeconds
+end
 function Channels.start()
 	if started then
 		return
@@ -62,6 +68,7 @@ function Channels.start()
 		})
 		buttons[mode] = button
 	end
+	local focusedAt = -math.huge
 	task.spawn(function()
 		while selector.Parent do
 			pcall(function()
@@ -70,7 +77,13 @@ function Channels.start()
 				local activeOk, active = pcall(function()
 					return game:GetService("StarterGui"):GetCore("ChatActive")
 				end)
-				row.Visible = activeOk and active == true and window.Enabled and size.X > 0
+				local focusOk, focused = pcall(function()
+					return input.IsFocused
+				end)
+				if focusOk and focused then
+					focusedAt = os.clock()
+				end
+				row.Visible = Channels.rowVisible(activeOk and active == true, window.Enabled, size.X, os.clock() - focusedAt)
 				-- Core chat positions include a different inset origin from our ScreenGui.
 				local origin = selector.AbsolutePosition
 				row.Position = UDim2.fromOffset(position.X - origin.X, position.Y + input.AbsoluteSize.Y + 4 - origin.Y)

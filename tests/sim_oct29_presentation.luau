@@ -41,6 +41,13 @@ for _, mode in presentation.Order do
 end
 -- 11/3：ロビーの窓（LobbyUi＝5）の暗幕より下。職業選びなどの窓に重ならない
 assert(ctx.playerGui.ChatDestinationUi.DisplayOrder < 5, "会話の送り先ボタンはロビーの窓より下に描く")
+-- 11/3：チャット欄が消えたあとにボタンだけ残らない（入力欄を使っている間と、その少しあとだけ出す）
+local channels = rt:require(ctx, rt.game:GetService("ReplicatedStorage").ClientCommon.ChatChannels)
+assert(channels.rowVisible(true, true, 300, 0), "入力欄を使っている間は出す")
+assert(channels.rowVisible(true, true, 300, channels.FocusGraceSeconds - 0.5), "押す間は消さない")
+assert(not channels.rowVisible(true, true, 300, channels.FocusGraceSeconds + 1), "入力欄を離れてしばらくしたら消す")
+assert(not channels.rowVisible(true, true, 300, math.huge), "一度も使っていなければ出さない")
+assert(not channels.rowVisible(false, true, 300, 0), "チャットが閉じていれば出さない")
 local selector = ctx.playerGui.ChatDestinationUi.Destinations
 assert(selector.ChatTab_public.Position.X.Scale < selector.ChatTab_team.Position.X.Scale, "全体を左に表示")
 assert(selector.ChatTab_team.Position.X.Scale < selector.ChatTab_guild.Position.X.Scale, "ギルドを右に表示")
