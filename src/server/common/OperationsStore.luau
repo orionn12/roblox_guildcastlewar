@@ -109,12 +109,9 @@ function Store.profileIssue(userId: number): boolean
 	end
 	local day, now = os.date("!%Y%m%d", os.time()), os.time()
 	local attempted = issueAttempts[userId]
-	if attempted and attempted.day == day then
-		if attempted.saved then
-			return true
-		elseif now - attempted.at < Config.Operations.ProfileIssueRetrySeconds then
-			return false
-		end
+	-- 対応済み操作は他サーバーでも起きる。成功した通知も再検出時に定期的に確かめ、同日の再発を隠さない。
+	if attempted and attempted.day == day and now - attempted.at < Config.Operations.ProfileIssueRetrySeconds then
+		return attempted.saved
 	end
 	local attempt = { day = day, at = now, saved = false }
 	issueAttempts[userId] = attempt

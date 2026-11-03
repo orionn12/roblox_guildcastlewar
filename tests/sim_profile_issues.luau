@@ -105,6 +105,11 @@ assert(not operations.resolveProfileIssue(partialUid), "failed resolution must r
 assert(rt.stores.data.Operations_v1.profile_issues[tostring(partialUid)], "failed resolution preserves the persistent notification")
 rt.services.DataStoreService.GetDataStore = getStore
 assert(operations.resolveProfileIssue(partialUid), "remove the partial-failure fixture")
+-- 別サーバーで対応済みにした後、同日に再発した破損を古い成功キャッシュで隠さない。
+rt:run(61, 1)
+assert(restarted.profileIssue(partialUid), "a recurrent issue can be reported after another server resolved it")
+assert(rt.stores.data.Operations_v1.profile_issues[tostring(partialUid)], "cross-server resolution does not suppress recurrence for the rest of the day")
+assert(restarted.resolveProfileIssue(partialUid), "remove the recurrent-issue fixture")
 for _ = 1, 3 do
 	assert(operations.submit(uid, "bug", "normal report"), "system alerts do not consume the normal user's feedback quota")
 end

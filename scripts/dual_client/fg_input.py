@@ -108,7 +108,10 @@ def main():
 
                 r = wintypes.RECT()
                 u.GetWindowRect(hwnd, ctypes.byref(r))
-                ImageGrab.grab((r.left, r.top, r.right, r.bottom)).save(arg)
+                captured = ImageGrab.grab((r.left, r.top, r.right, r.bottom))
+                # 撮影中に前面が変わった場合、別アプリの画像を検査の証拠として保存しない。
+                guard(hwnd)
+                captured.save(arg)
                 continue
             if kind == "click":
                 x, y = (int(v) for v in arg.split(","))
