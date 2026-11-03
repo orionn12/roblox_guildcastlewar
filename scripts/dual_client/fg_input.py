@@ -9,6 +9,18 @@ from ctypes import wintypes
 u = ctypes.WinDLL("user32", use_last_error=True)
 u.SetProcessDPIAware()
 u.GetForegroundWindow.restype = wintypes.HWND
+u.WindowFromPoint.argtypes = [wintypes.POINT]
+u.WindowFromPoint.restype = wintypes.HWND
+u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+u.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+u.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+u.SetForegroundWindow.argtypes = [wintypes.HWND]
+u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+u.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+u.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+u.IsWindowVisible.argtypes = [wintypes.HWND]
+u.IsIconic.argtypes = [wintypes.HWND]
+u.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 
 
 class MOUSEINPUT(ctypes.Structure):
@@ -93,7 +105,26 @@ def main():
     pid = int(sys.argv[1])
     hwnd = window(pid)
     previous = u.GetForegroundWindow()
+    # 前回の入力先だけが論理上の前面に残っていても、終了時はエージェントの画面へ戻す。
+    agents = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def find_agent(candidate, _):
+        if u.IsWindowVisible(candidate):
+            title = ctypes.create_unicode_buffer(512)
+            u.GetWindowTextW(candidate, title, len(title))
+            if "Antigravity" in title.value:
+                agents.append(candidate)
+        return True
+
+    u.EnumWindows(find_agent, 0)
+    if agents:
+        previous = agents[0]
+    was_topmost = bool(u.GetWindowLongW(hwnd, -20) & 0x00000008)
     try:
+        # 非アクティブの最前面ウィンドウが覆っている場合も、入力中だけ対象を見える位置へ置く。
+        if not u.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010):
+            raise SystemExit("STOP: target window could not be raised")
         bring(hwnd)
         time.sleep(0.3)
         for op in sys.argv[2:]:
@@ -108,6 +139,10 @@ def main():
 
                 r = wintypes.RECT()
                 u.GetWindowRect(hwnd, ctypes.byref(r))
+                ctypes.WinDLL("dwmapi").DwmFlush()
+                center = wintypes.POINT((r.left + r.right) // 2, (r.top + r.bottom) // 2)
+                if owner(u.WindowFromPoint(center)) != pid:
+                    raise SystemExit("STOP: target window is covered; no evidence image saved")
                 captured = ImageGrab.grab((r.left, r.top, r.right, r.bottom))
                 # 撮影中に前面が変わった場合、別アプリの画像を検査の証拠として保存しない。
                 guard(hwnd)
@@ -130,6 +165,8 @@ def main():
                 for dx in (2, 0):
                     send(mouse(0x8001, ax + dx * 34, ay))
                     time.sleep(0.08)
+                if owner(u.WindowFromPoint(wintypes.POINT(sx, sy))) != pid:
+                    raise SystemExit("STOP: click position is covered by another application")
                 send(mouse(0x8003, ax, ay))  # 位置つきで押す
                 time.sleep(0.1)
                 send(mouse(0x8005, ax, ay))  # 位置つきで離す
@@ -142,6 +179,8 @@ def main():
                 send(mouse(0x8001, int((r.left + x) * 65535 / (w - 1)), int((r.top + y) * 65535 / (h - 1))))
                 time.sleep(0.15)
                 guard(hwnd)
+                if owner(u.WindowFromPoint(wintypes.POINT(r.left + x, r.top + y))) != pid:
+                    raise SystemExit("STOP: scroll position is covered by another application")
                 wheel = mouse(0x0800)
                 wheel.u.mi.mouseData = (120 * notches) & 0xFFFFFFFF
                 send(wheel)
@@ -192,6 +231,8 @@ def main():
         print("done", flush=True)
     finally:
         # 入力が終わったら、クライアントの窓を一番後ろへ下げ（隠しはしない）、元の窓（エージェントの画面）を前面に戻す
+        if not was_topmost:
+            u.SetWindowPos(hwnd, -2, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
         u.SetWindowPos(hwnd, 1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # HWND_BOTTOM・大きさと位置は変えない・前面にしない
         if previous and previous != hwnd:
             alt_scan = u.MapVirtualKeyW(0x12, 0)
