@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared.Net)
+local Config = require(Shared.Config)
 local Locale = require(Shared.Locale)
 local Ui = require(game:GetService("ReplicatedStorage").ClientCommon.Ui)
 local Debug = {}
@@ -36,7 +37,7 @@ function Debug.start()
 		prompt.Parent = portal
 		local screen = Ui.screen("PrivateDebugSetup", 25)
 		debugScreen = screen
-		if player.UserId == 9704392268 then
+		if player.UserId == Config.TestAccountOwnerUserId then
 			local stand = Instance.new("Part")
 			stand.Name = "OwnerTestAccount"
 			stand.Size, stand.CFrame = Vector3.new(5, 3, 3), CFrame.new(AdminLayout.Account)

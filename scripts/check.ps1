@@ -49,6 +49,7 @@ try {
     Invoke-Check lune @('run', 'tests/sim_basic_effects.luau')
     Invoke-Check lune @('run', 'tests/system_equipment.luau')
     Invoke-Check lune @('run', 'tests/sim_profile_version.luau')
+    Invoke-Check lune @('run', 'tests/sim_profile_issues.luau')
     Invoke-Check lune @('run', 'tests/sim_data_recovery.luau')
     Invoke-Check lune @('run', 'tests/sim_erasure_retry.luau')
     Invoke-Check lune @('run', 'tests/sim_erasure_fencing.luau')

@@ -224,6 +224,8 @@ Config.Money = {
 Config.GuardLog = { MaxUsers = 200, MaxEvents = 20 }
 
 Config.AdminUserIds = { 9704392268, 3844597244, 3898935579 } :: { number }
+Config.TestAccountOwnerUserId = 9704392268
+Config.Operations = { ProfileIssueDailyLimit = 200, ProfileIssueRetrySeconds = 60 }
 
 Config.Guild = {
 	NameMin = 3,

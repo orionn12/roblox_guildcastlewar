@@ -138,6 +138,17 @@ function Panel.inbox(screen: ScreenGui)
 		local pages = math.max(1, math.ceil(#result.feedback / 50))
 		Ui.text(list, L(if result.temporary then "ops.temporary" else "ops.persisted"), { Size = UDim2.new(1, -8, 0, 65), TextWrapped = true })
 		Ui.text(list, L("ops.page", { page = page, pages = pages }))
+		if #(result.profileIssues or {}) > 0 then
+			Ui.text(list, L("ops.profileIssues"), { TextSize = 22, TextColor3 = Color3.fromRGB(255, 190, 100) })
+			for _, issue in result.profileIssues do
+				Ui.text(list, os.date("!%m/%d %H:%M", issue.at) .. " UTC\n" .. L("ops.profileIssue", { id = issue.userId }), {
+					Name = "ProfileIssue_" .. issue.userId,
+					Size = UDim2.new(1, -8, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					TextWrapped = true,
+				})
+			end
+		end
 		if page > 1 then
 			Ui.button(list, L("ops.previous"), function()
 				page -= 1

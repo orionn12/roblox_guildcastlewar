@@ -4,9 +4,11 @@ local DataStores = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local Http = game:GetService("HttpService")
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Store = {}
 local memory: { [string]: any } = {}
 local temporary = false
+local issueAttempts: { [number]: { day: string, at: number, saved: boolean } } = {}
 function Store.isTemporary(): boolean
 	return temporary
 end
@@ -99,12 +101,50 @@ function Store.review(userId: number, id: string, status: any, comment: any): (b
 	end)
 	return ok, if ok then "ops.saved" else "ops.saveFailed"
 end
+-- サーバーからだけ記録する。プロフィールの値や自由入力、表示名は保存しない。
+function Store.profileIssue(userId: number): boolean
+	if userId <= 0 or userId >= math.huge or userId ~= math.floor(userId) then
+		return false
+	end
+	local day, now = os.date("!%Y%m%d", os.time()), os.time()
+	local attempted = issueAttempts[userId]
+	if attempted and attempted.day == day then
+		if attempted.saved then
+			return true
+		elseif now - attempted.at < Config.Operations.ProfileIssueRetrySeconds then
+			return false
+		end
+	end
+	local attempt = { day = day, at = now, saved = false }
+	issueAttempts[userId] = attempt
+	local accepted = false
+	local ok = update("feedback:" .. day, function(old)
+		accepted = false
+		local value = if type(old) == "table" then old else { entries = {}, counts = {} }
+		value.issues = value.issues or {}
+		for _, issue in value.issues do
+			if issue.userId == userId then
+				accepted = true
+				return nil -- 同じ人は1日1件。再接続を繰り返しても書込みを増やさない。
+			end
+		end
+		if #value.issues >= Config.Operations.ProfileIssueDailyLimit then
+			return nil
+		end
+		table.insert(value.issues, { userId = userId, at = now, kind = "invalidProfile" })
+		accepted = true
+		return value
+	end)
+	attempt.saved = ok and accepted
+	return attempt.saved
+end
 function Store.snapshot(days: number?): any
 	local ok, reviews = read("reviews")
 	if not ok then
 		return { ok = false, message = "ops.saveFailed" }
 	end
 	local feedback = {}
+	local issues = {}
 	for i = 0, math.clamp(math.floor(days or 7), 1, 7) - 1 do
 		local day = os.date("!%Y%m%d", os.time() - i * 86400)
 		local success, value = read("feedback:" .. day)
@@ -114,11 +154,17 @@ function Store.snapshot(days: number?): any
 		for _, row in if typeof(value) == "table" then value.entries or {} else {} do
 			table.insert(feedback, row)
 		end
+		for _, row in if typeof(value) == "table" then value.issues or {} else {} do
+			table.insert(issues, row)
+		end
 	end
 	table.sort(feedback, function(a, b)
 		return a.at > b.at
 	end)
-	return { ok = true, temporary = temporary, reviews = reviews or {}, feedback = feedback }
+	table.sort(issues, function(a, b)
+		return a.at > b.at
+	end)
+	return { ok = true, temporary = temporary, reviews = reviews or {}, feedback = feedback, profileIssues = issues }
 end
 function Store.reviews(): any
 	local ok, value = read("reviews")
@@ -164,6 +210,11 @@ function Store.eraseUser(userId: number): boolean
 					table.remove(old.entries, i)
 				end
 			end
+			for i = #(old.issues or {}), 1, -1 do
+				if old.issues[i].userId == userId then
+					table.remove(old.issues, i)
+				end
+			end
 			return old
 		end)
 		if not ok then
@@ -181,6 +232,9 @@ function Store.eraseUser(userId: number): boolean
 		end
 		return old
 	end)
+	if ok then
+		issueAttempts[userId] = nil
+	end
 	return ok
 end
 return Store

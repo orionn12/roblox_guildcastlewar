@@ -48,6 +48,7 @@ done
 "$T/lune" run tests/sim_basic_effects.luau
 "$T/lune" run tests/system_equipment.luau
 "$T/lune" run tests/sim_profile_version.luau
+"$T/lune" run tests/sim_profile_issues.luau
 "$T/lune" run tests/sim_data_recovery.luau
 "$T/lune" run tests/sim_erasure_retry.luau
 "$T/lune" run tests/sim_erasure_fencing.luau

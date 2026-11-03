@@ -265,7 +265,7 @@ local function loadFromStore(userId: number): (Data?, string?)
 			return nil, "kick.erasing"
 		end
 		if ok and malformed then
-			return nil, "kick.loadFailed"
+			return nil, "kick.invalidProfile"
 		end
 		if ok and not lockedByOther and result then
 			local data = result :: any
@@ -321,6 +321,17 @@ function PlayerStore.load(player: Player): Data?
 	local data, reason = loadFromStore(player.UserId)
 	if not data then
 		player:Kick(Locale.t(reason or "kick.loadFailed", nil, Locale.fromLocaleId(player.LocaleId)))
+		if reason == "kick.invalidProfile" then
+			-- ログ保存の失敗/待ちで接続拒否や元データの保護を妨げない。
+			task.spawn(function()
+				local ok, saved = pcall(function()
+					return require(script.Parent.OperationsStore).profileIssue(player.UserId)
+				end)
+				if not ok or not saved then
+					warn("[PlayerStore] Invalid profile detected; operations notification could not be saved", player.UserId)
+				end
+			end)
+		end
 		return nil
 	end
 	if player.Parent == nil then
@@ -516,7 +527,7 @@ end
 
 -- Owner-only test changes; retain shared membership and receipt idempotency.
 function PlayerStore.testAccount(player: Player, action: string): boolean
-	if player.UserId ~= 9704392268 or closing or saving[player] or releasing[player] then
+	if player.UserId ~= Config.TestAccountOwnerUserId or closing or saving[player] or releasing[player] then
 		return false
 	end
 	local current = profiles[player]

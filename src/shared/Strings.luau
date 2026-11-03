@@ -575,6 +575,15 @@ local S: { [string]: Entry } = {
 		ja = "データの読み込みに失敗しました。しばらくしてから入り直してください。",
 		en = "Failed to load your data. Please rejoin in a little while.",
 	},
+	["kick.invalidProfile"] = {
+		ja = "保存データを確認する必要があります。データは変更していません。このゲームの運営にユーザーIDを添えてお問い合わせください。",
+		en = "Your saved data needs review and has not been changed. Please contact this game's support with your user ID.",
+	},
+	["ops.profileIssues"] = { ja = "保存データの要確認", en = "Saved data requiring review" },
+	["ops.profileIssue"] = {
+		ja = "UserId {id}：読み込みを停止しました。元データを保護しています。",
+		en = "UserId {id}: loading stopped to protect the existing data.",
+	},
 
 	-- 職業と装備 --------------------------------------------------------------
 	["job.notFound"] = { ja = "職業がありません", en = "Unknown class." },

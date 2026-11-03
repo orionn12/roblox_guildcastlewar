@@ -1,0 +1,74 @@
+--!strict
+local Runtime = require("./sim/Runtime")
+local serde = require("@lune/serde")
+local rt = Runtime.new({ live = true, jobId = "profile-issues" })
+rt:mountProject("lobby.project.json")
+local common, shared = rt.game.ServerScriptService.Common, rt.game.ReplicatedStorage.Shared
+local profile = rt.requireInstance(common.PlayerStore)
+local operations = rt.requireInstance(common.OperationsStore)
+rt.requireInstance(shared.Net).setup()
+rt.requireInstance(common.OperationsService).start()
+local broken = rt:addPlayer("DamagedProfile")
+local uid, key = broken.UserId, "u_" .. broken.UserId
+local raw = { version = 9, gold = { free = "invalid-value", paid = 5 }, privateField = "do-not-copy-profile" }
+rt.stores.data.PlayerData_v1[key] = raw
+local original = serde.encode("json", raw)
+assert(profile.load(broken) == nil and broken.Parent == nil, "broken profile cannot enter")
+rt:run(0.2)
+assert(serde.encode("json", rt.stores.data.PlayerData_v1[key]) == original, "original profile is never changed or locked")
+local snapshot = operations.snapshot()
+assert(snapshot.ok and #snapshot.profileIssues == 1, "operator can see a load issue even though the player was kicked")
+local issue = snapshot.profileIssues[1]
+assert(issue.userId == uid and issue.kind == "invalidProfile", "only the affected id and predefined issue are recorded")
+assert(not serde.encode("json", snapshot):find("do-not-copy-profile", 1, true), "do not copy profile contents into operations")
+local writes = rt.stores.writes
+assert(operations.profileIssue(uid) and rt.stores.writes == writes, "same-server repeated detection does not write again")
+local other = rt:require({ modules = {}, values = rt.server.values }, common.OperationsStore)
+assert(other.profileIssue(uid) and rt.stores.writes == writes, "other module state also deduplicates the persisted daily issue")
+local ordinary = rt:addPlayer("Ordinary")
+local denied = rt:invokeServer("Operations", ordinary, "snapshot")
+assert(not denied.ok, "ordinary players cannot read affected user ids")
+assert(not rt:invokeServer("Operations", ordinary, "profileIssue", uid).ok, "there is no remote for forged system reports")
+local owner = rt:addPlayer("Owner", function(p)
+	p.UserId = 9704392268
+end)
+local ctx = rt:createClient(owner)
+local ui = rt:require(ctx, rt.game.ReplicatedStorage.ClientCommon.Ui)
+local panel = rt:require(ctx, rt.game.ReplicatedStorage.ClientCommon.OperationsPanel)
+local screen = ui.screen("ProfileIssueReview")
+panel.inbox(screen)
+local row = screen:FindFirstChild("ProfileIssue_" .. uid, true)
+assert(row and row.Text:find(tostring(uid), 1, true), "admin inbox displays affected id prominently")
+assert(row.Text:find("元データ", 1, true), "admin inbox explains that original data is protected")
+-- A failed alert write must not make a bad profile writable or throw from load.
+local getStore = rt.services.DataStoreService.GetDataStore
+rt.services.DataStoreService.GetDataStore = function(service, name)
+	if name == "Operations_v1" then
+		error("operations unavailable")
+	end
+	return getStore(service, name)
+end
+local another = rt:addPlayer("AlertStorageUnavailable")
+local anotherKey = "u_" .. another.UserId
+rt.stores.data.PlayerData_v1[anotherKey] = raw
+assert(profile.load(another) == nil, "alert failure never bypasses invalid profile rejection")
+rt:run(0.2)
+assert(serde.encode("json", rt.stores.data.PlayerData_v1[anotherKey]) == original, "alert failure preserves the source")
+rt.services.DataStoreService.GetDataStore = getStore
+assert(not operations.profileIssue(another.UserId), "failed alert attempts are rate limited")
+rt:run(61, 1)
+assert(operations.profileIssue(another.UserId), "failed alert can retry after backoff")
+for _ = 1, 3 do
+	assert(operations.submit(uid, "bug", "normal report"), "system alerts do not consume the normal user's feedback quota")
+end
+assert(operations.eraseUser(uid), "privacy erasure also removes support issue records")
+for _, remaining in operations.snapshot().profileIssues do
+	assert(remaining.userId ~= uid, "affected id is removed from every daily issue list")
+end
+local config = rt.requireInstance(shared.Config)
+config.TestAccountOwnerUserId = ordinary.UserId
+assert(profile.load(owner), "original owner fixture loads")
+assert(not profile.testAccount(owner, "grant"), "hardcoded old owner is no longer authorized after configuration changes")
+assert(profile.load(ordinary) and profile.testAccount(ordinary, "grant"), "configured test owner is used by the authoritative store")
+assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
+print("PASS invalid-profile alert, source protection, privacy, administrator UI, dedup/backoff and configured test owner")
