@@ -77,7 +77,8 @@ def guard(hwnd):
 
 def bring(hwnd):
     # Altを押して離すと、ほかのアプリからでも前面にできる（Windowsの決まり）
-    send(kb(0x12), kb(0x12, flags=2))
+    alt_scan = u.MapVirtualKeyW(0x12, 0)
+    send(kb(0x12, alt_scan, 0x0008), kb(0x12, alt_scan, 0x0008 | 0x0002))
     if u.IsIconic(hwnd):
         u.ShowWindow(hwnd, 9)  # 最小化のときだけ戻す（大きさを変えると座標がずれる）
     u.SetForegroundWindow(hwnd)
@@ -130,6 +131,18 @@ def main():
                 time.sleep(0.1)
                 send(mouse(0x8005, ax, ay))  # 位置つきで離す
                 time.sleep(0.3)
+            elif kind == "scroll":
+                x, y, notches = (int(v) for v in arg.split(","))
+                r = wintypes.RECT()
+                u.GetWindowRect(hwnd, ctypes.byref(r))
+                w, h = u.GetSystemMetrics(0), u.GetSystemMetrics(1)
+                send(mouse(0x8001, int((r.left + x) * 65535 / (w - 1)), int((r.top + y) * 65535 / (h - 1))))
+                time.sleep(0.15)
+                guard(hwnd)
+                wheel = mouse(0x0800)
+                wheel.u.mi.mouseData = (120 * notches) & 0xFFFFFFFF
+                send(wheel)
+                time.sleep(0.3)
             elif kind == "key":
                 # Robloxはキーを走査コードで読むので、仮想キーと走査コードの両方を入れる
                 vk = int(arg, 0)
@@ -151,6 +164,22 @@ def main():
                     for vk in reversed(held):
                         send(kb(vk, u.MapVirtualKeyW(vk, 0), 0x0008 | 0x0002))
                 time.sleep(0.25)
+            elif kind == "hold":
+                raw_vk, seconds = arg.split(",")
+                vk = int(raw_vk, 0)
+                duration = float(seconds)
+                if not 0 < duration <= 10:
+                    raise SystemExit("hold duration must be in (0, 10]")
+                scan = u.MapVirtualKeyW(vk, 0)
+                send(kb(vk, scan, 0x0008))
+                try:
+                    end = time.monotonic() + duration
+                    while time.monotonic() < end:
+                        guard(hwnd)
+                        time.sleep(0.05)
+                finally:
+                    send(kb(vk, scan, 0x0008 | 0x0002))
+                time.sleep(0.25)
             elif kind == "text":
                 for ch in arg:
                     guard(hwnd)
@@ -162,7 +191,8 @@ def main():
         # 入力が終わったら、クライアントの窓を一番後ろへ下げ（隠しはしない）、元の窓（エージェントの画面）を前面に戻す
         u.SetWindowPos(hwnd, 1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # HWND_BOTTOM・大きさと位置は変えない・前面にしない
         if previous and previous != hwnd:
-            send(kb(0x12), kb(0x12, flags=2))
+            alt_scan = u.MapVirtualKeyW(0x12, 0)
+            send(kb(0x12, alt_scan, 0x0008), kb(0x12, alt_scan, 0x0008 | 0x0002))
             u.SetForegroundWindow(previous)
 
 
