@@ -138,6 +138,19 @@ def main():
                 time.sleep(0.06)
                 send(kb(vk, scan, 0x0008 | 0x0002))
                 time.sleep(0.25)
+            elif kind == "hotkey":
+                keys = [int(v, 0) for v in arg.split(",")]
+                held = []
+                try:
+                    for vk in keys:
+                        guard(hwnd)
+                        send(kb(vk, u.MapVirtualKeyW(vk, 0), 0x0008))
+                        held.append(vk)
+                    time.sleep(0.06)
+                finally:
+                    for vk in reversed(held):
+                        send(kb(vk, u.MapVirtualKeyW(vk, 0), 0x0008 | 0x0002))
+                time.sleep(0.25)
             elif kind == "text":
                 for ch in arg:
                     guard(hwnd)

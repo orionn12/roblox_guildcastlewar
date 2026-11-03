@@ -59,6 +59,52 @@ rt.services.DataStoreService.GetDataStore = getStore
 assert(not operations.profileIssue(another.UserId), "failed alert attempts are rate limited")
 rt:run(61, 1)
 assert(operations.profileIssue(another.UserId), "failed alert can retry after backoff")
+-- 日次保存だけ成功し、永続一覧の保存に失敗したときも再試行で補完する。
+local partialUid = 123456789
+rt.services.DataStoreService.GetDataStore = function(service, name)
+	local store = getStore(service, name)
+	if name ~= "Operations_v1" then
+		return store
+	end
+	return {
+		GetAsync = function(_, ...)
+			return store:GetAsync(...)
+		end,
+		UpdateAsync = function(_, storeKey, transform)
+			if storeKey == "profile_issues" then
+				error("persistent issue list unavailable")
+			end
+			return store:UpdateAsync(storeKey, transform)
+		end,
+	}
+end
+assert(not operations.profileIssue(partialUid), "partial storage failure must not count as saved")
+rt.services.DataStoreService.GetDataStore = getStore
+rt:run(61, 1)
+assert(operations.profileIssue(partialUid), "retry repairs the missing persistent entry after the daily write succeeded")
+assert(rt.stores.data.Operations_v1.profile_issues[tostring(partialUid)], "retry actually persists the entry")
+rt.stores.data.Operations_v1.profile_issues[tostring(partialUid)] = nil
+local restarted = rt:require({ modules = {}, values = rt.server.values }, common.OperationsStore)
+assert(restarted.profileIssue(partialUid), "another server can repair a daily-only issue")
+assert(rt.stores.data.Operations_v1.profile_issues[tostring(partialUid)], "another server restores persistent retention")
+rt.services.DataStoreService.GetDataStore = function(service, name)
+	local store = getStore(service, name)
+	if name ~= "Operations_v1" then
+		return store
+	end
+	return {
+		GetAsync = function()
+			error("daily issue lookup unavailable")
+		end,
+		UpdateAsync = function(_, ...)
+			return store:UpdateAsync(...)
+		end,
+	}
+end
+assert(not operations.resolveProfileIssue(partialUid), "failed resolution must report failure")
+assert(rt.stores.data.Operations_v1.profile_issues[tostring(partialUid)], "failed resolution preserves the persistent notification")
+rt.services.DataStoreService.GetDataStore = getStore
+assert(operations.resolveProfileIssue(partialUid), "remove the partial-failure fixture")
 for _ = 1, 3 do
 	assert(operations.submit(uid, "bug", "normal report"), "system alerts do not consume the normal user's feedback quota")
 end

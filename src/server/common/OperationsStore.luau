@@ -119,15 +119,16 @@ function Store.profileIssue(userId: number): boolean
 	local attempt = { day = day, at = now, saved = false }
 	issueAttempts[userId] = attempt
 	local accepted = false
-	local newlyAdded = false
+	local issueAt = now
 	local ok = update("feedback:" .. day, function(old)
 		accepted = false
-		newlyAdded = false
+		issueAt = now
 		local value = if type(old) == "table" then old else { entries = {}, counts = {} }
 		value.issues = value.issues or {}
 		for _, issue in value.issues do
 			if issue.userId == userId then
 				accepted = true
+				issueAt = issue.at
 				return nil -- 同じ人は1日1件。再接続を繰り返しても書込みを増やさない。
 			end
 		end
@@ -136,32 +137,29 @@ function Store.profileIssue(userId: number): boolean
 		end
 		table.insert(value.issues, { userId = userId, at = now, kind = "invalidProfile" })
 		accepted = true
-		newlyAdded = true
 		return value
 	end)
-	local persistentOk = true
-	if ok and newlyAdded then
-		persistentOk = update("profile_issues", function(old)
-			local value = if type(old) == "table" then old else {}
-			value[tostring(userId)] = { userId = userId, at = now, kind = "invalidProfile" }
-			return value
-		end)
+	local persistentOk = false
+	if ok and accepted then
+		local readOk, active = read("profile_issues")
+		persistentOk = readOk
+		-- 日次の重複は永続保存の成功を意味しない。途中失敗・別サーバーからの再試行でも補完する。
+		if readOk and (type(active) ~= "table" or active[tostring(userId)] == nil) then
+			persistentOk = update("profile_issues", function(old)
+				local value = if type(old) == "table" then old else {}
+				if value[tostring(userId)] ~= nil then
+					return nil
+				end
+				value[tostring(userId)] = { userId = userId, at = issueAt, kind = "invalidProfile" }
+				return value
+			end)
+		end
 	end
 	attempt.saved = ok and accepted and persistentOk
 	return attempt.saved
 end
 function Store.resolveProfileIssue(userId: number): boolean
 	if type(userId) ~= "number" or userId <= 0 or userId >= math.huge or userId ~= math.floor(userId) then
-		return false
-	end
-	local ok = update("profile_issues", function(old)
-		if type(old) ~= "table" or old[tostring(userId)] == nil then
-			return nil
-		end
-		old[tostring(userId)] = nil
-		return old
-	end)
-	if not ok then
 		return false
 	end
 	for i = 0, 6 do
@@ -195,6 +193,17 @@ function Store.resolveProfileIssue(userId: number): boolean
 				return false
 			end
 		end
+	end
+	-- 日次記録の整理に失敗した間は、古い通知も永続一覧に残して再対応できるようにする。
+	local ok = update("profile_issues", function(old)
+		if type(old) ~= "table" or old[tostring(userId)] == nil then
+			return nil
+		end
+		old[tostring(userId)] = nil
+		return old
+	end)
+	if not ok then
+		return false
 	end
 	issueAttempts[userId] = nil
 	return true
