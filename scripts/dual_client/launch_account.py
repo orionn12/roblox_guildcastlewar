@@ -1,6 +1,7 @@
 """テストA/Bを隔離ブラウザで本人確認し、その本人として公式PC版Robloxを非公開ロビーへ起動する。
 パスワード・Cookie・認証チケットは表示も保存もしない（メモリの中だけ）。
 usage: python -I launch_account.py A|B [placeId]
+前面を奪わないよう、ブラウザは画面に出さず（headless）、クライアントが前面に出たらすぐ元の窓へ前面を戻す。
 """
 import ctypes
 import subprocess
@@ -43,7 +44,7 @@ def main():
     place = int(sys.argv[2]) if len(sys.argv) > 2 else LOBBY
     expected = ACCOUNTS[label]
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome", headless=False)
+        browser = p.chromium.launch(channel="chrome", headless=True)
         context = browser.new_context()
         page = context.new_page()
         page.goto("https://www.roblox.com/login", wait_until="domcontentloaded", timeout=60000)
@@ -89,8 +90,23 @@ def main():
            + "+placelauncherurl:" + urllib.parse.quote(launcher, safe="")
            + f"+browsertrackerid:{tracker}+robloxLocale:ja_jp+gameLocale:ja_jp+channel:+LaunchExp:InApp")
     ticket = None
-    proc = subprocess.Popen([PLAYER, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    user = ctypes.WinDLL("user32")
+    user.GetForegroundWindow.restype = wintypes.HWND
+    previous = user.GetForegroundWindow()
+    proc = subprocess.Popen([PLAYER, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # 前面にしない起動（SW_SHOWNOACTIVATE）はクライアントが応答なしになったので使わない
     url = None
+    # クライアントは起動すると自分を前面にする。前面になったら、すぐ元の窓（エージェントの画面など）へ戻す
+    for _ in range(240):
+        time.sleep(0.25)
+        pid = wintypes.DWORD()
+        user.GetWindowThreadProcessId(user.GetForegroundWindow(), ctypes.byref(pid))
+        if pid.value == proc.pid:
+            time.sleep(0.5)
+            user.keybd_event(0x12, 0, 0, 0)
+            user.keybd_event(0x12, 0, 2, 0)
+            user.SetForegroundWindow(previous)
+            print(f"{label}: returned the foreground to the previous window", flush=True)
+            break
     print(f"{label}: client launched pid={proc.pid} place={place}", flush=True)
     return 0
 
