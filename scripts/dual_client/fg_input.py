@@ -1,6 +1,6 @@
 """指定したクライアントの窓を一瞬だけ前面にして入力し、元の窓へ前面を戻す。
 入力の1つごとに、前面の窓が対象かを確かめ、違えばそこで止める（ほかの窓へ入力しない）。
-usage: python fg_input.py <pid> <操作>...  操作：click:x,y（窓全体の画像の座標） key:VK（16進可） text:文字列 wait:秒"""
+usage: python fg_input.py <pid> <操作>...  操作：click:x,y（窓全体の画像の座標） key:VK（16進可） text:文字列 wait:秒 grab:出力.png（前面の間に実際の画面を撮る）"""
 import ctypes
 import sys
 import time
@@ -101,6 +101,14 @@ def main():
                 time.sleep(float(arg))
                 continue
             guard(hwnd)
+            if kind == "grab":
+                # 前面にある間に、実際に画面に出ている絵を撮る（裏の窓の撮影は古い絵のことがあるため）
+                from PIL import ImageGrab
+
+                r = wintypes.RECT()
+                u.GetWindowRect(hwnd, ctypes.byref(r))
+                ImageGrab.grab((r.left, r.top, r.right, r.bottom)).save(arg)
+                continue
             if kind == "click":
                 x, y = (int(v) for v in arg.split(","))
                 r = wintypes.RECT()
@@ -110,14 +118,25 @@ def main():
                 ax, ay = int(sx * 65535 / (w - 1)), int(sy * 65535 / (h - 1))
                 send(mouse(0x8001, ax, ay))  # 移動（絶対座標）
                 time.sleep(0.15)
+                pt = wintypes.POINT()
+                u.GetCursorPos(ctypes.byref(pt))
+                print(f"cursor at {pt.x},{pt.y} (target {sx},{sy})", flush=True)
                 guard(hwnd)
-                send(mouse(0x0002), mouse(0x0004))
-                time.sleep(0.25)
+                # Robloxはカーソルが動いたことを見てから押した場所を決めるので、少し動かしてから押す
+                for dx in (2, 0):
+                    send(mouse(0x8001, ax + dx * 34, ay))
+                    time.sleep(0.08)
+                send(mouse(0x8003, ax, ay))  # 位置つきで押す
+                time.sleep(0.1)
+                send(mouse(0x8005, ax, ay))  # 位置つきで離す
+                time.sleep(0.3)
             elif kind == "key":
+                # Robloxはキーを走査コードで読むので、仮想キーと走査コードの両方を入れる
                 vk = int(arg, 0)
-                send(kb(vk))
-                time.sleep(0.05)
-                send(kb(vk, flags=2))
+                scan = u.MapVirtualKeyW(vk, 0)
+                send(kb(vk, scan, 0x0008))
+                time.sleep(0.06)
+                send(kb(vk, scan, 0x0008 | 0x0002))
                 time.sleep(0.25)
             elif kind == "text":
                 for ch in arg:
@@ -127,6 +146,8 @@ def main():
                 time.sleep(0.2)
         print("done", flush=True)
     finally:
+        # 入力が終わったら、クライアントの窓を一番後ろへ下げ（隠しはしない）、元の窓（エージェントの画面）を前面に戻す
+        u.SetWindowPos(hwnd, 1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # HWND_BOTTOM・大きさと位置は変えない・前面にしない
         if previous and previous != hwnd:
             send(kb(0x12), kb(0x12, flags=2))
             u.SetForegroundWindow(previous)
