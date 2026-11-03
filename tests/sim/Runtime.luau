@@ -1388,7 +1388,17 @@ function Runtime.new(options)
 			end,
 		}
 		clientServices.ProximityPromptService = { PromptTriggered = prompt }
-		clientServices.StarterGui = { SetCoreGuiEnabled = noop, SetCore = noop }
+		-- SetCore/GetCore は値を覚える（標準チャット欄の開閉 ChatActive を検査するため。D-9）
+		clientServices.StarterGui = {
+			SetCoreGuiEnabled = noop,
+			core = {},
+			SetCore = function(self, key, value)
+				self.core[key] = value
+			end,
+			GetCore = function(self, key)
+				return self.core[key]
+			end,
+		}
 		clientServices.LocalizationService = { RobloxLocaleId = (clientOptions and clientOptions.locale) or "ja-jp" }
 		local ctx = {
 			side = "client",

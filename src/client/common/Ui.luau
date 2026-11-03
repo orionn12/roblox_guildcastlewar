@@ -316,6 +316,40 @@ end
 -- 開いている窓の閉じる関数（画面ごと）。別の窓を開くときに前の窓をきちんと閉じるため
 local openPanels: { [ScreenGui]: { () -> () } } = {}
 
+-- D-9（11/4 3者合意）：標準チャット欄（CoreGui）は窓より手前に描かれ、掲示板の「出撃する」などを隠す。
+-- 中央の窓を開いている間だけ閉じ、最後の窓を閉じたら開く前の状態へ1回だけ戻す。チャット欄の大きさは変えない。
+local chatHolds = 0
+local chatWasActive = false
+function Ui.holdChat(): () -> ()
+	chatHolds += 1
+	if chatHolds == 1 then
+		local ok, active = pcall(function()
+			return game:GetService("StarterGui"):GetCore("ChatActive")
+		end)
+		chatWasActive = ok and active == true
+		pcall(function()
+			game:GetService("StarterGui"):SetCore("ChatActive", false)
+		end)
+	end
+	local released = false
+	return function()
+		if released then
+			return
+		end
+		released = true
+		chatHolds -= 1
+		if chatHolds == 0 and chatWasActive then
+			chatWasActive = false
+			pcall(function()
+				game:GetService("StarterGui"):SetCore("ChatActive", true)
+			end)
+		end
+	end
+end
+function Ui.chatHoldCount(): number
+	return chatHolds
+end
+
 -- screen で開いている窓をすべて閉じる（それぞれの onClose も呼ぶ）
 function Ui.closePanels(screen: ScreenGui)
 	local list = openPanels[screen]
@@ -339,6 +373,9 @@ function Ui.panel(screen: ScreenGui, title: string, onClose: (() -> ())?, closab
 	shade.ZIndex = 10
 	shade.Selectable = false
 	shade.Parent = screen
+	local releaseChat = Ui.holdChat()
+	-- 閉じる関数を通らずに消された場合（画面ごと消えたなど）も、チャット欄を戻す
+	shade.Destroying:Connect(releaseChat)
 	local topInset = 0
 	pcall(function()
 		if not screen.IgnoreGuiInset then
@@ -416,6 +453,7 @@ function Ui.panel(screen: ScreenGui, title: string, onClose: (() -> ())?, closab
 			end
 		end
 		shade:Destroy()
+		releaseChat()
 		if onClose then
 			onClose()
 		end
@@ -492,6 +530,8 @@ function Ui.confirm(message: any, yesKey: string, noKey: string, onYes: () -> ()
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.Selectable = false
 	shade.Parent = gui
+	local releaseChat = Ui.holdChat() -- D-9：確認の間も標準チャット欄を閉じる
+	shade.Destroying:Connect(releaseChat)
 	local box = Ui.frame(shade, {
 		Name = "ConfirmBox",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -507,6 +547,7 @@ function Ui.confirm(message: any, yesKey: string, noKey: string, onYes: () -> ()
 	Ui.text(box, text, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 16, TextWrapped = true, LayoutOrder = 1 })
 	local row = Ui.frame(box, { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 2 })
 	local function close()
+		releaseChat()
 		gui:Destroy()
 	end
 	Ui.button(row, Locale.t(noKey), close, { Name = "ConfirmNo", Size = UDim2.new(0.48, 0, 1, 0), BackgroundColor3 = T.panel2 })
