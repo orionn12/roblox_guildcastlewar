@@ -45,7 +45,7 @@ def main():
     place = int(sys.argv[2]) if len(sys.argv) > 2 else LOBBY
     expected = ACCOUNTS[label]
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome", headless=True)
+        browser = p.chromium.launch(channel="chrome", headless=os.environ.get("GCW_SHOW_BROWSER") != "1")  # 確認画面をユーザーが入力するときだけ画面に出す
         context = browser.new_context()
         page = context.new_page()
         page.goto("https://www.roblox.com/login", wait_until="domcontentloaded", timeout=60000)
