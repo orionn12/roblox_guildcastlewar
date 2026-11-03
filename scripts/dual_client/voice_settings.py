@@ -39,7 +39,7 @@ def main():
             print(f"{label}: LOGIN NOT VERIFIED")
             browser.close()
             return 2
-        for url in URLS:
+        for url in sys.argv[2:] or URLS:  # 読み取りのURLを渡せば、それだけを読む（例：プレイスの公開履歴）
             r = context.request.get(url, timeout=15000)
             body = r.text()
             print(url, r.status, body[:1500])
