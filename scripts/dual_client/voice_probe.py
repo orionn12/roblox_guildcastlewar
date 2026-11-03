@@ -9,7 +9,8 @@
   capture-device <機器ID> <秒> <out.wav> … 録音機器（例：CABLE Output）に入っている音を録る（マイクに届いているかの確認）
   capture-output <機器ID> <秒> <out.wav> … 再生機器（例：スピーカー）から出ている音全体を録る
   app-input <pid> <機器ID|reset>  … 音量ミキサーの「アプリごとの入力機器」を設定する／reset で既定に戻す（テスト後に必ず戻す）
-  sessions <機器ID> [秒]        … その機器を使っているプロセスと音の大きさ（例：Robloxがマイクを開いているか）
+  level <機器ID>                  … 機器の音量と消音かどうかを読む（変更しない）
+  sessions <機器ID> [秒]      … その機器を使っているプロセスと音の大きさ（例：Robloxがマイクを開いているか）
   signal <out.wav>                … 試験の声（話す→黙る を4回）を作る。区切りは out.wav.json に書く
   analyze <signal.json> <録音.wav> … 録音に試験の声が入っているかを判定し、強さを出す
 
@@ -239,6 +240,24 @@ def app_device(pid, flow, device_id):
         combase.WindowsCreateString(full, len(full), byref(hdev))
     for role in (0, 1):  # eConsole・eMultimedia（音量ミキサーと同じ）
         setter(factory, pid, flow, role, hdev)
+
+
+class IAudioEndpointVolume(IUnknown):
+    _iid_ = GUID("{5CDF2C82-841E-4546-9722-0CF74078229A}")
+    _methods_ = [COMMETHOD([], HRESULT, n) for n in (
+        "RegisterControlChangeNotify", "UnregisterControlChangeNotify", "GetChannelCount", "SetMasterVolumeLevel",
+        "SetMasterVolumeLevelScalar", "GetMasterVolumeLevel")] + [
+        COMMETHOD([], HRESULT, "GetMasterVolumeLevelScalar", (["out"], POINTER(ctypes.c_float)))] + [
+        COMMETHOD([], HRESULT, n) for n in (
+            "SetChannelVolumeLevel", "SetChannelVolumeLevelScalar", "GetChannelVolumeLevel", "GetChannelVolumeLevelScalar", "SetMute")] + [
+        COMMETHOD([], HRESULT, "GetMute", (["out"], POINTER(wintypes.BOOL)))]
+
+
+def cmd_level(device_id):
+    # 機器の音量（0〜1）と消音かどうかを読む（変更しない）
+    device = enumerator().GetDevice(device_id)
+    volume = ctypes.cast(device.Activate(byref(IAudioEndpointVolume._iid_), CLSCTX_ALL, None), POINTER(IAudioEndpointVolume))
+    print(f"{name_of(device)}\tstate {device.GetState()}\tvolume {volume.GetMasterVolumeLevelScalar():.2f}\tmuted {bool(volume.GetMute())}")
 
 
 def enumerator():
@@ -535,6 +554,8 @@ def main():
     elif cmd == "app-input":
         app_device(int(args[0]), eCapture, None if args[1] == "reset" else args[1])
         print("app input", args[0], "->", args[1])
+    elif cmd == "level":
+        cmd_level(args[0])
     elif cmd == "sessions":
         cmd_sessions(args[0], float(args[1]) if len(args) > 1 else 3.0)
     elif cmd == "capture-output":
