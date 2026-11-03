@@ -82,7 +82,8 @@ local function attach(other: Player, model: Model)
 	tag.Enabled = social(player) and social(other)
 	tag.Parent = Ui.playerGui()
 	tags[other] = tag
-	Ui.button(tag, other.DisplayName .. " ▾", function()
+	-- 11/3：小さい「▾」はゲームの字体になく「□」に化けた（実機）。字体にある「▼」を使う。
+	Ui.button(tag, other.DisplayName .. " ▼", function()
 		if not social(player) or not social(other) then
 			return
 		end

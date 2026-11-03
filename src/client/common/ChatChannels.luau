@@ -38,7 +38,8 @@ function Channels.start()
 			return properties
 		end
 	end)
-	local selector = Ui.screen("ChatDestinationUi", 15)
+	-- 11/3：ロビーの窓（LobbyUi＝5）の暗幕より下に置き、職業選びなどの窓の上に重ならないようにする（実機2人で確認）。
+	local selector = Ui.screen("ChatDestinationUi", 4)
 	selector.IgnoreGuiInset = true
 	local row = Ui.frame(selector, { Name = "Destinations", Visible = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(270, 32) })
 	local buttons = {}
