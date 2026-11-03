@@ -95,18 +95,21 @@ def main():
     previous = user.GetForegroundWindow()
     proc = subprocess.Popen([PLAYER, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # 前面にしない起動（SW_SHOWNOACTIVATE）はクライアントが応答なしになったので使わない
     url = None
-    # クライアントは起動すると自分を前面にする。前面になったら、すぐ元の窓（エージェントの画面など）へ戻す
-    for _ in range(240):
+    # クライアントは起動中に何度か自分を前面にする。前面になるたびに、すぐ元の窓（エージェントの画面）へ
+    # 前面を戻し、クライアントの窓を一番後ろへ下げる（隠しはしない）。入室するまでの約90秒見張る。
+    returned = 0
+    for _ in range(360):
         time.sleep(0.25)
+        fg = user.GetForegroundWindow()
         pid = wintypes.DWORD()
-        user.GetWindowThreadProcessId(user.GetForegroundWindow(), ctypes.byref(pid))
-        if pid.value == proc.pid:
-            time.sleep(0.5)
+        user.GetWindowThreadProcessId(fg, ctypes.byref(pid))
+        if pid.value == proc.pid and previous and fg != previous:
+            user.SetWindowPos(fg, 1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # HWND_BOTTOM・大きさと位置は変えない・前面にしない
             user.keybd_event(0x12, 0, 0, 0)
             user.keybd_event(0x12, 0, 2, 0)
             user.SetForegroundWindow(previous)
-            print(f"{label}: returned the foreground to the previous window", flush=True)
-            break
+            returned += 1
+    print(f"{label}: returned the foreground {returned} time(s)", flush=True)
     print(f"{label}: client launched pid={proc.pid} place={place}", flush=True)
     return 0
 
