@@ -108,8 +108,11 @@ bucket[key].equipmentVersion = 2
 before = serde.encode("json", bucket[key])
 rejected("unsupported-format")
 bucket[key].equipmentVersion = 1
+local ops = rt.requireInstance(common.OperationsStore)
+assert(ops.profileIssue(userId) and #ops.snapshot().profileIssues == 1, "復旧前の破損通知を記録")
 local ok, why = recovery.restore(userId, "known-past", latest)
 assert(ok, tostring(why))
+assert(#ops.snapshot().profileIssues == 0, "復旧成功時に保存データ要確認の未解決通知も自動で解消する")
 assert(bucket[key].gold.free == 777 and bucket[key].points == 55, "過去版の通貨とポイントを復旧")
 assert(bucket[key].receipts[1] == "already-granted", "購入済み記録を保持")
 assert(bucket[key].guildId == "current-guild" and bucket[key].guildIds[1] == "current-guild", "共有ギルドとの関係を巻き戻さない")

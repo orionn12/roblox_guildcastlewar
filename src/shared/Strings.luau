@@ -581,8 +581,12 @@ local S: { [string]: Entry } = {
 	},
 	["ops.profileIssues"] = { ja = "保存データの要確認", en = "Saved data requiring review" },
 	["ops.profileIssue"] = {
-		ja = "UserId {id}：読み込みを停止しました。元データを保護しています。",
-		en = "UserId {id}: loading stopped to protect the existing data.",
+		ja = "UserId {id}：読み込みを停止しました。元データを保護しています（7.2の手順・DataRecoveryで調べる／復旧する）。",
+		en = "UserId {id}: loading stopped to protect the existing data (investigate/restore via section 7.2 / DataRecovery).",
+	},
+	["ops.resolveProfileIssue"] = {
+		ja = "対応済みにする（UserId {id}）",
+		en = "Mark resolved (UserId {id})",
 	},
 
 	-- 職業と装備 --------------------------------------------------------------

@@ -51,14 +51,21 @@ function Room.start()
 			prompt.RequiresLineOfSight, prompt.MaxActivationDistance, prompt.Parent = false, 12, p
 			prompt.Triggered:Connect(callback)
 			local bb = Instance.new("BillboardGui")
-			bb.Size, bb.StudsOffsetWorldSpace, bb.AlwaysOnTop, bb.MaxDistance = UDim2.fromOffset(220, 40), Vector3.new(0, 4, 0), true, 70
+			bb.Size, bb.StudsOffsetWorldSpace, bb.AlwaysOnTop, bb.MaxDistance = UDim2.fromOffset(220, 40), Vector3.new(0, 6.5, 0), true, 70
 			bb.Parent = p
 			Ui.text(bb, Locale.t(name), { Size = UDim2.fromScale(1, 1), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center })
+			-- 近づいて ProximityPrompt（「X 大広間へ戻る」など）が出ている間は頭上の名札を隠し、表示が重ならないようにする（8.10③）
+			prompt.PromptShown:Connect(function()
+				bb.Enabled = false
+			end)
+			prompt.PromptHidden:Connect(function()
+				bb.Enabled = true
+			end)
 			if name == "admin.enter" then
 				p.Name, p.Material, p.Color = "AdminWarpPortal", Enum.Material.Neon, Color3.fromRGB(208, 163, 74)
 				p.CanCollide = false
 				p.CastShadow = false
-				bb.MaxDistance, bb.Size = 180, UDim2.fromOffset(320, 58)
+				bb.MaxDistance, bb.Size, bb.StudsOffsetWorldSpace = 180, UDim2.fromOffset(320, 58), Vector3.new(0, 7.5, 0)
 			end
 		end
 		local lobby = workspace:FindFirstChild("Lobby")

@@ -49,8 +49,10 @@ function Channels.start()
 	selector.IgnoreGuiInset = true
 	local row = Ui.frame(selector, { Name = "Destinations", Visible = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(270, 32) })
 	local buttons = {}
+	local focusedAt = -math.huge
 	for index, mode in Presentation.Order do
 		local button = Ui.button(row, Locale.t("chat.channel." .. mode), function()
+			focusedAt = os.clock()
 			local folder = Chat:FindFirstChild("TextChannels")
 			if folder then
 				for _, channel in folder:GetChildren() do
@@ -68,7 +70,6 @@ function Channels.start()
 		})
 		buttons[mode] = button
 	end
-	local focusedAt = -math.huge
 	task.spawn(function()
 		while selector.Parent do
 			pcall(function()

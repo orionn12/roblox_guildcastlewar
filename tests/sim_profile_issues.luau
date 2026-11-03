@@ -40,6 +40,7 @@ panel.inbox(screen)
 local row = screen:FindFirstChild("ProfileIssue_" .. uid, true)
 assert(row and row.Text:find(tostring(uid), 1, true), "admin inbox displays affected id prominently")
 assert(row.Text:find("元データ", 1, true), "admin inbox explains that original data is protected")
+assert(row.Text:find("7.2", 1, true) and row.Text:find("DataRecovery", 1, true), "admin inbox shows section 7.2 recovery guidance")
 -- A failed alert write must not make a bad profile writable or throw from load.
 local getStore = rt.services.DataStoreService.GetDataStore
 rt.services.DataStoreService.GetDataStore = function(service, name)
@@ -65,6 +66,22 @@ assert(operations.eraseUser(uid), "privacy erasure also removes support issue re
 for _, remaining in operations.snapshot().profileIssues do
 	assert(remaining.userId ~= uid, "affected id is removed from every daily issue list")
 end
+-- 未解決の通知は8日以上経過しても対応済みにするまで消えない
+rt:run(8 * 86400, 86400)
+local afterEightDays = operations.snapshot()
+assert(
+	afterEightDays.ok and #afterEightDays.profileIssues == 1 and afterEightDays.profileIssues[1].userId == another.UserId,
+	"unresolved profile issue persists beyond 7 days"
+)
+assert(not rt:invokeServer("Operations", ordinary, "resolveProfileIssue", another.UserId).ok, "ordinary players cannot resolve profile issues")
+panel.inbox(screen)
+local resolveBtn = screen:FindFirstChild("ResolveProfileIssue_" .. another.UserId, true)
+assert(resolveBtn, "admin inbox provides a button to mark profile issue resolved")
+rt:click(resolveBtn)
+assert(
+	#operations.snapshot().profileIssues == 0 and not screen:FindFirstChild("ProfileIssue_" .. another.UserId, true),
+	"resolved profile issue is cleared from inbox"
+)
 local config = rt.requireInstance(shared.Config)
 config.TestAccountOwnerUserId = ordinary.UserId
 assert(profile.load(owner), "original owner fixture loads")

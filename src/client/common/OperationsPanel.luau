@@ -147,6 +147,16 @@ function Panel.inbox(screen: ScreenGui)
 					AutomaticSize = Enum.AutomaticSize.Y,
 					TextWrapped = true,
 				})
+				Ui.button(list, L("ops.resolveProfileIssue", { id = issue.userId }), function()
+					local resolved = request("resolveProfileIssue", issue.userId)
+					if resolved.ok then
+						local refreshed = request("snapshot")
+						if refreshed.ok then
+							result = refreshed
+							render()
+						end
+					end
+				end, { Name = "ResolveProfileIssue_" .. issue.userId })
 			end
 		end
 		if page > 1 then

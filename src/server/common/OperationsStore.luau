@@ -102,6 +102,7 @@ function Store.review(userId: number, id: string, status: any, comment: any): (b
 	return ok, if ok then "ops.saved" else "ops.saveFailed"
 end
 -- サーバーからだけ記録する。プロフィールの値や自由入力、表示名は保存しない。
+-- 未解決の通知は日次記録に加えて一覧キー（profile_issues）にも保持し、8日以上経過しても対応済みになるまで消えないようにする。
 function Store.profileIssue(userId: number): boolean
 	if userId <= 0 or userId >= math.huge or userId ~= math.floor(userId) then
 		return false
@@ -118,8 +119,10 @@ function Store.profileIssue(userId: number): boolean
 	local attempt = { day = day, at = now, saved = false }
 	issueAttempts[userId] = attempt
 	local accepted = false
+	local newlyAdded = false
 	local ok = update("feedback:" .. day, function(old)
 		accepted = false
+		newlyAdded = false
 		local value = if type(old) == "table" then old else { entries = {}, counts = {} }
 		value.issues = value.issues or {}
 		for _, issue in value.issues do
@@ -133,18 +136,87 @@ function Store.profileIssue(userId: number): boolean
 		end
 		table.insert(value.issues, { userId = userId, at = now, kind = "invalidProfile" })
 		accepted = true
+		newlyAdded = true
 		return value
 	end)
-	attempt.saved = ok and accepted
+	local persistentOk = true
+	if ok and newlyAdded then
+		persistentOk = update("profile_issues", function(old)
+			local value = if type(old) == "table" then old else {}
+			value[tostring(userId)] = { userId = userId, at = now, kind = "invalidProfile" }
+			return value
+		end)
+	end
+	attempt.saved = ok and accepted and persistentOk
 	return attempt.saved
+end
+function Store.resolveProfileIssue(userId: number): boolean
+	if type(userId) ~= "number" or userId <= 0 or userId >= math.huge or userId ~= math.floor(userId) then
+		return false
+	end
+	local ok = update("profile_issues", function(old)
+		if type(old) ~= "table" or old[tostring(userId)] == nil then
+			return nil
+		end
+		old[tostring(userId)] = nil
+		return old
+	end)
+	if not ok then
+		return false
+	end
+	for i = 0, 6 do
+		local dayKey = "feedback:" .. os.date("!%Y%m%d", os.time() - i * 86400)
+		local readOk, value = read(dayKey)
+		if not readOk then
+			return false
+		end
+		local hasIssue = false
+		if type(value) == "table" and type(value.issues) == "table" then
+			for _, issue in value.issues do
+				if issue.userId == userId then
+					hasIssue = true
+					break
+				end
+			end
+		end
+		if hasIssue then
+			local dayOk = update(dayKey, function(old)
+				if type(old) ~= "table" or type(old.issues) ~= "table" then
+					return nil
+				end
+				for idx = #old.issues, 1, -1 do
+					if old.issues[idx].userId == userId then
+						table.remove(old.issues, idx)
+					end
+				end
+				return old
+			end)
+			if not dayOk then
+				return false
+			end
+		end
+	end
+	issueAttempts[userId] = nil
+	return true
 end
 function Store.snapshot(days: number?): any
 	local ok, reviews = read("reviews")
 	if not ok then
 		return { ok = false, message = "ops.saveFailed" }
 	end
+	local issuesOk, activeIssues = read("profile_issues")
+	if not issuesOk then
+		return { ok = false, message = "ops.saveFailed" }
+	end
 	local feedback = {}
-	local issues = {}
+	local issuesByUser: { [number]: any } = {}
+	if type(activeIssues) == "table" then
+		for _, issue in activeIssues do
+			if type(issue) == "table" and type(issue.userId) == "number" then
+				issuesByUser[issue.userId] = issue
+			end
+		end
+	end
 	for i = 0, math.clamp(math.floor(days or 7), 1, 7) - 1 do
 		local day = os.date("!%Y%m%d", os.time() - i * 86400)
 		local success, value = read("feedback:" .. day)
@@ -155,8 +227,15 @@ function Store.snapshot(days: number?): any
 			table.insert(feedback, row)
 		end
 		for _, row in if typeof(value) == "table" then value.issues or {} else {} do
-			table.insert(issues, row)
+			local existing = issuesByUser[row.userId]
+			if not existing or row.at > existing.at then
+				issuesByUser[row.userId] = row
+			end
 		end
+	end
+	local issues = {}
+	for _, row in issuesByUser do
+		table.insert(issues, row)
 	end
 	table.sort(feedback, function(a, b)
 		return a.at > b.at
@@ -220,6 +299,16 @@ function Store.eraseUser(userId: number): boolean
 		if not ok then
 			return false
 		end
+	end
+	local issuesCleared = update("profile_issues", function(old)
+		if type(old) ~= "table" or old[tostring(userId)] == nil then
+			return nil
+		end
+		old[tostring(userId)] = nil
+		return old
+	end)
+	if not issuesCleared then
+		return false
 	end
 	local ok = update("reviews", function(old)
 		if type(old) ~= "table" then

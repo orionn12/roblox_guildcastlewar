@@ -35,6 +35,12 @@ function Debug.start()
 		prompt.RequiresLineOfSight, prompt.MaxActivationDistance = false, 12
 		prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
 		prompt.Parent = portal
+		prompt.PromptShown:Connect(function()
+			titleGui.Enabled = false
+		end)
+		prompt.PromptHidden:Connect(function()
+			titleGui.Enabled = true
+		end)
 		local screen = Ui.screen("PrivateDebugSetup", 25)
 		debugScreen = screen
 		if player.UserId == Config.TestAccountOwnerUserId then
@@ -46,7 +52,7 @@ function Debug.start()
 			stand.Parent = workspace
 			accountStand = stand
 			local labelGui = Instance.new("BillboardGui")
-			labelGui.Size, labelGui.StudsOffsetWorldSpace = UDim2.fromOffset(240, 60), Vector3.new(0, 4, 0)
+			labelGui.Size, labelGui.StudsOffsetWorldSpace = UDim2.fromOffset(240, 60), Vector3.new(0, 6.5, 0)
 			labelGui.AlwaysOnTop, labelGui.MaxDistance, labelGui.Parent = true, 60, stand
 			local label = Instance.new("TextLabel")
 			label.Size, label.TextSize, label.BackgroundTransparency = UDim2.fromScale(1, 1), 24, 0.2
@@ -56,6 +62,12 @@ function Debug.start()
 			accountPrompt.KeyboardKeyCode, accountPrompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
 			accountPrompt.RequiresLineOfSight, accountPrompt.MaxActivationDistance = false, 10
 			accountPrompt.Parent = stand
+			accountPrompt.PromptShown:Connect(function()
+				labelGui.Enabled = false
+			end)
+			accountPrompt.PromptHidden:Connect(function()
+				labelGui.Enabled = true
+			end)
 			accountPrompt.Triggered:Connect(function()
 				Ui.closePanels(screen)
 				local _, body = Ui.panel(screen, Locale.t("testAccount.title"))

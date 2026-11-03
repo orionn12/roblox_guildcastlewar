@@ -36,6 +36,9 @@ function Service.start()
 				return require(script.Parent.Statistics).snapshot(if typeof(payload) == "string" then payload else nil)
 			elseif action == "reviews" then
 				return Store.reviews()
+			elseif action == "resolveProfileIssue" and typeof(payload) == "number" then
+				local ok = Store.resolveProfileIssue(payload)
+				return { ok = ok, message = if ok then "ops.saved" else "ops.saveFailed", temporary = Store.isTemporary() }
 			elseif action == "review" and typeof(payload) == "table" and typeof(payload.id) == "string" then
 				local catalog = require(Shared.ShowcaseCatalog)
 				if not catalog.byId[payload.id] then

@@ -95,6 +95,11 @@ function Recovery.restore(userId: number, sourceVersion: string, expectedVersion
 			return restored, info:GetUserIds(), info:GetMetadata()
 		end)
 	end)
+	if ok and result ~= nil then
+		pcall(function()
+			require(script.Parent.OperationsStore).resolveProfileIssue(userId)
+		end)
+	end
 	return ok and result ~= nil, if not ok then "write-failed" elseif result == nil then reason else nil
 end
 
