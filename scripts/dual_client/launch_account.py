@@ -4,6 +4,7 @@ usage: python -I launch_account.py A|B [placeId]
 前面を奪わないよう、ブラウザは画面に出さず（headless）、クライアントが前面に出たらすぐ元の窓へ前面を戻す。
 """
 import ctypes
+import os
 import subprocess
 import sys
 import time
@@ -93,7 +94,9 @@ def main():
     user = ctypes.WinDLL("user32")
     user.GetForegroundWindow.restype = wintypes.HWND
     previous = user.GetForegroundWindow()
-    proc = subprocess.Popen([PLAYER, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # 前面にしない起動（SW_SHOWNOACTIVATE）はクライアントが応答なしになったので使わない
+    # 前面にしない起動（SW_SHOWNOACTIVATE）はクライアントが応答なしになったので使わない。
+    # 11/4：管理者権限のまま起動するとクライアントがマイクを開かず、ボイスが送れなかった（PC-06）。通常の権限で起動する
+    proc = launch_unelevated(url)
     url = None
     # クライアントは起動中に何度か自分を前面にする。前面になるたびに、すぐ元の窓（エージェントの画面）へ
     # 前面を戻し、クライアントの窓を一番後ろへ下げる（隠しはしない）。入室するまでの約90秒見張る。
@@ -113,6 +116,91 @@ def main():
     print(f"{label}: client launched pid={proc.pid} place={place}", flush=True)
     return 0
 
+
+class _Launched:
+    def __init__(self, pid):
+        self.pid = pid
+
+
+def _elevated():
+    k32, adv = ctypes.WinDLL("kernel32"), ctypes.WinDLL("advapi32")
+    k32.GetCurrentProcess.restype = wintypes.HANDLE
+    adv.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+    adv.GetTokenInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+    token, value, size = wintypes.HANDLE(), wintypes.DWORD(), wintypes.DWORD()
+    adv.OpenProcessToken(k32.GetCurrentProcess(), 0x0008, ctypes.byref(token))
+    adv.GetTokenInformation(token, 20, ctypes.byref(value), 4, ctypes.byref(size))  # TokenElevation
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    k32.CloseHandle(token)
+    return bool(value.value)
+
+
+def _player_pids():
+    out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq RobloxPlayerBeta.exe", "/FO", "CSV", "/NH"],
+                         capture_output=True, text=True).stdout
+    return {int(row.split('","')[1]) for row in out.splitlines() if row.startswith('"RobloxPlayerBeta')}
+
+
+def _shell_execute_as_desktop_user(file, args, directory):
+    """エクスプローラー（通常の権限）のデスクトップに ShellExecute を頼む。起動したプロセスは通常の権限になる。"""
+    import comtypes
+    import comtypes.client
+    from comtypes import COMMETHOD, GUID, HRESULT, IUnknown
+
+    class IShellView(IUnknown):
+        _iid_ = GUID("{000214E3-0000-0000-C000-000000000046}")
+        _methods_ = [COMMETHOD([], HRESULT, n) for n in (
+            "GetWindow", "ContextSensitiveHelp", "TranslateAccelerator", "EnableModeless", "UIActivate", "Refresh",
+            "CreateViewWindow", "DestroyViewWindow", "GetCurrentInfo", "AddPropertySheetPages", "SaveViewState", "SelectItem")] + [
+            COMMETHOD([], HRESULT, "GetItemObject", (["in"], ctypes.c_uint), (["in"], ctypes.POINTER(GUID)),
+                      (["out"], ctypes.POINTER(ctypes.POINTER(comtypes.automation.IDispatch))))]
+
+    class IShellBrowser(IUnknown):
+        _iid_ = GUID("{000214E2-0000-0000-C000-000000000046}")
+        _methods_ = [COMMETHOD([], HRESULT, n) for n in (
+            "GetWindow", "ContextSensitiveHelp", "InsertMenusSB", "SetMenuSB", "RemoveMenusSB", "SetStatusTextSB",
+            "EnableModelessSB", "TranslateAcceleratorSB", "BrowseObject", "GetViewStateStream", "GetControlWindow",
+            "SendControlMsg")] + [
+            COMMETHOD([], HRESULT, "QueryActiveShellView", (["out"], ctypes.POINTER(ctypes.POINTER(IShellView))))]
+
+    class IServiceProvider(IUnknown):
+        _iid_ = GUID("{6D5140C1-7436-11CE-8034-00AA006009FA}")
+        _methods_ = [COMMETHOD([], HRESULT, "QueryService", (["in"], ctypes.POINTER(GUID)), (["in"], ctypes.POINTER(GUID)),
+                               (["out"], ctypes.POINTER(ctypes.c_void_p)))]
+
+    comtypes.CoInitialize()
+    windows = comtypes.client.CreateObject(GUID("{9BA05972-F6A8-11CF-A442-00A0C90A8F39}"), dynamic=True)
+    from comtypes.automation import VARIANT, IDispatch
+    shdocvw = comtypes.client.GetModule("shdocvw.dll")
+    typed = windows._comobj.QueryInterface(shdocvw.IShellWindows)
+    loc, root = VARIANT(0), VARIANT()
+    result = typed.FindWindowSW(loc, root, 8, 1)
+    disp = result[-1] if isinstance(result, tuple) else result  # CSIDL_DESKTOP(0)・SWC_DESKTOP(8)・SWFO_NEEDDISPATCH(1)
+    provider = disp.QueryInterface(IServiceProvider)
+    sid = GUID("{4C96BE40-915C-11CF-99D3-00AA004AE837}")  # SID_STopLevelBrowser
+    browser = ctypes.cast(provider.QueryService(ctypes.byref(sid), ctypes.byref(IShellBrowser._iid_)), ctypes.POINTER(IShellBrowser))
+    view = browser.QueryActiveShellView()
+    folder = view.GetItemObject(0, ctypes.byref(IDispatch._iid_))  # SVGIO_BACKGROUND
+    app = comtypes.client.dynamic.Dispatch(folder).Application
+    app.ShellExecute(file, args, directory, "open", 1)
+
+
+def launch_unelevated(url):
+    """通常の権限でクライアントを起動する。管理者で動いているとき（Antigravityを管理者で動かしている場合）は、
+    ログインしている人の通常の権限で動いているエクスプローラーに起動を頼む。
+    11/4：管理者のまま起動するとクライアントがマイクを開かず、ボイスを送れなかった（PC-06）。
+    （親プロセスの付け替えは初期化に失敗、CreateProcessWithTokenWは起動文字列が1024文字まで、
+    explorer.exe にリンクを渡すと長いリンクが切れて認証403になった）"""
+    if not _elevated():
+        return subprocess.Popen([PLAYER, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    before = _player_pids()
+    _shell_execute_as_desktop_user(PLAYER, subprocess.list2cmdline([url]), os.path.dirname(PLAYER))
+    for _ in range(120):
+        time.sleep(0.25)
+        new = _player_pids() - before
+        if new:
+            return _Launched(min(new))
+    raise RuntimeError("client did not start")
 
 if __name__ == "__main__":
     try:
