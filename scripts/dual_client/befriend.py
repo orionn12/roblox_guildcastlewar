@@ -1,5 +1,5 @@
 """テストAとテストBをフレンドにする（設計書 14.4 D-8 のユーザー決定 11/3。招待と合流のテストのため）。
-AからBへ申請し、Bが承認する。パスワード・Cookieは表示も保存もしない。
+AからBへ申請し、Bが承認する。パスワードは表示も保存もしない。ログイン状態は launch_account.py と同じ A/B 専用のプロフィールを使う。
 usage: python -I befriend.py
 """
 import pathlib
@@ -9,28 +9,14 @@ import time
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # -I でも同じフォルダの道具を読む
-from launch_account import ACCOUNTS, read_credential  # noqa: E402
+from launch_account import ACCOUNTS, open_session  # noqa: E402
 
 
-def login(browser, label):
-    context = browser.new_context()
-    page = context.new_page()
-    page.goto("https://www.roblox.com/login", wait_until="domcontentloaded", timeout=90000)
-    username, password = read_credential("GCW_TEST_" + label)
-    page.locator("#login-username").fill(username)
-    page.locator("#login-password").fill(password)
-    password = None
-    page.locator("#login-button").click()
-    for _ in range(100):
-        time.sleep(3)
-        try:
-            r = context.request.get("https://users.roblox.com/v1/users/authenticated", timeout=10000)
-            if r.status == 200 and r.json().get("id") == ACCOUNTS[label]:
-                print(f"{label}: login verified", flush=True)
-                return context
-        except Exception:
-            pass
-    raise SystemExit(f"{label}: login not verified")
+def login(p, label):
+    context, _ = open_session(p, label)  # 残してあるログイン状態を使う（なければ画面に出してログイン）
+    if not context:
+        raise SystemExit(f"{label}: login not verified")
+    return context
 
 
 def post(context, url):
@@ -55,9 +41,8 @@ def status(context, me, other):
 def main():
     a, b = ACCOUNTS["A"], ACCOUNTS["B"]
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome", headless=False)
-        ca = login(browser, "A")
-        cb = login(browser, "B")
+        ca = login(p, "A")
+        cb = login(p, "B")
         print("before:", status(ca, a, b), flush=True)
         if status(ca, a, b) != "Friends":
             print("A->B request:", post(ca, f"https://friends.roblox.com/v1/users/{b}/request-friendship"), flush=True)
@@ -66,7 +51,8 @@ def main():
             time.sleep(2)
         result = status(ca, a, b)
         print("after:", result, flush=True)
-        browser.close()
+        ca.close()
+        cb.close()
     return 0 if result == "Friends" else 2
 
 

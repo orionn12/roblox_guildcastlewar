@@ -61,8 +61,15 @@ function VoiceService.refresh()
 		end
 		local key = table.concat(pieces, ",")
 		if device.recipientKey ~= key then
+			-- Robloxのクライアントは、話す本人が自分の許可リストに入っているときだけマイクの録音を始める
+			-- （11/4 実機A/Bで確認・設計書D-10）。聞ける味方が1人以上いるときだけ本人を加える。
+			-- 本人の出力への線は引かないので、自分の声は自分に聞こえない。
+			local access = table.clone(ids)
+			if #ids > 0 then
+				table.insert(access, player.UserId)
+			end
 			device.input.AccessType = Enum.AccessModifierType.Allow
-			device.input:SetUserIdAccessList(ids)
+			device.input:SetUserIdAccessList(access)
 			device.recipientKey = key
 		end
 	end

@@ -65,8 +65,8 @@ assert(
 	"diagnostics distinguish eligibility from connection failures"
 )
 assert(
-	#allowed[input(players[1])] == 2 and not table.find(allowed[input(players[1])], 1),
-	"通常の許可リストに自己音声/資格なしを入れない"
+	#allowed[input(players[1])] == 3 and table.find(allowed[input(players[1])], 1) and not table.find(allowed[input(players[1])], 4),
+	"許可リストは味方2人＋本人（本人がいないとクライアントが録音しない・D-10）。資格なしは入れない"
 )
 assert(not players[1].Character.HumanoidRootPart:FindFirstChild("GuildVoiceEmitter"), "no public spatial microphone path exists")
 assert(
@@ -117,7 +117,7 @@ voice.refresh()
 local connections = 0
 for _, p in players do
 	local device = input(p)
-	assert(#allowed[device] == 49 and not table.find(allowed[device], p.UserId), "50人でも自己を許可しない")
+	assert(#allowed[device] == 50 and table.find(allowed[device], p.UserId), "50人でも味方49人＋本人（録音のため）")
 	for _, connection in device:GetChildren() do
 		connections += 1
 		assert(
@@ -134,7 +134,8 @@ rt:run(0.1)
 assert(stable.Parent == input(players[1]) and stable.TargetInstance == stableTarget, "変更なしの更新は接続を作り直さない")
 players[50]:SetAttribute("AllyChatId", "match:other")
 voice.refresh()
-assert(#allowed[input(players[1])] == 48 and #input(players[50]):GetChildren() == 0, "50人中1人の離脱で双方向の許可を撤去")
+assert(#allowed[input(players[1])] == 49 and #input(players[50]):GetChildren() == 0, "50人中1人の離脱で双方向の許可を撤去")
+assert(#allowed[input(players[50])] == 0, "聞ける味方がいない人は本人も許可しない（誰にも聞こえないときは録音させない）")
 for _, connection in input(players[1]):GetChildren() do
 	assert(connection.TargetInstance.Player ~= players[50], "離脱した相手への経路が残らない")
 end

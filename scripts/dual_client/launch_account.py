@@ -1,7 +1,9 @@
-"""テストA/Bを隔離ブラウザで本人確認し、その本人として公式PC版Robloxを非公開ロビーへ起動する。
-パスワード・Cookie・認証チケットは表示も保存もしない（メモリの中だけ）。
+"""テストA/B専用のブラウザで本人確認し、その本人として公式PC版Robloxを非公開ロビーへ起動する。
+ログイン状態は A/B 専用のプロフィール（%LOCALAPPDATA%\\GCW_TestBrowser\\A・B）に残し、次からはログインし直さない。
+パスワード・認証チケットは表示も保存もしない（メモリの中だけ）。
 usage: python -I launch_account.py A|B [placeId]
-前面を奪わないよう、ブラウザは画面に出さず（headless）、クライアントが前面に出たらすぐ元の窓へ前面を戻す。
+ログイン状態が使えるときはブラウザを画面に出さない（headless）。ログインし直すときだけ画面に出す。
+クライアントが前面に出たらすぐ元の窓へ前面を戻す。
 """
 import ctypes
 import os
@@ -40,37 +42,130 @@ def read_credential(target):
         api.CredFree(ptr)
 
 
+# A/B専用のブラウザのプロフィール（ログイン状態を残す場所）。このPCのユーザーフォルダの中で、Git・設計書の外。
+# 11/4：毎回空のブラウザでログインし直していたため、Robloxに自動操作と疑われ「人間であることを確認」（proofofwork）が
+# 繰り返し出た。ログイン状態を残し、次からはログインし直さない。
+PROFILE_ROOT = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "GCW_TestBrowser")
+
+
+def _signed_in_id(context):
+    try:
+        r = context.request.get("https://users.roblox.com/v1/users/authenticated", timeout=15000)
+        return r.json().get("id") if r.status == 200 else None
+    except Exception:
+        return None
+
+
+CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+
+
+class _Session:
+    """普通に起動したChromeに外から（DevToolsの接続で）つないだもの。自動操作の印（navigator.webdriver 等）が付かない。
+    11/4：Playwrightで起動したChromeは自動操作と判定され、人が長押ししても人間確認が通らなかった。"""
+
+    def __init__(self, browser, context):
+        self._browser, self._context = browser, context
+
+    @property
+    def request(self):
+        return self._context.request
+
+    @property
+    def pages(self):
+        return self._context.pages
+
+    def new_page(self):
+        return self._context.new_page()
+
+    def close(self):
+        try:
+            self._browser.new_browser_cdp_session().send("Browser.close")  # Chromeそのものを閉じる
+        except Exception:
+            pass
+        try:
+            self._browser.close()
+        except Exception:
+            pass
+
+
+def _start_chrome(p, profile, headless):
+    import json
+    import socket
+    import urllib.request
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    args = [f"--user-data-dir={profile}", f"--remote-debugging-port={port}", "--remote-debugging-address=127.0.0.1",
+            "--no-first-run", "--no-default-browser-check", "--hide-crash-restore-bubble"]
+    if headless:
+        args.append("--headless=new")
+    args.append("about:blank")
+    if _elevated():  # 管理者のときは通常の権限で起動する（管理者のChromeは --no-sandbox の警告が出る）
+        _shell_execute_as_desktop_user(CHROME, subprocess.list2cmdline(args), os.path.dirname(CHROME))
+    else:
+        subprocess.Popen([CHROME, *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(120):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=2) as r:
+                json.load(r)
+            break
+        except Exception:
+            time.sleep(0.25)
+    else:
+        raise RuntimeError("chrome did not open the DevTools port")
+    browser = p.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
+    return _Session(browser, browser.contexts[0])
+
+
+def open_session(p, label, headless=True):
+    """テストA/Bとしてログインしたブラウザ（session, page）を返す。できなければ (None, None)。
+    残してあるログイン状態が使えればそのまま使う（画面に出さない）。使えないときだけ、画面に出してログインする。
+    ユーザー名とパスワードはこちらで入れる（表示しない）。長押しの人間確認が出たら、自動では進めず、窓を出したまま待つ。"""
+    expected = ACCOUNTS[label]
+    profile = os.path.join(PROFILE_ROOT, label)
+    os.makedirs(profile, exist_ok=True)
+    context = _start_chrome(p, profile, headless)
+    if _signed_in_id(context) == expected:
+        print(f"{label}: signed in with the saved session (no new login)", flush=True)
+        return context, (context.pages[0] if context.pages else context.new_page())
+    context.close()
+    time.sleep(2)  # 同じプロフィールを開き直す前に、前のChromeが閉じるのを待つ
+    # ログインし直す：確認画面が出たときに見えるよう、画面に出す
+    context = _start_chrome(p, profile, False)
+    page = context.pages[0] if context.pages else context.new_page()
+    page.goto("https://www.roblox.com/login", wait_until="domcontentloaded", timeout=90000)
+    username, password = read_credential("GCW_TEST_" + label)
+    page.locator("#login-username").fill(username, timeout=60000)
+    page.locator("#login-password").fill(password, timeout=60000)
+    password = None
+
+    def note_challenge(response):  # Robloxが求めた確認の種類だけを表示する（秘密は出さない）
+        if "auth.roblox.com" in response.url and "login" in response.url:
+            kind = response.headers.get("rblx-challenge-type")
+            print(f"{label}: login response HTTP {response.status} challenge={kind or 'none'}", flush=True)
+
+    page.on("response", note_challenge)
+    page.locator("#login-button").click()
+    for attempt in range(200):  # 約10分。確認画面の入力を待つ
+        time.sleep(3)
+        if _signed_in_id(context) == expected:
+            print(f"{label}: login verified (user id matched); the session is kept for next time", flush=True)
+            return context, page
+        if attempt in (5, 20, 60, 120):
+            print(f"{label}: waiting for login (verification may be shown in the browser window)", flush=True)
+    print(f"{label}: LOGIN NOT VERIFIED", flush=True)
+    context.close()
+    return None, None
+
+
 def main():
     label = sys.argv[1]
     place = int(sys.argv[2]) if len(sys.argv) > 2 else LOBBY
-    expected = ACCOUNTS[label]
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome", headless=os.environ.get("GCW_SHOW_BROWSER") != "1")  # 確認画面をユーザーが入力するときだけ画面に出す
-        context = browser.new_context()
-        page = context.new_page()
-        page.goto("https://www.roblox.com/login", wait_until="domcontentloaded", timeout=60000)
-        username, password = read_credential("GCW_TEST_" + label)
-        page.locator("#login-username").fill(username)
-        page.locator("#login-password").fill(password)
-        password = None
-        page.locator("#login-button").click()
-        ok = False
-        for attempt in range(200):
-            time.sleep(3)
-            try:
-                r = context.request.get("https://users.roblox.com/v1/users/authenticated", timeout=10000)
-                if r.status == 200 and r.json().get("id") == expected:
-                    ok = True
-                    break
-            except Exception:
-                pass
-            if attempt in (5, 20, 60):
-                print(f"{label}: waiting for login (verification may be shown in the browser)", flush=True)
-        if not ok:
-            print(f"{label}: LOGIN NOT VERIFIED", flush=True)
-            browser.close()
+        context, page = open_session(p, label)
+        if not context:
             return 2
-        print(f"{label}: login verified (user id matched)", flush=True)
+        browser = context
         # 公式サイトの「プレイ」と同じ手順で、1回限りの認証チケットを受け取る
         headers = {"Referer": "https://www.roblox.com/", "Origin": "https://www.roblox.com"}
         r = context.request.post("https://auth.roblox.com/v1/authentication-ticket", headers=headers, data="{}")
@@ -206,5 +301,8 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as e:
-        print("failed (details suppressed):", type(e).__name__, flush=True)
+        import traceback
+        # 秘密を出さないよう、例外の文は出さず、止まったコードの行だけを出す
+        where = [f"{f.name}:{f.lineno}" for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("launch_account.py")]
+        print("failed (details suppressed):", type(e).__name__, "at", " > ".join(where), flush=True)
         sys.exit(1)
