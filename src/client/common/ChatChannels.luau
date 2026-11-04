@@ -33,7 +33,7 @@ function Channels.start()
 	Channels.fit()
 	Input.LastInputTypeChanged:Connect(Channels.fit)
 	pcall(function()
-		-- 標準タブには並び順の公開APIがないため、同じTextChannelを選ぶ専用の3ボタンを使用。
+		-- 標準タブには並び順の公開APIがないため、同じTextChannelを選ぶ専用のボタンを使用（戦場・ロビーとも2つ）。
 		Chat.ChannelTabsConfiguration.Enabled = false
 		Chat.BubbleChatConfiguration.Enabled = true
 		Chat.OnBubbleAdded = function(message: TextChatMessage)
@@ -50,9 +50,11 @@ function Channels.start()
 	local row = Ui.frame(selector, { Name = "Destinations", Visible = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(270, 32) })
 	local buttons = {}
 	local focusedAt = -math.huge
+	local chosen = false -- 本人がボタンで送り先を選んだら、最初の送り先に戻さない
 	for index, mode in Presentation.Order do
 		local button = Ui.button(row, Locale.t("chat.channel." .. mode), function()
 			focusedAt = os.clock()
+			chosen = true
 			local folder = Chat:FindFirstChild("TextChannels")
 			if folder then
 				for _, channel in folder:GetChildren() do
@@ -89,16 +91,33 @@ function Channels.start()
 				local origin = selector.AbsolutePosition
 				row.Position = UDim2.fromOffset(position.X - origin.X, position.Y + input.AbsoluteSize.Y + 4 - origin.Y)
 				row.Size = UDim2.fromOffset(math.max(210, size.X), if Ui.isTouch() then 30 else 36)
+			end)
+			-- ボタンの並びは窓の位置と分けて更新する（位置が取れないときも出し分けは保つ）
+			pcall(function()
+				local input = Chat.ChatInputBarConfiguration
 				local folder = Chat:FindFirstChild("TextChannels")
-				for mode, button in buttons do
+				-- 11/4：戦場は全体・味方、ロビーは全体・ギルド。ある送り先のボタンだけを並べる
+				local shown: { string } = {}
+				for _, mode in Presentation.Order do
 					local available = false
 					if folder then
 						for _, channel in folder:GetChildren() do
 							available = available or (channel:IsA("TextChannel") and Presentation.kind(channel) == mode)
 						end
 					end
-					button.Active, button.Selectable = available, available
-					button.TextTransparency = if available then 0 else 0.55
+					if available then
+						table.insert(shown, mode)
+					end
+				end
+				for mode, button in buttons do
+					local index = table.find(shown, mode)
+					button.Visible = index ~= nil
+					if index then
+						button.Position = UDim2.fromScale((index - 1) / #shown, 0)
+						button.Size = UDim2.new(1 / #shown, -3, 1, 0)
+					end
+					button.Active, button.Selectable = index ~= nil, index ~= nil
+					button.TextTransparency = 0
 					button.BackgroundColor3 = Presentation.color(mode)
 					button.TextColor3 = Color3.fromRGB(24, 32, 40)
 					button.BackgroundTransparency = if Presentation.kind(input.TargetTextChannel) == mode then 0 else 0.4
@@ -132,7 +151,9 @@ function Channels.start()
 		if kind then
 			channel.Name = Locale.t("chat.channel." .. kind)
 			local target = Chat.ChatInputBarConfiguration.TargetTextChannel
-			if kind == "public" and (not target or not target.Parent or target.Name == "RBXGeneral" or target.Name == "Global") then
+			local unset = not target or not target.Parent or target.Name == "RBXGeneral" or target.Name == "Global"
+			-- 最初の送り先：戦場は味方、ロビーは全体（サーバーが ChatDefault で示す）
+			if (channel:GetAttribute("ChatDefault") == true and not chosen) or (kind == "public" and unset) then
 				Chat.ChatInputBarConfiguration.TargetTextChannel = channel
 			end
 		end
@@ -148,6 +169,9 @@ function Channels.start()
 		folder.ChildAdded:Connect(function(channel)
 			task.defer(apply, channel)
 			channel:GetAttributeChangedSignal("ChatDestination"):Connect(function()
+				apply(channel)
+			end)
+			channel:GetAttributeChangedSignal("ChatDefault"):Connect(function()
 				apply(channel)
 			end)
 			channel:GetAttributeChangedSignal("GuildId"):Connect(function()

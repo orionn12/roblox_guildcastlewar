@@ -4,7 +4,8 @@ local Policy = {}
 export type Member = { zone: string?, guild: string?, alliance: string?, team: string? }
 function Policy.canDeliver(mode: string, source: Member, target: Member): boolean
 	if mode == "public" then
-		return true
+		-- ロビーの全体は、いまいる場所の全員（4.7・11/4）。場所のない戦場では全員
+		return source.zone == nil or target.zone == nil or source.zone == target.zone
 	end
 	if mode == "near" then
 		return source.zone == nil or target.zone == nil or source.zone == target.zone

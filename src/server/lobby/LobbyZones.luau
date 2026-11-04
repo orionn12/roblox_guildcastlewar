@@ -2,9 +2,9 @@
 -- ロビーの会話の範囲（設計書 #174。2026-10-17 ユーザー報告：部屋の外に会話が漏れないように）。
 --  ・それぞれの人がいまいる部屋を、属性 LobbyZone に書く（"room1"〜"room16"、部屋の外は "hall"）
 --  ・全体チャットは同じサーバーの全員。部屋で配送範囲を分けない（10/26改定）。
---  ・近くのボイスは VoicePolicy が同じ部屋の人だけに絞る（VoiceService が LobbyZone を読む）
+--  ・ボイスは同じ LobbyZone の全員に届く（VoiceService が読む。設計書4.7・11/4 改定）
 --  ギルド・同盟チャットは所属の人だけに届くので、部屋の外にいても届く（そのまま）。
---  傭兵（無所属）は、いる部屋の中の通常チャットと近くのボイスで話す。
+--  傭兵（無所属）も、いる場所のボイスで話せる。
 local Players = game:GetService("Players")
 local TextChatService = game:GetService("TextChatService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")

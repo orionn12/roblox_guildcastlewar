@@ -143,6 +143,9 @@ done
 "$T/lune" run tests/sim_debug_gate.luau
 "$T/lune" run tests/voice_policy.luau
 "$T/lune" run tests/sim_voice_routes.luau
+"$T/lune" run tests/sim_lobby_voice.luau
+"$T/lune" run tests/sim_chat_places.luau
+"$T/lune" run tests/sim_chat_places.luau lobby
 "$T/lune" run tests/sim_voice_ui.luau
 "$T/lune" run tests/sim_contribution_effects.luau
 "$T/lune" run tests/sim_guild_invite.luau

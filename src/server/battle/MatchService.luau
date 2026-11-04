@@ -677,9 +677,8 @@ local function onPlayerAdded(player: Player)
 	player:SetAttribute("GuildName", name)
 	-- 初めての大戦なら、画面で操作ガイドを最初に開く（設計書 4.1・#109）
 	local joinedData = PlayerStore.get(player)
-	-- 戦場でもギルドチャット（選択中のギルドのメンバーだけ。設計書 4.9）。味方全体はチームのチャンネル
+	-- 戦場の文字チャットは全体・味方の2つ（設計書4.7・11/4）。ギルドチャットは作らない
 	if joinedData and joinedData.guildId ~= "" and table.find(joinedData.guildIds or {}, joinedData.guildId) then
-		task.spawn(GuildChat.sync, player, { joinedData.guildId })
 		local mainGuild = GuildStore.get(joinedData.guildId)
 		task.spawn(GuildChat.syncAlliance, player, if mainGuild then mainGuild.allianceId else nil)
 	end

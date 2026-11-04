@@ -46,8 +46,8 @@ local S: { [string]: Entry } = {
 	["chat.channel.team"] = { ja = "味方", en = "Allies" },
 	["chat.channel.guild"] = { ja = "ギルド", en = "Guild" },
 	["voice.allyOnly"] = {
-		ja = "ボイスは味方のみに届きます。ギルド・個別ルームでは室内の全員が味方です。マイクのオン・オフはRobloxメニューから変更できます。",
-		en = "Voice is allies-only. Everyone in a guild or private room is an ally. Use the Roblox menu to mute or unmute your microphone.",
+		ja = "戦場では味方だけに届きます。ロビーでは、いまいる場所（大広間・各部屋・ギルド/個別ルーム）の全員に届きます。大広間では近くの人ほど大きく聞こえ、部屋の中と戦場では距離に関係なく同じ音量です。マイクのオン・オフはRobloxメニューから変更できます。",
+		en = "In battle, voice reaches only your allies. In the lobby, it reaches everyone in the same place (main hall, a room, or a guild/private room). In the main hall, nearer people sound louder; in rooms and in battle, volume is the same at any distance. Use the Roblox menu to mute or unmute your microphone.",
 	},
 	["travel.loadout"] = {
 		ja = "装備はここから！ ボタンを押して発動するアクティブスキル、いつも効果があるパッシブスキルを4つずつセットしよう。職業ごとに使える武器種が決まっているぞ",
@@ -720,7 +720,7 @@ local S: { [string]: Entry } = {
 	["invite.declined"] = { ja = "今回は参加を見送りました", en = "Invitation declined." },
 	["invite.joined"] = { ja = "ギルドに加入しました", en = "You joined the guild." },
 	["invite.requested"] = { ja = "加入申請を送りました。承認をお待ちください", en = "Membership requested. Please wait for approval." },
-	["voice.title"] = { ja = "ボイス：味方限定", en = "Voice: allies only" },
+	["voice.title"] = { ja = "ボイス", en = "Voice" },
 	["voice.note"] = {
 		ja = "同じ声のチャンネルを選んだ人と話します。通常は近くの人、ほかは所属する仲間と距離に関係なく話せます。マイクのオン/オフはRobloxのボタンで切り替えます。",
 		en = "Talk to people on the same voice channel. Nearby uses distance; group channels reach your group anywhere in this server. Use Roblox's microphone button to mute.",

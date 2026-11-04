@@ -1,9 +1,12 @@
 --!strict
--- Voice is fixed to server-verified allies; no public or guild-only voice route.
+-- ボイスの届く範囲（設計書4.7・11/4 ユーザー決定）。サーバーが決め、プレイヤーは切り替えられない。
+--  ・戦場：同じサーバーの味方だけ
+--  ・ロビー：いまいる場所の全員（大広間・旗の部屋1〜16・管理者の部屋は LobbyZone ごと。ギルド/個別ルームは部屋の全員）
+--  ・大広間だけは近くの人ほど大きく聞こえる（Robloxの標準ボイスの距離の減り方）。ほかは距離に関係なく同じ音量
 -- VoiceChatServiceのUseAudioApi=Enabled/EnableDefaultVoice=trueはPlace側で設定する。
 -- EnableDefaultVoice=falseだと、クライアントがマイクを開かず声が送られない（11/4 実機で確認・設計書D-10）。
--- そのため標準ボイスは有効にし、標準で作られる距離つきの声（AudioDeviceInput）は誰にも届けない。
--- 声は下の GuildVoiceInput から味方の出力へ直接つなぐ線だけで届ける。
+-- 標準ボイスが作る距離つきの声（AudioDeviceInput）は、大広間にいる間だけ大広間の人に届け、ほかでは誰にも届けない。
+-- 大広間以外の声は、下の GuildVoiceInput から相手の出力へ直接つなぐ線だけで届ける。
 local Players = game:GetService("Players")
 local VoiceChatService = game:GetService("VoiceChatService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -20,6 +23,33 @@ local devices: { [Player]: Device } = {}
 local present: { [Player]: boolean } = {}
 local started, pending = false, false
 local root: Folder?
+local inLobby = false
+-- 標準ボイスの入力（距離つき）と、その届け先。大広間にいる間だけ相手が入る
+local defaults: { [Player]: { AudioDeviceInput } } = {}
+local defaultAccess: { [Player]: { number } } = {}
+local function applyDefault(player: Player)
+	local list: { AudioDeviceInput } = defaults[player] or {}
+	for _, default in list do
+		if default.Parent then
+			if default.AccessType ~= Enum.AccessModifierType.Allow then
+				default.AccessType = Enum.AccessModifierType.Allow
+			end
+			default:SetUserIdAccessList(defaultAccess[player] or {})
+		end
+	end
+end
+-- 声が届く組。同じ値の人どうしだけが話せる。分からないとき（nil）は誰にもつながない。
+local function groupOf(player: Player): string?
+	if not inLobby then
+		return require(script.Parent.Communication).allyId(player)
+	end
+	local lobby = workspace:FindFirstChild("Lobby")
+	if lobby and lobby:GetAttribute("RoomKind") then
+		return "room:" .. game.JobId -- ギルド/個別ルームは部屋の全員
+	end
+	local zone = player:GetAttribute("LobbyZone")
+	return if type(zone) == "string" and zone ~= "" then "zone:" .. zone else nil
+end
 local function identity(player: Player): Policy.Member
 	return {
 		userId = player.UserId,
@@ -27,7 +57,7 @@ local function identity(player: Player): Policy.Member
 		eligible = devices[player] ~= nil,
 		guild = player:GetAttribute("VoiceGuildId") :: string?,
 		alliance = player:GetAttribute("VoiceAllianceId") :: string?,
-		team = require(script.Parent.Communication).allyId(player),
+		team = groupOf(player),
 		zone = player:GetAttribute("LobbyZone") :: string?,
 	}
 end
@@ -59,7 +89,9 @@ function VoiceService.refresh()
 		for _, id in ids do
 			table.insert(pieces, tostring(id))
 		end
-		local key = table.concat(pieces, ",")
+		-- 大広間は標準ボイス（距離つき）で届け、直接の線は使わない
+		local near = groupOf(player) == "zone:hall"
+		local key = (if near then "near:" else "") .. table.concat(pieces, ",")
 		if device.recipientKey ~= key then
 			-- Robloxのクライアントは、話す本人が自分の許可リストに入っているときだけマイクの録音を始める
 			-- （11/4 実機A/Bで確認・設計書D-10）。聞ける味方が1人以上いるときだけ本人を加える。
@@ -69,13 +101,17 @@ function VoiceService.refresh()
 				table.insert(access, player.UserId)
 			end
 			device.input.AccessType = Enum.AccessModifierType.Allow
-			device.input:SetUserIdAccessList(access)
+			device.input:SetUserIdAccessList(if near then {} else access)
+			defaultAccess[player] = if near then access else {}
+			applyDefault(player)
 			device.recipientKey = key
 		end
 	end
 	for player, device in devices do
 		local targets: { [number]: Instance } = {}
-		for _, id in recipients[player] do
+		local direct = string.sub(device.recipientKey or "", 1, 5) ~= "near:"
+		local targetIds: { number } = if direct then recipients[player] else {}
+		for _, id in targetIds do
 			local listener = byId[id]
 			local output = if listener then devices[listener] else nil
 			if output then
@@ -106,29 +142,29 @@ local function schedule()
 		VoiceService.refresh()
 	end)
 end
--- 標準ボイスが作る AudioDeviceInput（距離つきで近くの全員に聞こえる声）は、届け先を空にして誰にも届けない。
--- マイクの録音を始めさせるためだけに残す（消すとクライアントが録音しない恐れがある）。
-local function silenceDefault(child: Instance)
+-- 標準ボイスが作る AudioDeviceInput（距離つきの声）は、大広間にいる間だけ大広間の人に届ける。
+-- それ以外では届け先を空にして誰にも届けない（消すとクライアントが録音しない恐れがあるので残す）。
+local function trackDefault(player: Player, child: Instance)
 	if not child:IsA("AudioDeviceInput") or child.Name == "GuildVoiceInput" then
 		return
 	end
 	local default = child :: AudioDeviceInput
-	local function apply()
-		if default.AccessType ~= Enum.AccessModifierType.Allow then
-			default.AccessType = Enum.AccessModifierType.Allow
-		end
-		default:SetUserIdAccessList({})
-	end
-	apply()
-	default:GetPropertyChangedSignal("AccessType"):Connect(apply)
+	defaults[player] = defaults[player] or {}
+	table.insert(defaults[player], default)
+	applyDefault(player)
+	default:GetPropertyChangedSignal("AccessType"):Connect(function()
+		applyDefault(player)
+	end)
 end
 local function join(player: Player)
 	present[player] = true
 	if typeof(player) == "Instance" then -- 模擬検査の仮のプレイヤー（表）には子がない
 		for _, child in player:GetChildren() do
-			silenceDefault(child)
+			trackDefault(player, child)
 		end
-		player.ChildAdded:Connect(silenceDefault)
+		player.ChildAdded:Connect(function(child)
+			trackDefault(player, child)
+		end)
 	end
 	player:SetAttribute("VoiceReady", false)
 	player:SetAttribute("VoiceMode", "team")
@@ -181,11 +217,13 @@ function VoiceService.select(player: Player, mode: any): boolean
 	VoiceService.refresh()
 	return true
 end
-function VoiceService.start()
+-- lobby=true：ロビーのプレイス（声の届く範囲を「いまいる場所の全員」にする）
+function VoiceService.start(lobby: boolean?)
 	if started then
 		return
 	end
 	started = true
+	inLobby = lobby == true
 	local folder = Instance.new("Folder")
 	folder.Name, folder.Parent = "GuildVoiceRoutes", workspace
 	root = folder
@@ -198,6 +236,7 @@ function VoiceService.start()
 	Players.PlayerAdded:Connect(join)
 	Players.PlayerRemoving:Connect(function(player)
 		present[player] = nil
+		defaults[player], defaultAccess[player] = nil, nil
 		local device = devices[player]
 		if device then
 			device.input:Destroy()

@@ -30,7 +30,7 @@ for _, mode in { "public", "guild", "team" } do
 	local rows = rt:invokeServer("AdminRoom", owner, "chat", mode, "room1")
 	assert(typeof(rows) == "table" and #rows == 5, "3経路の配送をプレビュー")
 	assert(rows[1].delivered, "同じ部屋の所属メンバーへ届く")
-	assert(rows[2].delivered, "場所をまたいでも全体と同じ所属のチャットは届く")
+	assert(rows[2].delivered == (mode ~= "public"), "場所をまたぐと全体は届かず、同じ所属のチャットは届く（11/4 改定）")
 	assert(rows[4].delivered == (mode == "public"), "敵には全体チャットだけ届く")
 	rt:run(0.6)
 end

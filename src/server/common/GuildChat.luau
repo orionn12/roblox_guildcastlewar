@@ -62,6 +62,9 @@ function GuildChat.onRemote(data: any)
 	if type(data) ~= "table" or data.j == game.JobId or type(data.id) ~= "string" or type(data.t) ~= "string" then
 		return
 	end
+	if data.k == "t" and not require(script.Parent.Communication).hasAllies() then
+		return -- ロビーには味方チャットがない（4.7・11/4）
+	end
 	local payload =
 		{ k = if data.k == "t" then "t" elseif data.k == "a" then "a" else "g", id = data.id, n = tostring(data.n or "?"), t = string.sub(data.t, 1, MAX_TEXT) }
 	for _, player in Players:GetPlayers() do

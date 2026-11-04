@@ -25,27 +25,31 @@ end)
 store.update(enemy, function(d)
 	d.lastBattleTeam = { id = "battle-123:blue" }
 end)
-assert(comm.canDeliver("public", a, enemy), "public reaches opponents and other lobby rooms")
-assert(comm.canDeliver("team", a, b), "last battle mercenary remains an ally without guild membership")
-assert(not comm.canDeliver("team", a, enemy), "opponent never receives allied text")
+-- 11/4 改定（4.7）：ロビーの文字チャットは全体・ギルドの2つ。全体はいまいる場所の全員、最初の送り先は全体
+for _, p in { a, b, enemy } do
+	p:SetAttribute("LobbyZone", "hall")
+end
+assert(comm.canDeliver("public", a, enemy), "大広間の全体チャットは前の試合の敵にも届く")
+enemy:SetAttribute("LobbyZone", "room3")
+assert(
+	not comm.canDeliver("public", a, enemy) and not comm.canDeliver("public", enemy, a),
+	"部屋の中と大広間の間では全体チャットは届かない"
+)
+b:SetAttribute("LobbyZone", nil)
+assert(not comm.canDeliver("public", a, b), "場所が分からない人には届けない")
+b:SetAttribute("LobbyZone", "hall")
 assert(comm.allyId(a) == "battle-123:red", "server profile restores previous team")
 local channels = rt.game:GetService("TextChatService").TextChannels
-local message = { TextSource = { UserId = a.UserId }, MessageId = "team-message", Text = "集合" }
-assert(channels.Allies.ShouldDeliverCallback(message, { UserId = b.UserId }), "real channel allows former teammate")
-assert(not channels.Allies.ShouldDeliverCallback(message, { UserId = enemy.UserId }), "real channel rejects enemy")
-rt:run(0.2)
-local relayed = false
-for _, row in rt.published do
-	if row.data.k == "t" and row.data.id == "battle-123:red" then
-		relayed = true
-	end
-end
-assert(relayed, "filtered allied text can reach the same team on another lobby server")
+assert(channels.Public:GetAttribute("ChatDefault") == true, "ロビーの最初の送り先は全体")
+assert(not channels:FindFirstChild("Allies"), "ロビーに味方チャットはない")
+local message = { TextSource = { UserId = a.UserId }, MessageId = "public-message", Text = "集合" }
+assert(channels.Public.ShouldDeliverCallback(message, { UserId = b.UserId }), "実チャンネル：同じ大広間の人へ届く")
+assert(not channels.Public.ShouldDeliverCallback(message, { UserId = enemy.UserId }), "実チャンネル：部屋の中の人へは届かない")
 local before = #rt:remoteFired("CrossChat")
 rt:deliverMessage("GuildChat_v1", { k = "t", id = "battle-123:red", n = "仲間", u = 999, t = "到着", j = "other" })
 rt:run(0.2)
 local after = rt:remoteFired("CrossChat")
-assert(#after - before == 2, "cross-server allied text excludes the opponent")
+assert(#after == before, "別サーバーの味方チャットはロビーに届かない")
 local lobby = rt.workspace.Lobby
 local layout = rt.requireInstance(rep.Shared.LobbyLayout)
 assert(lobby.RedCarpet.CFrame.Position.Z + lobby.RedCarpet.Size.Z / 2 >= layout.PracticeCenter.Z - 30, "carpet always reaches the training entrance")
@@ -122,6 +126,6 @@ local progression = rt.requireInstance(rep.Shared.Progression)
 assert(#progression.MarkSymbols == originalCount * 2, "guild emblems doubled with old numeric IDs intact")
 local reserved = world.buildRoom({ kind = "private", key = "test", pin = "1234" })
 assert(reserved:GetAttribute("RoomKind"), "private room identity exists")
-assert(comm.canDeliver("team", a, enemy), "public and allies are the same audience inside a private room")
+assert(comm.canDeliver("public", a, enemy), "ギルド/個別ルームの全体チャットは部屋の全員に届く")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS room edges, stable cutaway, empty flags, honor court, colliding tables, travel deduplication and three-channel audience")

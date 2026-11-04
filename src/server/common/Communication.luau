@@ -1,10 +1,14 @@
 --!strict
--- Three text destinations. Ally membership comes only from server-verified battle data.
+-- 文字チャットの送り先（設計書4.7・11/4 ユーザー決定）。
+--  ・戦場：全体・味方の2つ。最初は味方。味方は試合の陣営（サーバーが決める）
+--  ・ロビー：全体・ギルドの2つ。最初は全体。全体は、いまいる場所（大広間・各部屋・管理者の部屋）の全員。
+--    ギルド/個別ルームは部屋の全員。ギルドは GuildChat が作る
 local Players = game:GetService("Players")
 local TextChatService = game:GetService("TextChatService")
 local Store = require(script.Parent.PlayerStore)
 local Communication = {}
 local started = false
+local inLobby = false
 function Communication.allyId(player: Player): string?
 	local lobby = workspace:FindFirstChild("Lobby")
 	if lobby and lobby:GetAttribute("RoomKind") then
@@ -18,9 +22,25 @@ function Communication.allyId(player: Player): string?
 	local previous = data and data.lastBattleTeam
 	return if previous and type(previous.id) == "string" and previous.id ~= "" then previous.id else nil
 end
+-- 味方チャットがあるか（戦場だけ。ロビーは全体・ギルドの2つ）
+function Communication.hasAllies(): boolean
+	return not inLobby
+end
+-- ロビーで同じ場所にいるか（ボイスと同じ範囲）。場所が分からないときは届けない
+function Communication.samePlace(source: Player, target: Player): boolean
+	if source == target then
+		return true
+	end
+	local lobby = workspace:FindFirstChild("Lobby")
+	if lobby and lobby:GetAttribute("RoomKind") then
+		return true
+	end
+	local a, b = source:GetAttribute("LobbyZone"), target:GetAttribute("LobbyZone")
+	return type(a) == "string" and a ~= "" and a == b
+end
 function Communication.canDeliver(mode: string, source: Player, target: Player): boolean
 	if mode == "public" then
-		return true
+		return not inLobby or Communication.samePlace(source, target)
 	end
 	local a, b = Communication.allyId(source), Communication.allyId(target)
 	return a ~= nil and a == b
@@ -28,11 +48,13 @@ end
 function Communication.sync(player: Player)
 	player:SetAttribute("VoiceAllyId", Communication.allyId(player))
 end
-function Communication.start()
+-- lobby=true：ロビーのプレイス（全体・ギルドの2つ。全体はいまいる場所の全員）
+function Communication.start(lobby: boolean?)
 	if started then
 		return
 	end
 	started = true
+	inLobby = lobby == true
 	local loadModule = require :: any
 	loadModule(script.Parent:FindFirstChild("GuildChat")).listenAllies()
 	local channels = TextChatService:FindFirstChild("TextChannels")
@@ -54,7 +76,14 @@ function Communication.start()
 		legacy:Destroy()
 	end
 	local destinations: { TextChannel } = {}
-	for _, definition in { { "Public", "public", "全体" }, { "Allies", "team", "味方" } } do
+	local definitions: { { string } } = if inLobby
+		then { { "Public", "public", "全体" } }
+		else { { "Public", "public", "全体" }, { "Allies", "team", "味方" } }
+	local stale = channels:FindFirstChild(if inLobby then "Allies" else "")
+	if stale then
+		stale:Destroy()
+	end
+	for _, definition in definitions do
 		local channel = channels:FindFirstChild(definition[1]) :: TextChannel?
 		if not channel then
 			local created = Instance.new("TextChannel")
@@ -65,6 +94,8 @@ function Communication.start()
 		local mode = definition[2]
 		channel:SetAttribute("ChatDestination", mode)
 		channel:SetAttribute("ChatLabel", definition[3])
+		-- 最初に選ばれている送り先：戦場は味方、ロビーは全体
+		channel:SetAttribute("ChatDefault", mode == (if inLobby then "public" else "team"))
 		channel.ShouldDeliverCallback = function(message: TextChatMessage, recipient: TextSource)
 			local sender = message.TextSource
 			if not sender then

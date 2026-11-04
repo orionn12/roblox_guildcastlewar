@@ -22,7 +22,7 @@ local AdminCommands = require(script.AdminCommands)
 local RoomService = require(script.RoomService)
 
 Net.setup()
-require(Common.VoiceService).start()
+require(Common.VoiceService).start(true) -- ロビーは、いまいる場所の全員と話せる（4.7）
 -- ロビーの部屋の中の会話を部屋の外へ漏らさない（#174）
 require(script.LobbyZones).start()
 -- ロビーの予約サーバーは「ルーム」（設計書 4.13）。広場の代わりにルームの建物を建てる
@@ -37,7 +37,7 @@ if postLobby then
 	LobbyWorld.setFlagRooms(postLobby.teams)
 end
 PlayerStore.start()
-require(Common.Communication).start()
+require(Common.Communication).start(true) -- ロビーは全体・ギルドの2つ（4.7）
 PostLobby.start()
 require(Common.GuildInvite).start(LobbyService.pushProfile)
 Travel.start()
