@@ -10,8 +10,9 @@
   capture-output <機器ID> <秒> <out.wav> … 再生機器（例：スピーカー）から出ている音全体を録る
   app-input <pid> <機器ID|reset>  … 音量ミキサーの「アプリごとの入力機器」を設定する／reset で既定に戻す（テスト後に必ず戻す）
   level <機器ID>                  … 機器の音量と消音かどうかを読む（変更しない）
+  mute <機器ID> on|off          … 機器の消音を切り替える（テスト中の音を部屋に出さない。テスト後は必ず off）
   sessions <機器ID> [秒]      … その機器を使っているプロセスと音の大きさ（例：Robloxがマイクを開いているか）
-  signal <out.wav>                … 試験の声（話す→黙る を4回）を作る。区切りは out.wav.json に書く
+  signal <out.wav> [loud]         … 試験の声（話す→黙る を4回）を作る。区切りは out.wav.json に書く。loud で大きめ（実機の判定はこちら）
   analyze <signal.json> <録音.wav> … 録音に試験の声が入っているかを判定し、強さを出す
 
 機器ID・音声には秘密は入っていない。既定の機器は、テストのあと必ず restore-defaults で戻す。
@@ -249,7 +250,8 @@ class IAudioEndpointVolume(IUnknown):
         "SetMasterVolumeLevelScalar", "GetMasterVolumeLevel")] + [
         COMMETHOD([], HRESULT, "GetMasterVolumeLevelScalar", (["out"], POINTER(ctypes.c_float)))] + [
         COMMETHOD([], HRESULT, n) for n in (
-            "SetChannelVolumeLevel", "SetChannelVolumeLevelScalar", "GetChannelVolumeLevel", "GetChannelVolumeLevelScalar", "SetMute")] + [
+            "SetChannelVolumeLevel", "SetChannelVolumeLevelScalar", "GetChannelVolumeLevel", "GetChannelVolumeLevelScalar")] + [
+        COMMETHOD([], HRESULT, "SetMute", (["in"], wintypes.BOOL), (["in"], POINTER(GUID))),
         COMMETHOD([], HRESULT, "GetMute", (["out"], POINTER(wintypes.BOOL)))]
 
 
@@ -402,7 +404,7 @@ def capture(pid, seconds, out_path):
     record(client, seconds, out_path, f"pid {pid}")
 
 
-def cmd_signal(out_path):
+def cmd_signal(out_path, loud=False):
     # 話す（約3秒）→黙る（4秒）を4回。Robloxの雑音除去で消えないよう、機械音ではなく合成の声にする
     speech = out_path + ".speech.wav"
     ps = (
@@ -416,6 +418,10 @@ def cmd_signal(out_path):
         voice = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32)
     voice = voice[: 3 * RATE]
     voice *= 0.7 * 32767 / max(1.0, float(np.abs(voice).max()))
+    if loud:
+        # 11/4：Robloxの声の処理で弱まり判定が不安定だったため、約4倍に上げて頭打ちを丸める（平均の大きさが約3倍）
+        x = voice / 32767
+        voice = (np.tanh(x * 4) / np.tanh(4 * 0.7) * 0.95 * 32767).astype(np.float32)
     silence = np.zeros(4 * RATE, dtype=np.float32)
     parts, spans, at = [silence[: RATE]], [], 1.0
     for _ in range(4):
@@ -528,6 +534,14 @@ def cmd_analyze(signal_json, recording, play_offset=0.0):
     return result
 
 
+def cmd_mute(device_id, on):
+    # 機器の消音を切り替える（11/4：テスト中の音を部屋に出さないため。テスト後は必ず元に戻す）
+    device = enumerator().GetDevice(device_id)
+    volume = ctypes.cast(device.Activate(byref(IAudioEndpointVolume._iid_), CLSCTX_ALL, None), POINTER(IAudioEndpointVolume))
+    volume.SetMute(on, None)
+    print(f"{name_of(device)}	muted {bool(volume.GetMute())}")
+
+
 def main():
     cmd, args = sys.argv[1], sys.argv[2:]
     if cmd == "devices":
@@ -554,6 +568,8 @@ def main():
     elif cmd == "app-input":
         app_device(int(args[0]), eCapture, None if args[1] == "reset" else args[1])
         print("app input", args[0], "->", args[1])
+    elif cmd == "mute":
+        cmd_mute(args[0], args[1] == "on")
     elif cmd == "level":
         cmd_level(args[0])
     elif cmd == "sessions":
@@ -561,7 +577,7 @@ def main():
     elif cmd == "capture-output":
         capture_device(args[0], float(args[1]), args[2], loopback=True)
     elif cmd == "signal":
-        cmd_signal(args[0])
+        cmd_signal(args[0], len(args) > 1 and args[1] == "loud")
     elif cmd == "analyze":
         cmd_analyze(args[0], args[1], float(args[2]) if len(args) > 2 else 0.0)
     else:

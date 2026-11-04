@@ -22,6 +22,19 @@ end
 -- 11/3：チャット欄は使わないと自動で消えるが、送り先ボタンだけが画面の真ん中に残っていた（実機2人で確認）。
 -- 入力欄を使っている間と、そのあと少しの間（ボタンを押すと入力欄の選択が外れるため）だけ出す。
 Channels.FocusGraceSeconds = 4
+-- 自分が入っているチャンネルか（11/4：ギルドに入っていない人にもギルドのボタンが出ていた。実機Bで確認）
+function Channels.joined(channel: Instance): boolean
+	if not channel:IsA("TextChannel") then
+		return false
+	end
+	local me = Players.LocalPlayer
+	for _, source in channel:GetChildren() do
+		if source:IsA("TextSource") and me and source.UserId == me.UserId then
+			return true
+		end
+	end
+	return false
+end
 function Channels.rowVisible(chatActive: boolean, windowEnabled: boolean, windowWidth: number, sinceFocused: number): boolean
 	return chatActive and windowEnabled and windowWidth > 0 and sinceFocused < Channels.FocusGraceSeconds
 end
@@ -58,7 +71,7 @@ function Channels.start()
 			local folder = Chat:FindFirstChild("TextChannels")
 			if folder then
 				for _, channel in folder:GetChildren() do
-					if channel:IsA("TextChannel") and Presentation.kind(channel) == mode then
+					if Channels.joined(channel) and Presentation.kind(channel) == mode then
 						Chat.ChatInputBarConfiguration.TargetTextChannel = channel
 						return
 					end
@@ -102,7 +115,7 @@ function Channels.start()
 					local available = false
 					if folder then
 						for _, channel in folder:GetChildren() do
-							available = available or (channel:IsA("TextChannel") and Presentation.kind(channel) == mode)
+							available = available or (Channels.joined(channel) and Presentation.kind(channel) == mode)
 						end
 					end
 					if available then

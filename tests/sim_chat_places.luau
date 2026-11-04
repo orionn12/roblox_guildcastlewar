@@ -15,8 +15,9 @@ local function check(project: string, lobby: boolean)
 	comm.start(lobby)
 	local chat = rt.game:GetService("TextChatService")
 	local folder = chat.TextChannels
+	local guild
 	if lobby then
-		local guild = R.Instance.new("TextChannel")
+		guild = R.Instance.new("TextChannel")
 		guild.Name = "Guild_G"
 		guild:SetAttribute("GuildId", "G")
 		guild.Parent = folder
@@ -41,6 +42,10 @@ local function check(project: string, lobby: boolean)
 	if lobby then
 		assert(public and not allies, "ロビーは全体とギルドだけ（味方はない）")
 		assert(target == public, "ロビーの最初の送り先は全体")
+		-- 11/4 実機：ギルドに入っていない人（テストB）にもギルドのボタンが出ていた
+		assert(row.ChatTab_public.Visible and not row.ChatTab_guild.Visible, "ギルドに入っていない人にはギルドのボタンを出さない")
+		guild:AddUserAsync(p.UserId)
+		rt:run(0.5)
 		assert(row.ChatTab_public.Visible and row.ChatTab_guild.Visible and not row.ChatTab_team.Visible, "ロビーのボタンは全体・ギルド")
 		assert(row.ChatTab_public.Position.X.Scale < row.ChatTab_guild.Position.X.Scale, "全体を左に")
 		assert(math.abs(row.ChatTab_guild.Size.X.Scale - 0.5) < 1e-6, "2つのボタンで幅を分ける")

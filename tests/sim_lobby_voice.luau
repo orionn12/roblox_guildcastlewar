@@ -121,5 +121,9 @@ for _, p in { a, b, c, d } do
 		assert(connection.TargetInstance:IsA("AudioDeviceOutput"), "ロビーでも距離つきの声を使わず、出力へ直接つなぐ")
 	end
 end
+-- 大広間の距離は、標準の聞き手をキャラクターの位置に置いて測る（11/4 実機：カメラの位置だと見下ろしの高さぶん遠く、
+-- 6スタッド先の声もほぼ聞こえなかった）。ロビーのプレイス設定で SoundService.DefaultListenerLocation=Character
+local project = require("@lune/serde").decode("json", require("@lune/fs").readFile("lobby.project.json"))
+assert(project.tree.SoundService["$properties"].DefaultListenerLocation == "Character", "ロビーの聞き手はキャラクターの位置")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("✓ ロビーのボイスはいまいる場所の全員（大広間は距離つき・旗の部屋とギルド/個別ルームは同じ音量）OK")

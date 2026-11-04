@@ -64,6 +64,11 @@
         }
       }
     },
+    "SoundService": {
+      "$properties": {
+        "DefaultListenerLocation": "Character"
+      }
+    },
     "VoiceChatService": {
       "$properties": {
         "UseAudioApi": "Enabled",
