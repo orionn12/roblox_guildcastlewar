@@ -305,7 +305,7 @@ local S: { [string]: Entry } = {
 	["alliance.leave"] = { ja = "同盟から抜ける", en = "Leave alliance" },
 	["alliance.kick"] = { ja = "{name}を同盟から追放", en = "Remove {name} from alliance" },
 	["alliance.kickConfirm"] = { ja = "追放する", en = "Remove guild" },
-	["bar.feedback"] = { ja = "意見・要望", en = "Feedback" },
+	["bar.feedback"] = { ja = "メッセージ", en = "Messages" },
 	["ops.feedback"] = { ja = "メッセージ", en = "Messages" },
 	["ops.feedbackCategory"] = { ja = "意見・要望", en = "Feedback" },
 	["ops.inquiryCategory"] = { ja = "問い合わせ", en = "Inquiry" },
@@ -898,7 +898,7 @@ local S: { [string]: Entry } = {
 	["guild.symbol.14"] = { ja = "鳩（調和・平和）", en = "Dove (Harmony)" },
 	["guild.symbol.15"] = { ja = "雷（瞬発・威風）", en = "Lightning (Thunder)" },
 	["guild.symbol.16"] = { ja = "三叉槍（深淵・支配）", en = "Trident (Dominion)" },
-	["guild.colorTitle"] = { ja = "ギルドの色（レベルが上がると増えます）", en = "Guild color (more unlock with level)" },
+	["guild.colorTitle"] = { ja = "ギルドの色", en = "Guild color" },
 	["guild.noticeTitle"] = { ja = "ギルドのお知らせ", en = "Guild notice" },
 	["guild.noticePlaceholder"] = {
 		ja = "メンバーへのお知らせ（{max}文字まで。空にすると消えます）",
