@@ -112,6 +112,14 @@ local function updateAllies()
 	if not allyFrame or not allyRows then
 		return
 	end
+	-- Core chat and its destination buttons occupy the same left-hand area on desktop/console.
+	-- Give input priority while choosing a recipient; restore the list when the buttons close.
+	local chat = Ui.playerGui():FindFirstChild("ChatDestinationUi")
+	local destinations = chat and chat:FindFirstChild("Destinations")
+	if not Ui.isTouch() and chat and chat:IsA("ScreenGui") and chat.Enabled and destinations and destinations:IsA("GuiObject") and destinations.Visible then
+		allyFrame.Visible = false
+		return
+	end
 	local myGuild = player:GetAttribute("GuildId")
 	if not myGuild or myGuild == "" then
 		allyFrame.Visible = false

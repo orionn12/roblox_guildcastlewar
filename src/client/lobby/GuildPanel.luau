@@ -51,7 +51,7 @@ local function textBox(parent: Instance, placeholder: string, order: number): Te
 end
 
 local function smallButton(parent: Instance, text: string, color: Color3, onClick: () -> ())
-	Ui.button(parent, text, onClick, { Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = color, TextSize = 13 })
+	Ui.button(parent, text, onClick, { Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = color, TextSize = 16, TextWrapped = true })
 end
 
 local function section(parent: Instance, text: string, order: number)
@@ -110,9 +110,9 @@ local function renderMember(list: Instance, g: { [string]: any }, m: { [string]:
 	if not leader then
 		return
 	end
-	local row = Ui.frame(box, { Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1 })
-	local layout = Ui.list(row, 4, true)
-	layout.Wraps = true
+	-- Keep each member action readable instead of squeezing several role labels into one short row.
+	local row = Ui.frame(box, { Name = "GuildMemberActions", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
+	Ui.list(row, 6)
 	local function act(payload: { [string]: any })
 		payload.userId = m.userId
 		payload.guildId = g.id

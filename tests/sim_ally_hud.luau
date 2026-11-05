@@ -28,6 +28,17 @@ enemy:SetAttribute("GuildId", "enemy")
 rt:run(0.5)
 local frame = ctx.playerGui.Hud:FindFirstChild("AllyFrames", true)
 assert(frame and frame.Visible, "味方がいると表示する")
+local selector = rt:require(ctx, replicated.ClientCommon.Ui).screen("ChatDestinationUi", 4)
+local destinations = rt:require(ctx, replicated.ClientCommon.Ui).frame(selector, { Name = "Destinations", Visible = true })
+rt:run(0.5)
+assert(frame.Visible == touch, "PCの会話先選択中は味方一覧を隠し、スマホの離れた一覧は残す")
+destinations.Visible = false
+rt:run(0.5)
+assert(frame.Visible, "会話先を閉じたら味方一覧を戻す")
+destinations.Visible, selector.Enabled = true, false
+rt:run(0.5)
+assert(frame.Visible, "無効な会話UIは味方一覧を隠さない")
+selector:Destroy()
 local function text(value: string): TextLabel?
 	for _, d in frame:GetDescendants() do
 		if d:IsA("TextLabel") and d.Text == value and d.Parent.Visible then
