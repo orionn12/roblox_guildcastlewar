@@ -306,8 +306,12 @@ local S: { [string]: Entry } = {
 	["alliance.kick"] = { ja = "{name}を同盟から追放", en = "Remove {name} from alliance" },
 	["alliance.kickConfirm"] = { ja = "追放する", en = "Remove guild" },
 	["bar.feedback"] = { ja = "意見・要望", en = "Feedback" },
-	["ops.feedback"] = { ja = "意見・要望", en = "Feedback" },
-	["ops.inbox"] = { ja = "届いた意見・要望（7日間）", en = "Feedback inbox (7 days)" },
+	["ops.feedback"] = { ja = "メッセージ", en = "Messages" },
+	["ops.feedbackCategory"] = { ja = "意見・要望", en = "Feedback" },
+	["ops.inquiryCategory"] = { ja = "問い合わせ", en = "Inquiry" },
+	["ops.inquiryHint"] = { ja = "困っていることや確認したいこと", en = "Describe what you need help with" },
+	["ops.kind.inquiry"] = { ja = "種類：問い合わせ", en = "Category: Inquiry" },
+	["ops.inbox"] = { ja = "届いたメッセージ（7日間）", en = "Message inbox (7 days)" },
 	["ops.showcase"] = { ja = "素材の見本市", en = "Asset showcase" },
 	["ops.privacy"] = {
 		ja = "名前・住所・連絡先などの個人情報は書かないでください。600文字まで、1日3件まで送信できます。",
@@ -323,7 +327,7 @@ local S: { [string]: Entry } = {
 	["ops.next"] = { ja = "次の50件", en = "Next 50" },
 	["ops.previous"] = { ja = "前の50件", en = "Previous 50" },
 	["ops.page"] = { ja = "{page} / {pages} ページ", en = "Page {page} / {pages}" },
-	["ops.sent"] = { ja = "送信しました。ありがとうございます", en = "Feedback sent. Thank you." },
+	["ops.sent"] = { ja = "送信しました。ありがとうございます", en = "Message sent. Thank you." },
 	["ops.saved"] = { ja = "採用結果を保存しました", en = "Review saved." },
 	["ops.saveFailed"] = {
 		ja = "保存・読み込みに失敗しました。時間をおいて再試行してください",
@@ -341,7 +345,7 @@ local S: { [string]: Entry } = {
 	["ops.busy"] = { ja = "処理中です。少し待ってください", en = "Please wait before trying again." },
 	["ops.temporary"] = { ja = "Studioの一時記録です。終了すると消えます", en = "Temporary Studio data. It clears when the session ends." },
 	["ops.persisted"] = { ja = "保存された運営記録", en = "Saved operations records" },
-	["ops.empty"] = { ja = "まだ届いていません", en = "No feedback yet." },
+	["ops.empty"] = { ja = "まだ届いていません", en = "No messages yet." },
 	["ops.status.adopt"] = { ja = "採用", en = "Adopt" },
 	["ops.status.reject"] = { ja = "不採用", en = "Reject" },
 	["ops.status.pending"] = { ja = "未決定", en = "Undecided" },
@@ -576,8 +580,8 @@ local S: { [string]: Entry } = {
 		en = "Failed to load your data. Please rejoin in a little while.",
 	},
 	["kick.invalidProfile"] = {
-		ja = "保存データを確認する必要があります。データは変更していません。このゲームの運営にユーザーIDを添えてお問い合わせください。",
-		en = "Your saved data needs review and has not been changed. Please contact this game's support with your user ID.",
+		ja = "保存データを確認しています。データは変更していません。時間をおいて入り直してください。",
+		en = "Your saved data is being reviewed and has not been changed. Please try joining again later.",
 	},
 	["ops.profileIssues"] = { ja = "保存データの要確認", en = "Saved data requiring review" },
 	["ops.profileIssue"] = {

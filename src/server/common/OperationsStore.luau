@@ -56,7 +56,7 @@ function Store.filter(userId: number, text: any, maximum: number): string?
 	return if ok and typeof(filtered) == "string" and filtered ~= "" then filtered else nil
 end
 function Store.submit(userId: number, kind: any, text: any): (boolean, string)
-	if not table.find({ "bug", "request", "other" }, kind) then
+	if not table.find({ "bug", "request", "other", "inquiry" }, kind) then
 		return false, "ops.invalid"
 	end
 	local filtered = Store.filter(userId, text, 600)

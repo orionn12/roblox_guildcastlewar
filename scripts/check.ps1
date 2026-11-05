@@ -65,6 +65,7 @@ try {
     Invoke-Check lune @('run', 'tests/sim_admin_room.luau')
     Invoke-Check lune @('run', 'tests/sim_practice_button_order.luau')
     Invoke-Check lune @('run', 'tests/sim_operations.luau')
+    Invoke-Check lune @('run', 'tests/sim_messages_ui.luau')
     Invoke-Check lune @('run', 'tests/sim_showcase.luau')
     foreach ($ShopDevice in @('pad', 'phone')) {
         Invoke-Check lune @('run', 'tests/sim_oct21_menus.luau', $ShopDevice)

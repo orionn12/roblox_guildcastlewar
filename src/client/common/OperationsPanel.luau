@@ -97,19 +97,25 @@ local function input(parent: Instance, placeholder: string, height: number): Tex
 	Ui.corner(box, 8)
 	return box
 end
-function Panel.feedback(screen: ScreenGui)
+function Panel.feedback(screen: ScreenGui, inquiry: boolean?)
 	Ui.closePanels(screen)
 	local _, body = Ui.panel(screen, L("ops.feedback"))
 	local list = Ui.scroll(body)
 	Ui.list(list, 10)
+	Ui.button(list, L("ops.feedbackCategory"), function()
+		Panel.feedback(screen, false)
+	end, { Name = "MessageFeedback", Active = inquiry == true })
+	Ui.button(list, L("ops.inquiryCategory"), function()
+		Panel.feedback(screen, true)
+	end, { Name = "MessageInquiry", Active = inquiry ~= true })
 	Ui.text(list, L("ops.privacy"), { Size = UDim2.new(1, -8, 0, 90), TextWrapped = true })
-	local kinds, index = { "bug", "request", "other" }, 1
+	local kinds, index = if inquiry then { "inquiry" } else { "bug", "request", "other" }, 1
 	local kindButton: TextButton
-	kindButton = Ui.button(list, L("ops.kind.bug"), function()
+	kindButton = Ui.button(list, L("ops.kind." .. kinds[index]), function()
 		index = index % #kinds + 1
 		kindButton.Text = L("ops.kind." .. kinds[index])
 	end, { Name = "FeedbackKind" })
-	local box = input(list, L("ops.feedbackHint"), 160)
+	local box = input(list, L(if inquiry then "ops.inquiryHint" else "ops.feedbackHint"), 160)
 	local busy = false
 	Ui.button(list, L("ops.send"), function()
 		if busy then
@@ -132,10 +138,25 @@ function Panel.inbox(screen: ScreenGui)
 	if not result.ok then
 		return
 	end
-	local page = 1
+	local page, inquiry = 1, false
 	local function render()
 		Ui.clear(list)
-		local pages = math.max(1, math.ceil(#result.feedback / 50))
+		local messages = {}
+		for _, row in result.feedback do
+			if (row.kind == "inquiry") == inquiry then
+				table.insert(messages, row)
+			end
+		end
+		local pages = math.max(1, math.ceil(#messages / 50))
+		page = math.min(page, pages)
+		Ui.button(list, L("ops.feedbackCategory"), function()
+			page, inquiry = 1, false
+			render()
+		end, { Name = "InboxFeedback" })
+		Ui.button(list, L("ops.inquiryCategory"), function()
+			page, inquiry = 1, true
+			render()
+		end, { Name = "InboxInquiry" })
 		Ui.text(list, L(if result.temporary then "ops.temporary" else "ops.persisted"), { Size = UDim2.new(1, -8, 0, 65), TextWrapped = true })
 		Ui.text(list, L("ops.page", { page = page, pages = pages }))
 		if #(result.profileIssues or {}) > 0 then
@@ -171,15 +192,15 @@ function Panel.inbox(screen: ScreenGui)
 				render()
 			end)
 		end
-		for i = (page - 1) * 50 + 1, math.min(page * 50, #result.feedback) do
-			local row = result.feedback[i]
+		for i = (page - 1) * 50 + 1, math.min(page * 50, #messages) do
+			local row = messages[i]
 			Ui.text(list, os.date("!%m/%d %H:%M", row.at) .. " UTC / " .. L("ops.kind." .. row.kind) .. "\n" .. row.text, {
 				Size = UDim2.new(1, -8, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				TextWrapped = true,
 			})
 		end
-		if #result.feedback == 0 then
+		if #messages == 0 then
 			Ui.text(list, L("ops.empty"))
 		end
 	end

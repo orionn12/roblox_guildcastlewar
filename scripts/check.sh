@@ -63,6 +63,7 @@ done
 "$T/lune" run tests/sim_admin_room.luau
 "$T/lune" run tests/sim_practice_button_order.luau
 "$T/lune" run tests/sim_operations.luau
+"$T/lune" run tests/sim_messages_ui.luau
 "$T/lune" run tests/sim_showcase.luau
 "$T/lune" run tests/sim_oct21_menus.luau pad
 "$T/lune" run tests/sim_oct21_menus.luau phone

@@ -171,6 +171,27 @@ def main():
                 time.sleep(0.1)
                 send(mouse(0x8005, ax, ay))  # 位置つきで離す
                 time.sleep(0.3)
+            elif kind == "drag":
+                x1, y1, x2, y2 = (int(v) for v in arg.split(","))
+                r = wintypes.RECT()
+                u.GetWindowRect(hwnd, ctypes.byref(r))
+                w, h = u.GetSystemMetrics(0), u.GetSystemMetrics(1)
+                for x, y in ((x1, y1), (x2, y2)):
+                    if owner(u.WindowFromPoint(wintypes.POINT(r.left + x, r.top + y))) != pid:
+                        raise SystemExit("STOP: drag position is covered by another application")
+                def move(x, y, flags=0x8001):
+                    send(mouse(flags, int((r.left + x) * 65535 / (w - 1)), int((r.top + y) * 65535 / (h - 1))))
+                move(x1, y1)
+                time.sleep(0.1)
+                try:
+                    move(x1, y1, 0x8003)
+                    for step in range(1, 16):
+                        guard(hwnd)
+                        move(x1 + (x2 - x1) * step / 15, y1 + (y2 - y1) * step / 15)
+                        time.sleep(0.02)
+                finally:
+                    send(mouse(0x0004))
+                time.sleep(0.3)
             elif kind == "scroll":
                 x, y, notches = (int(v) for v in arg.split(","))
                 r = wintypes.RECT()

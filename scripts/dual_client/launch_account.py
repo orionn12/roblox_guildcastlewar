@@ -159,8 +159,9 @@ def open_session(p, label, headless=True):
 
 
 def main():
-    label = sys.argv[1]
-    place = int(sys.argv[2]) if len(sys.argv) > 2 else LOBBY
+    args = [arg for arg in sys.argv[1:] if arg != "--quiet"]
+    label = args[0]
+    place = int(args[1]) if len(args) > 1 else LOBBY
     with sync_playwright() as p:
         context, page = open_session(p, label)
         if not context:
@@ -193,6 +194,12 @@ def main():
     # 11/4：管理者権限のまま起動するとクライアントがマイクを開かず、ボイスが送れなかった（PC-06）。通常の権限で起動する
     proc = launch_unelevated(url)
     url = None
+    if "--quiet" in sys.argv:
+        helper = os.path.join(os.path.dirname(__file__), "quiet_client.py")
+        quiet = subprocess.Popen([sys.executable, helper, str(proc.pid)],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 creationflags=0x08000000)
+        print(f"{label}: quiet monitor pid={quiet.pid} (this client only)", flush=True)
     # クライアントは起動中に何度か自分を前面にする。前面になるたびに、すぐ元の窓（エージェントの画面）へ
     # 前面を戻し、クライアントの窓を一番後ろへ下げる（隠しはしない）。入室するまでの約90秒見張る。
     returned = 0
