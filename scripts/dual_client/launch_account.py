@@ -1,7 +1,7 @@
-"""テストA/B専用のブラウザで本人確認し、その本人として公式PC版Robloxを非公開ロビーへ起動する。
-ログイン状態は A/B 専用のプロフィール（%LOCALAPPDATA%\\GCW_TestBrowser\\A・B）に残し、次からはログインし直さない。
+"""テストA/B/C専用のブラウザで本人確認し、その本人として公式PC版Robloxを非公開ロビーへ起動する。
+ログイン状態は A/B/C 専用のプロフィール（%LOCALAPPDATA%\\GCW_TestBrowser\\A・B・C）に残し、次からはログインし直さない。
 パスワード・認証チケットは表示も保存もしない（メモリの中だけ）。
-usage: python -I launch_account.py A|B [placeId]
+usage: python -I launch_account.py A|B|C [placeId]
 ログイン状態が使えるときはブラウザを画面に出さない（headless）。ログインし直すときだけ画面に出す。
 クライアントが前面に出たらすぐ元の窓へ前面を戻す。
 """
@@ -16,7 +16,7 @@ from ctypes import wintypes
 
 from playwright.sync_api import sync_playwright
 
-ACCOUNTS = {"A": 9704392268, "B": 3898935579}
+ACCOUNTS = {"A": 9704392268, "B": 3898935579, "C": 3844597244}
 LOBBY = 121335238701774
 PLAYER = r"C:\Users\orion\AppData\Local\Roblox\Versions\version-5a21b87bbc2641cf\RobloxPlayerBeta.exe"
 
@@ -42,7 +42,7 @@ def read_credential(target):
         api.CredFree(ptr)
 
 
-# A/B専用のブラウザのプロフィール（ログイン状態を残す場所）。このPCのユーザーフォルダの中で、Git・設計書の外。
+# A/B/C専用のブラウザのプロフィール（ログイン状態を残す場所）。このPCのユーザーフォルダの中で、Git・設計書の外。
 # 11/4：毎回空のブラウザでログインし直していたため、Robloxに自動操作と疑われ「人間であることを確認」（proofofwork）が
 # 繰り返し出た。ログイン状態を残し、次からはログインし直さない。
 PROFILE_ROOT = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "GCW_TestBrowser")
@@ -118,7 +118,7 @@ def _start_chrome(p, profile, headless):
 
 
 def open_session(p, label, headless=True):
-    """テストA/Bとしてログインしたブラウザ（session, page）を返す。できなければ (None, None)。
+    """テストA/B/Cとしてログインしたブラウザ（session, page）を返す。できなければ (None, None)。
     残してあるログイン状態が使えればそのまま使う（画面に出さない）。使えないときだけ、画面に出してログインする。
     ユーザー名とパスワードはこちらで入れる（表示しない）。長押しの人間確認が出たら、自動では進めず、窓を出したまま待つ。"""
     expected = ACCOUNTS[label]
