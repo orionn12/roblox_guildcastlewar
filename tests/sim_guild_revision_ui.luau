@@ -61,8 +61,11 @@ local guild = {
 	myRole = "master",
 	color = { 200, 60, 60 },
 	colorIndex = 1,
-	members = {},
-	memberCount = 1,
+	members = {
+		{ userId = player.UserId, name = "GuildViewer", role = "master", approve = true },
+		{ userId = 999002, name = "SubTarget", role = "member", approve = false },
+	},
+	memberCount = 2,
 	memberCap = 50,
 	stats = {},
 	mark = { symbol = 1, bg = 1, color = 1, image = 123 },
@@ -77,6 +80,24 @@ assert(
 	screen:FindFirstChild("GuildDiscussionBox", true) and screen:FindFirstChild("RecruitmentMessageBox", true),
 	"discussion and recruitment have separate fields"
 )
+local actions = screen:FindFirstChild("GuildMemberActions", true)
+assert(actions, "member action row is rendered for other guild members")
+local actionButtons = 0
+for _, child in actions:GetChildren() do
+	if child:IsA("TextButton") then
+		actionButtons += 1
+		assert(
+			child.Size.X.Scale == 1
+				and child.Size.X.Offset == 0
+				and child.Size.Y.Scale == 0
+				and child.Size.Y.Offset == 44
+				and child.TextWrapped
+				and child.TextSize == 16,
+			"guild member action buttons use full-width 44px rows so Japanese labels do not clip"
+		)
+	end
+end
+assert(actionButtons == 4, "master sees four vertical action buttons for a regular member")
 local count = 0
 for _, child in screen:GetDescendants() do
 	if child:IsA("TextButton") and string.sub(child.Name, 1, 10) == "SymbolBtn_" then

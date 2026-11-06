@@ -59,11 +59,50 @@ ok(c, "joinGuild", { code = gid, message = "C again" }, "Cがもう一度申請�
 ok(b, "decideRequest", { guildId = gid, userId = c.UserId, accept = true }, "サブマスターBは承認できる")
 assert(req(c, "getState").profile.guildId == gid, "Cがメンバーになる")
 ok(b, "setGuildNotice", { guildId = gid, text = "B notice" }, "サブマスターBはお知らせを書ける")
+ok(b, "setGuildRecruitment", { guildId = gid, text = "Sub recruitment", published = true }, "サブマスターBは募集要項を公開できる")
+ok(b, "setGuildScope", { guildId = gid, scope = "members" }, "サブマスターBは部屋の参加範囲を変えられる")
+ok(b, "setGuildColor", { guildId = gid, color = 4 }, "サブマスターBはギルドの色を変えられる")
+refused(
+	b,
+	"setGuildMark",
+	{ guildId = gid, symbol = 3, bg = 1, color = 1 },
+	"サブマスターBはギルドマークを変えられない（マスター専用）"
+)
+refused(b, "renameGuild", { guildId = gid, name = "Sub Renamed" }, "サブマスターBは改名できない（マスター専用）")
+refused(b, "dissolveGuild", gid, "サブマスターBは解散できない（マスター専用）")
 refused(c, "setGuildNotice", { guildId = gid, text = "forged" }, "メンバーCはお知らせを書けない")
+refused(c, "setGuildRecruitment", { guildId = gid, text = "forged", published = false }, "メンバーCは募集要項を変えられない")
+refused(c, "setGuildScope", { guildId = gid, scope = "open" }, "メンバーCは部屋の参加範囲を変えられない")
+refused(c, "setGuildColor", { guildId = gid, color = 2 }, "メンバーCはギルドの色を変えられない")
 refused(b, "manageMember", { guildId = gid, action = "kick", userId = a.UserId }, "サブマスターBはマスターを追放できない")
 refused(b, "manageMember", { guildId = gid, action = "transfer", userId = b.UserId }, "サブマスターBはマスターを譲り受けられない")
 refused(b, "manageMember", { guildId = gid, action = "sub", userId = c.UserId }, "サブマスターBは任命できない")
 refused(c, "manageMember", { guildId = gid, action = "kick", userId = b.UserId }, "メンバーCはサブマスターを追放できない")
+refused(
+	b,
+	"manageMember",
+	{ guildId = gid, action = "promote", userId = a.UserId },
+	"マスターが活動中の間はサブマスターBは昇格できない"
+)
+
+-- サブマスターどうしは互いに追放できない（マスターだけがサブマスターを追放・解任できる）
+ok(a, "manageMember", { guildId = gid, action = "sub", userId = c.UserId }, "AがCもサブマスターにする")
+refused(b, "manageMember", { guildId = gid, action = "kick", userId = c.UserId }, "サブマスターBは別のサブマスターCを追放できない")
+refused(b, "manageMember", { guildId = gid, action = "unsub", userId = c.UserId }, "サブマスターBは別のサブマスターCを解任できない")
+ok(a, "manageMember", { guildId = gid, action = "unsub", userId = c.UserId }, "マスターAはCのサブマスターを外せる")
+
+-- マスターの譲渡と、マスター長期不在（30日）時のサブマスター昇格
+ok(a, "manageMember", { guildId = gid, action = "transfer", userId = b.UserId }, "マスターAがBにマスターを譲る")
+assert(guilds.get(gid).ownerId == b.UserId and guilds.role(guilds.get(gid), a.UserId) == "sub", "Bがマスター、Aがサブマスターになる")
+assert(guilds.setOwnerActiveAtForTest(gid, rt.baseTime - 31 * 86400), "マスターBが31日間不在になった状態にする")
+refused(c, "manageMember", { guildId = gid, action = "promote", userId = b.UserId }, "メンバーCは不在のマスターに代わって昇格できない")
+ok(
+	a,
+	"manageMember",
+	{ guildId = gid, action = "promote", userId = b.UserId },
+	"サブマスターAは30日以上不在のマスターBに代わって昇格できる"
+)
+assert(guilds.get(gid).ownerId == a.UserId and guilds.role(guilds.get(gid), b.UserId) == "sub", "Aがマスターに戻り、Bがサブマスターになる")
 
 -- ⑤ 掲示板：メンバーが書き、ほかのメンバーに見える
 ok(c, "postGuildDiscussion", { guildId = gid, text = "Hello from C" }, "メンバーCが掲示板に書く")
@@ -79,8 +118,13 @@ refused(c, "postGuildDiscussion", { guildId = gid, text = "after kick" }, "追�
 ok(a, "manageMember", { guildId = gid, action = "unsub", userId = b.UserId }, "AがBのサブマスターを外す")
 ok(c, "joinGuild", { code = gid, message = "C third time" }, "Cがまた申請する")
 ok(a, "decideRequest", { guildId = gid, userId = c.UserId, accept = true }, "Aが承認する")
+refused(a, "dissolveGuild", gid, "ほかにメンバーがいる間はマスターでも解散できない")
 refused(a, "leaveGuild", { guildId = gid }, "ほかに役職者がいないマスターは抜けられない")
 ok(c, "leaveGuild", { guildId = gid }, "メンバーCは抜けられる")
+ok(a, "manageMember", { guildId = gid, action = "sub", userId = b.UserId }, "AがBをサブマスターに戻す")
+ok(b, "leaveGuild", { guildId = gid }, "ほかにマスターAがいるサブマスターBは抜けられる")
+ok(b, "joinGuild", { code = gid, message = "B rejoins" }, "抜けたBが再申請する")
+ok(a, "decideRequest", { guildId = gid, userId = b.UserId, accept = true }, "AがBを再承認する")
 ok(a, "manageMember", { guildId = gid, action = "sub", userId = b.UserId }, "AがBをサブマスターに戻す")
 ok(a, "leaveGuild", { guildId = gid }, "後継のいるマスターAは抜けられる")
 assert(guilds.get(gid).ownerId == b.UserId, "サブマスターBがマスターを継ぐ")
