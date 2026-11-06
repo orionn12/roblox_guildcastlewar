@@ -171,6 +171,8 @@ done
 "$T/lune" run tests/sim_decoy_isolation.luau
 "$T/lune" run tests/sim_gift_rewards.luau
 "$T/lune" run tests/sim_guild_revision.luau
+"$T/lune" run tests/sim_three_accounts.luau
+"$T/lune" run tests/sim_hall_voice_range.luau
 "$T/lune" run tests/sim_guild_revision_ui.luau
 "$T/lune" run tests/sim_lobby_request_revision.luau
 "$T/lune" run tests/sim_plus_offer.luau

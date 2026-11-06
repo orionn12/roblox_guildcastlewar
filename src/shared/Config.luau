@@ -155,6 +155,10 @@ Config.Communication = {
 	QuickPhrases = { "gather", "attack", "defend", "retreat", "help", "thanks", "nice", "sorry" },
 	QuickChatCooldownSeconds = 2,
 	QuickBubbleSeconds = 3,
+	-- 大広間のボイスの聞こえ方（11/6 ユーザー指示「範囲が狭い」）。キー＝話す人との距離（スタッド）、値＝音量（0〜1）。
+	-- Robloxの標準のままだと6スタッドではっきり・30スタッドでかすか・120スタッドで聞こえなかった（11/4 実測）。
+	-- 大広間（幅約126・奥行き約450）で、近くのまとまり（約30スタッド）は同じ大きさ、広間の幅くらい（約130）で聞こえなくなる。
+	HallVoiceAttenuation = { [0] = 1, [30] = 1, [60] = 0.7, [90] = 0.4, [115] = 0.15, [130] = 0 } :: { [number]: number },
 }
 
 -- 募集スキル（設計書 4.12）

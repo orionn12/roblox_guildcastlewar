@@ -85,6 +85,8 @@ try {
     Invoke-Check lune @('run', 'tests/sim_gift_rewards.luau', 'phone')
     Invoke-Check lune @('run', 'tests/sim_lobby_request_revision.luau')
     Invoke-Check lune @('run', 'tests/sim_guild_revision.luau')
+    Invoke-Check lune @('run', 'tests/sim_three_accounts.luau')
+    Invoke-Check lune @('run', 'tests/sim_hall_voice_range.luau')
     Invoke-Check lune @('run', 'tests/sim_decoy_isolation.luau')
     Invoke-Check lune @('run', 'tests/sim_barrage_aim.luau', 'pc')
     Invoke-Check lune @('run', 'tests/sim_barrage_aim.luau', 'pad')

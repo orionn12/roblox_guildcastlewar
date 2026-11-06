@@ -42,7 +42,7 @@ require(ClientCommon.WorldEffects).start()
 require(ClientCommon.WaterMotion).start()
 require(ClientCommon.CrossChat).start()
 require(ClientCommon.ChatChannels).start()
-require(ClientCommon.VoiceClient).start()
+require(ClientCommon.VoiceClient).start(true) -- 大広間の声の聞こえる距離（11/6）
 require(ClientCommon.GuildInviteClient).start()
 require(ClientCommon.Music).start("lobby")
 require(script.PrivateDebug).start()
