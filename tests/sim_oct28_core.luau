@@ -47,6 +47,25 @@ local combat = rt.requireInstance(rt.game.ServerScriptService.Common.CombatServi
 assert(match.getOwner() == rules.GuildId, "開始時の城主は守備兵団")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 assert(rt.workspace:GetAttribute("DefenderCount") == 1, "1人の相手に守備兵1体")
+-- #358②・D-2（4.5）：同じギルドの2人なら守備兵2体、途中合流・離脱で即時増減し、20人を超えても守備兵は最大20体
+rt.workspace:SetAttribute("PrivateDebugTeam", "TEST_A")
+local sameGuild2 = rt:addPlayer("SameGuild2")
+rt:run(1)
+assert(sameGuild2:GetAttribute("GuildId") == player:GetAttribute("GuildId"), "同じギルドとして参戦")
+assert(rt.workspace:GetAttribute("DefenderCount") == 2, "同じギルドの2人には守備兵2体（#358②）")
+local extras = {}
+for i = 3, 22 do
+	table.insert(extras, rt:addPlayer("SameGuild" .. i))
+end
+rt:run(1)
+assert(rt.workspace:GetAttribute("DefenderCount") == 20, "実戦ループでも守備兵は最大20体で頭打ち（D-2・4.5）")
+for _, ex in extras do
+	rt:removePlayer(ex)
+end
+rt:removePlayer(sameGuild2)
+rt.workspace:SetAttribute("PrivateDebugTeam", nil)
+rt:run(1)
+assert(rt.workspace:GetAttribute("DefenderCount") == 1, "味方が抜けると守備兵も即座に同数（1体）へ減る")
 local guard = nil
 for _, e in combat.allEntities() do
 	if e.guildId == rules.GuildId then

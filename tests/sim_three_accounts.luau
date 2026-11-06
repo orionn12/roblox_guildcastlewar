@@ -44,6 +44,21 @@ assert(type(gid) == "string" and gid ~= "", "Aの所属がギルドになる")
 ok(a, "setGuildNotice", { guildId = gid, text = "A notice" }, "マスターはお知らせを書ける")
 refused(c, "setGuildNotice", { guildId = gid, text = "forged" }, "部外者Cはお知らせを書けない")
 refused(c, "setGuildMark", { guildId = gid, symbol = 2, bg = 1, color = 1 }, "部外者Cはマークを変えられない")
+-- マスターAによるギルドマーク（デカール画像つき）変更と、運営用の画像リセット（/resetmark 相当）
+ok(a, "setGuildMark", { guildId = gid, symbol = 1, bg = 2, color = 2, image = 123456 }, "マスターAはデカール画像つきマークを設定できる")
+assert(guilds.get(gid).mark.image == 123456, "マークに画像IDが保存される")
+local clearedOk = guilds.clearMarkImage(gid)
+assert(
+	clearedOk and guilds.get(gid).mark.image == nil and guilds.get(gid).mark.bg == 2,
+	"不適切画像リセットで図柄・背景・枠色は残し画像だけ消える"
+)
+-- マスターAによる改名・同名拒否・7日クールダウン
+local dupe = refused(c, "createGuild", { name = "Three Accounts", color = 1 }, "既に使われているギルド名は別人が作れない")
+assert(dupe.message.key == "guild.nameTaken", "同名ギルド作成は guild.nameTaken")
+ok(a, "renameGuild", { guildId = gid, name = "Three Renamed" }, "マスターAは改名できる")
+assert(guilds.get(gid).name == "Three Renamed", "ギルド名が更新される")
+local cd = refused(a, "renameGuild", { guildId = gid, name = "Three Again" }, "改名直後の再改名はクールダウンで断られる")
+assert(cd.message.key == "guild.renameCooldown", "7日以内の再改名は guild.renameCooldown")
 
 -- ③ 加入：申請・拒否・承認。権限のない人は決められない
 ok(b, "joinGuild", { code = gid, message = "B wants in" }, "Bが申請する")

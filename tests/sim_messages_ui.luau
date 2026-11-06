@@ -54,5 +54,60 @@ assert(hasText("inquiry-only") and not hasText("feedback-1"), "inquiry inbox exc
 rt:click(find("InboxFeedback"))
 assert(not find("InboxFeedback").Active and find("InboxInquiry").Active, "switching categories restores feedback tab selection")
 assert(hasText("feedback-1") and not hasText("inquiry-only"), "switching categories restores the first feedback page")
+
+-- #362・8.6：本物の OperationsService / OperationsStore を通して、一般利用者が送った問い合わせ・意見を「別の管理者」の受信箱UIで読めることと、案内文に外部連絡先がないことを確認する
+local locale = rt.requireInstance(shared.Locale)
+for _, lang in { "ja", "en" } do
+	local kickMsg = locale.t("kick.invalidProfile", nil, lang)
+	assert(type(kickMsg) == "string" and #kickMsg > 0, "kick.invalidProfile exists for " .. lang)
+	assert(not kickMsg:find("http", 1, true) and not kickMsg:find("@", 1, true), "kick.invalidProfile has no external contact URL/handle")
+end
+
+rt.requireInstance(rt.game.ServerScriptService.Common.OperationsService).start()
+
+local sender = rt:addPlayer("SenderUser")
+local senderCtx = rt:createClient(sender)
+local senderPanel = rt:require(senderCtx, rt.game.ReplicatedStorage.ClientCommon.OperationsPanel)
+local senderScreen = roblox.Instance.new("ScreenGui")
+senderScreen.Parent = sender:FindFirstChild("PlayerGui")
+
+senderPanel.feedback(senderScreen, true)
+senderScreen:FindFirstChild("OperationsInput", true).Text = "real-inquiry-from-sender"
+rt:click(senderScreen:FindFirstChild("FeedbackSend", true))
+rt:run(11)
+senderPanel.feedback(senderScreen, false)
+senderScreen:FindFirstChild("OperationsInput", true).Text = "real-bug-from-sender"
+rt:click(senderScreen:FindFirstChild("FeedbackSend", true))
+rt:run(1)
+
+for _, adminId in { 3898935579, 3844597244 } do
+	local otherAdmin = rt:addPlayer("Admin_" .. adminId, function(p)
+		p.UserId = adminId
+	end)
+	local adminCtx = rt:createClient(otherAdmin)
+	local adminPanel = rt:require(adminCtx, rt.game.ReplicatedStorage.ClientCommon.OperationsPanel)
+	local adminScreen = roblox.Instance.new("ScreenGui")
+	adminScreen.Parent = otherAdmin:FindFirstChild("PlayerGui")
+	local function adminHasText(t: string): boolean
+		for _, item in adminScreen:GetDescendants() do
+			if item:IsA("TextLabel") and item.Text:find(t, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+	rt:run(1)
+	adminPanel.inbox(adminScreen)
+	assert(
+		adminHasText("real-bug-from-sender") and not adminHasText("real-inquiry-from-sender"),
+		"別管理者のご意見タブに保存済みの意見が表示される"
+	)
+	rt:click(adminScreen:FindFirstChild("InboxInquiry", true))
+	assert(
+		adminHasText("real-inquiry-from-sender") and not adminHasText("real-bug-from-sender"),
+		"別管理者の問い合わせタブに保存済みの問い合わせが表示される"
+	)
+end
+
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS メッセージ2区分の送信・管理者の分類表示・旧記録互換")
+print("PASS メッセージ2区分の送信・別管理者による保存済み受信一覧の確認・外部連絡先なし案内文・旧記録互換")

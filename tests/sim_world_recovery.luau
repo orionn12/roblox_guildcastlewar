@@ -109,8 +109,22 @@ end
 -- Normal result delivery intentionally uses max(old, points); it cannot lower a bad rank.
 assert(guilds.addResult(ga.id, first, "already-applied"))
 assert(rt.stores.data.GuildRanking_v1[ga.id] == 9000, "normal writes cannot repair inflated rankings")
--- Keep an extra orphan reservation even after shared-store restoration so rebuildGuildIndexes cleans it up.
+-- Keep an extra orphan reservation, a dissolved guild's stale index entries, and a missing active name reservation so rebuildGuildIndexes repairs all of them.
 rt.stores.data.GuildNames_v1["wrong-name"] = "orphan-guild"
+rt.stores.data.GuildNames_v1["recovery birch"] = nil
+rt.stores.data.Guilds_v1["g_" .. ga.id].recruitPublished = true
+rt.stores.data.Guilds_v1["g_dissolved1"] = {
+	id = "dissolved1",
+	name = "Old Dissolved",
+	dissolved = true,
+	stats = { matches = 5, wins = 2, captures = 3, points = 500 },
+	weekly = { week = progression.weekNumber(rt.baseTime), points = 500 },
+	recruitPublished = true,
+}
+rt.stores.data.GuildRanking_v1["dissolved1"] = 500
+rt.stores.data[week]["dissolved1"] = 500
+rt.stores.data.GuildRecruiting_v1["dissolved1"] = rt.baseTime
+rt.stores.data.GuildNames_v1["old dissolved"] = { id = "dissolved1", at = rt.baseTime }
 for i = 1, 105 do
 	rt.stores.data.GuildRanking_v1["orphan-page-" .. i] = i
 end
@@ -121,6 +135,18 @@ assert(not badOk and badReason == "invalid-time", "reject invalid timestamp for 
 local rebuilt, rebuildErr = recovery.rebuildGuildIndexes(rt.baseTime)
 assert(rebuilt and rebuildErr == nil, "rebuild derived guild indexes and clean orphan name reservations")
 assert(rt.stores.data.GuildRanking_v1["orphan-page-105"] == nil, "remove stale ranking entries across multiple sorted pages")
+assert(
+	rt.stores.data.GuildRanking_v1["dissolved1"] == nil
+		and rt.stores.data[week]["dissolved1"] == nil
+		and rt.stores.data.GuildRecruiting_v1["dissolved1"] == nil
+		and rt.stores.data.GuildNames_v1["old dissolved"] == nil,
+	"dissolved guilds are purged from all ranking, recruiting, and name indexes"
+)
+assert(
+	rt.stores.data.GuildNames_v1["recovery birch"] and rt.stores.data.GuildNames_v1["recovery birch"].id == gb.id,
+	"missing name reservation for active guild is restored"
+)
+assert(rt.stores.data.GuildRecruiting_v1[ga.id] == rt.baseTime, "recruiting index is restored for active recruiting guild")
 assert(guilds.drainQueue(10) == 2, "restored queue is discoverable after rebuilding its index")
 assert(guilds.drainQueue(10) == 0, "resuming processing cannot apply the queue twice")
 local final = guilds.get(ga.id, true)

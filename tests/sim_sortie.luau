@@ -111,7 +111,31 @@ elseif phase == "battle" then
 	})
 	rt:runServerScript("Battle")
 	rt:run(1)
-	-- 参加先を選んだ野良：臨時ギルドC
+	-- 正規ギルドメンバー（MemberA）と、そのギルドを受け入れ先に選んだ傭兵（MercB）、臨時ギルドCを選んだ野良（SoloC）
+	local memberA = rt:addPlayer("MemberA", function(p)
+		MatchBridge.setTicket(p.UserId, {
+			privateServerId = "psid-sortie-b",
+			guildId = "G1",
+			guildName = "先行団",
+			color = { 200, 60, 60 },
+			mercenary = false,
+			chosen = true,
+			temporary = false,
+			open = true,
+		})
+	end)
+	local mercB = rt:addPlayer("MercB", function(p)
+		MatchBridge.setTicket(p.UserId, {
+			privateServerId = "psid-sortie-b",
+			guildId = "G1",
+			guildName = "先行団",
+			color = { 200, 60, 60 },
+			mercenary = true,
+			chosen = true,
+			temporary = false,
+			open = true,
+		})
+	end)
 	local soloId = 0
 	local solo = rt:addPlayer("SoloC", function(p)
 		soloId = p.UserId
@@ -128,7 +152,10 @@ elseif phase == "battle" then
 	end)
 	rt:run(5)
 	assert(soloId > 0, "player joined")
+	assert(memberA:GetAttribute("GuildId") == "G1", "正規メンバーは主ギルドG1に入る")
+	assert(mercB:GetAttribute("GuildId") == "G1", "受け入れギルドG1を選んだ傭兵も同じG1チームに入る（#363⑦）")
+	assert(memberA.Team == mercB.Team and memberA.Team ~= solo.Team, "正規メンバーと傭兵は同じTeamになり、臨時ギルドとは別Team")
 	assert(solo:GetAttribute("GuildId") == "tmp_C", `the solo player is in the chosen Temporary Guild C ({solo:GetAttribute("GuildId")})`)
 	assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-	print("✓ 出撃と部屋の選び方：戦場 OK")
+	print("✓ 出撃と部屋の選び方：戦場（正規メンバー・傭兵合流・臨時ギルド） OK")
 end

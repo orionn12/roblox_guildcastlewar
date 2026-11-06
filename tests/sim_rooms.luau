@@ -140,7 +140,7 @@ if phase == "private" then
 	print("✓ ルーム：プライベートルーム OK")
 end
 
--- 追い出された D は同じキーで入れない
+-- 追い出された D は同じキーで入れないが、追い出されていない B は入れ、D も別のキーなら入れる
 if phase == "lobby2" then
 	local snap = load().snapshot
 	local lobby2 = Runtime.new({ live = true, jobId = "lobby-rooms-2", storeSnapshot = snap })
@@ -148,16 +148,22 @@ if phase == "lobby2" then
 	setPlaces(lobby2)
 	lobby2:runServerScript("Lobby")
 	lobby2:run(1)
-	local _a2, _b2, _c2, d2 = lobby2:addPlayer("A"), lobby2:addPlayer("B"), lobby2:addPlayer("C"), lobby2:addPlayer("D")
+	local _a2, b2, _c2, d2 = lobby2:addPlayer("A"), lobby2:addPlayer("B"), lobby2:addPlayer("C"), lobby2:addPlayer("D")
 	lobby2:run(3)
 	lobby2:run(2.1)
 	local r = lobby2:invokeServer("LobbyRequest", d2, "privateRoom", { pin = "4321" })
 	assert(keyOf(r) == "room.banned", `追い出された人は同じキーで入れない（{keyOf(r)}）`)
+	lobby2:run(2.1)
+	local rb = lobby2:invokeServer("LobbyRequest", b2, "privateRoom", { pin = "4321" })
+	assert(rb and rb.ok, "追い出されていない人は同じキーのプライベートルームに入れる")
+	lobby2:run(2.1)
+	local rdOther = lobby2:invokeServer("LobbyRequest", d2, "privateRoom", { pin = "9876" })
+	assert(rdOther and rdOther.ok, "追い出された人も別のキーのプライベートルームなら入れる")
 	assert(#lobby2.errors == 0, table.concat(lobby2.errors, "\n"))
-	print("✓ ルーム：追い出された人 OK")
+	print("✓ ルーム：追い出された人・別キー・未追放者の確認 OK")
 end
 
--- ④ ギルドルームのサーバー：メンバーでない C はロビーへ戻される
+-- ④ ギルドルームのサーバー：メンバーでない C はロビーへ戻され、在室中にギルドから追放された B もロビーへ戻される
 if phase == "guild" then
 	local saved = load()
 	local snap, guildPsid = saved.snapshot, saved.extra.guildPsid
@@ -168,9 +174,9 @@ if phase == "guild" then
 	room:run(2)
 	assert(room.workspace.Lobby:GetAttribute("RoomKind") == "guild", "ギルドの大広間を建てる")
 	assert(room.workspace.Lobby:FindFirstChild("CoffeeTable", true) or room.workspace.Lobby:FindFirstChild("Table", true), "長い食卓がある")
-	local _ra, _rb, _rc = room:addPlayer("A"), room:addPlayer("B"), room:addPlayer("C")
+	local ra, rb, _rc = room:addPlayer("A"), room:addPlayer("B"), room:addPlayer("C")
 	room:run(5)
-	local bounced, keptA = false, true
+	local bounced, keptA, keptB = false, true, true
 	for _, t in room.teleports do
 		if table.find(t.players, "C") then
 			bounced = true
@@ -178,9 +184,25 @@ if phase == "guild" then
 		if table.find(t.players, "A") then
 			keptA = false
 		end
+		if table.find(t.players, "B") then
+			keptB = false
+		end
 	end
 	assert(bounced, "メンバーでない人はロビーへ戻す")
-	assert(keptA, "メンバーは残る")
+	assert(keptA and keptB, "メンバーA・Bは残る")
+	-- ギルドルーム在室中にマスターAがメンバーBをギルドから追放すると、Bもロビーへ戻される（#363⑥）
+	room:run(2.1)
+	local gid = room:invokeServer("LobbyRequest", ra, "getState").profile.guildId
+	local kickRes = room:invokeServer("LobbyRequest", ra, "manageMember", { guildId = gid, action = "kick", userId = rb.UserId })
+	assert(kickRes and kickRes.ok, "ギルドルーム内でマスターAがBをギルドから追放")
+	room:run(2)
+	local bouncedB = false
+	for _, t in room.teleports do
+		if table.find(t.players, "B") and t.placeId == LOBBY_PLACE and not t.accessCode then
+			bouncedB = true
+		end
+	end
+	assert(bouncedB, "ギルドルーム在室中にギルドを追放されたメンバーBは一般ロビーへ戻される")
 	assert(#room.errors == 0, table.concat(room.errors, "\n"))
 	print("✓ ルーム（ギルドルーム・プライベートルーム）のテスト OK")
 end

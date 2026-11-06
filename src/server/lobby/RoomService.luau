@@ -264,16 +264,19 @@ function RoomService.start()
 	if not room then
 		return
 	end
+	local bouncing: { [Player]: boolean } = {}
 	local function check(player: Player)
 		local r = current
-		if not r then
+		if not r or bouncing[player] then
 			return
 		end
 		if r.kind == "party" and (not r.allowed or not r.allowed[tostring(player.UserId)]) then
+			bouncing[player] = true
 			Travel.toLobby({ player })
 			return
 		end
 		if r.banned and r.banned[tostring(player.UserId)] then
+			bouncing[player] = true
 			Travel.toLobby({ player })
 			return
 		end
@@ -286,12 +289,19 @@ function RoomService.start()
 				task.wait(0.5)
 			end
 			local data = PlayerStore.get(player)
-			if player.Parent and (not data or not table.find(data.guildIds, r.guildId or "")) then
+			if player.Parent and not bouncing[player] and (not data or not table.find(data.guildIds, r.guildId or "")) then
+				bouncing[player] = true
 				Travel.toLobby({ player })
 			end
 		end
 	end
 	Players.PlayerAdded:Connect(check)
+	PlayerStore.Changed:Connect(function(player: Player)
+		task.spawn(check, player)
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		bouncing[player] = nil
+	end)
 	for _, p in Players:GetPlayers() do
 		task.spawn(check, p)
 	end
