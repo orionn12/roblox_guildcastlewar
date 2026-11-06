@@ -496,8 +496,9 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 		if not old then
 			return nil
 		end
-		if type(claimedInfo) == "table" and type((claimedInfo :: any).Version) == "string" then
-			claimVersion = (claimedInfo :: any).Version
+		-- DataStoreKeyInfoはInstance。tableに限定すると実サーバーで削除権の版を見失う。
+		if claimedInfo and type(claimedInfo.Version) == "string" then
+			claimVersion = claimedInfo.Version
 		end
 		if type(old) == "table" then
 			for _, id in old.guildIds or {} do
@@ -516,6 +517,9 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 		-- 過去版（ListVersionsAsync）も削除権を保持したまま先に消去し、途中失敗時は再試行可能にする（#361⑦）。
 		local rawStore = ds :: any
 		if type(rawStore.ListVersionsAsync) == "function" and type(rawStore.RemoveVersionAsync) == "function" then
+			if claimVersion == nil or claimVersion == "" then
+				error("erasure claim version unavailable")
+			end
 			local versions: { string } = {}
 			local pages = rawStore:ListVersionsAsync(key(userId), Enum.SortDirection.Ascending, nil, nil, 50)
 			while true do

@@ -125,6 +125,7 @@ resume("incorrect-token")
 assert(data[key] and #formerRaw.discussion == 1, "incorrect resume token cannot delete profile or related posts")
 local pastVersions = { "v1-old", "v2-old", "v3-old" }
 local failVersionDelete = true
+local omitClaimInfo = false
 local getStore = rt.services.DataStoreService.GetDataStore
 rt.services.DataStoreService.GetDataStore = function(service, name)
 	local handle = getStore(service, name)
@@ -132,7 +133,10 @@ rt.services.DataStoreService.GetDataStore = function(service, name)
 		local rawUpdate = handle.UpdateAsync
 		function handle.UpdateAsync(self, requestedKey, fn)
 			local updated = rawUpdate(self, requestedKey, fn)
-			return updated, if updated then { Version = "v4-claim" } else nil
+			-- 実際のDataStoreKeyInfoはtableでなく情報オブジェクト。
+			local info = newproxy(true)
+			getmetatable(info).__index = { Version = "v4-claim" }
+			return updated, if updated and not omitClaimInfo then info else nil
 		end
 		function handle.ListVersionsAsync(_, requestedKey, _, _, _, pageSize)
 			assert(requestedKey == key, "list versions for target user key")
@@ -176,6 +180,12 @@ assert(not versionedStore.erase(uid, function()
 end, "offline-reviewed-token"), "version removal transport failure aborts erasure before final RemoveAsync")
 assert(data[key] ~= nil and data[key].erasing == "offline-reviewed-token", "failed version deletion retains claim for retry")
 assert(#pastVersions == 2, "first version removed before simulated failure on second version")
+omitClaimInfo = true
+assert(not versionedStore.erase(uid, function()
+	return true
+end, "offline-reviewed-token"), "版情報が欠けたときは削除権の版を推測せず中断する")
+assert(data[key] and #pastVersions == 2, "版不明では現在のプロフィールも過去版も消さない")
+omitClaimInfo = false
 assert(
 	versionedStore.erase(uid, function()
 		assert(guilds.eraseUserEverywhere(uid), "retry related cleanup")
