@@ -3,11 +3,16 @@
 -- 3人目が要る部分（権限のない人ができないこと・役職ごとの違い）を、サーバーの本物の処理に3人の模擬プレイヤーを通して確かめる。
 -- A＝マスター、B＝メンバー→サブマスター、C＝3人目（部外者→申請者→メンバー→追放）。
 local Runtime = require("./sim/Runtime")
+local roblox = require("@lune/roblox")
 local rt = Runtime.new()
 rt:mountProject("lobby.project.json")
 rt:runServerScript("Lobby")
 local a, b, c = rt:addPlayer("MasterA"), rt:addPlayer("MemberB"), rt:addPlayer("ThirdC")
 rt:run(1)
+for _, p in { a, b, c } do
+	p:LoadCharacterAsync()
+	p.Character.HumanoidRootPart.CFrame = roblox.CFrame.new(0, 3, 0)
+end
 local function req(player, action, payload)
 	rt:run(2.1) -- 連打制限の間隔をあける
 	local result = rt:invokeServer("LobbyRequest", player, action, payload)
@@ -131,7 +136,67 @@ assert(guilds.get(gid).ownerId == b.UserId, "サブマスターBがマスター�
 refused(b, "leaveGuild", { guildId = gid }, "最後の1人のマスターは抜けずに解散する")
 ok(b, "dissolveGuild", { guildId = gid }, "最後のマスターBは解散できる")
 
+-- ③(続き) 勧誘（GuildInvite）：役職者による勧誘＝即時加入、一般メンバーによる勧誘＝申請（承認待ち）＋マスターへ即時通知
+local function inviteReq(player, action, payload)
+	rt:run(2.1)
+	local result = rt:invokeServer("GuildInvite", player, action, payload)
+	assert(result, "GuildInvite " .. action .. " returned nothing")
+	return result
+end
+local function latestOfferToken()
+	local list = rt.remotes.GuildInviteOffer.fired
+	return list[#list].args[1].token
+end
+ok(a, "createGuild", { name = "Three Outing", color = 2 }, "Aが新しいギルドを作る")
+local gid2 = req(a, "getState").profile.guildId
+assert(inviteReq(a, "send", b.UserId).ok, "マスターAが近くのBを勧誘する")
+local tokenB = latestOfferToken()
+assert(inviteReq(b, "answer", { token = tokenB, accept = true }).ok, "BがマスターAの勧誘に同意して即時加入する")
+assert(req(b, "getState").profile.guildId == gid2, "マスター勧誘でBが即座にメンバーになる")
+-- 一般メンバーBがCを勧誘すると、即時加入ではなく申請（承認待ち）になり、マスターAへもLobbyStateが即時配信される
+local stateBeforeC = #rt.remotes.LobbyState.fired
+assert(inviteReq(b, "send", c.UserId).ok, "一般メンバーBが近くのCを勧誘する")
+local tokenC = latestOfferToken()
+local ansC = inviteReq(c, "answer", { token = tokenC, accept = true })
+assert(ansC.ok and ansC.message.key == "invite.requested", "一般メンバーBの勧誘にCが同意すると承認待ちになる")
+assert(req(c, "getState").profile.guildId == "" and req(c, "getState").profile.pendingGuild == gid2, "Cはまだ未所属で承認待ち")
+local pushedToA = false
+for i = stateBeforeC + 1, #rt.remotes.LobbyState.fired do
+	local ev = rt.remotes.LobbyState.fired[i]
+	if ev.to == a and ev.args[1].profile and ev.args[1].profile.guild and #ev.args[1].profile.guild.pending == 1 then
+		pushedToA = true
+	end
+end
+assert(pushedToA, "Cの勧誘同意による申請がマスターAの画面へ即時配信される")
+-- サブマスターに任命されたBが別ルートで承認できることを確認し、その後Cは抜けて傭兵・臨時ギルドの検査へ進む
+ok(a, "manageMember", { guildId = gid2, action = "sub", userId = b.UserId }, "AがBをサブマスターにする")
+ok(b, "decideRequest", { guildId = gid2, userId = c.UserId, accept = true }, "サブマスターBがCの勧誘申請を承認する")
+assert(req(c, "getState").profile.guildId == gid2, "Cが承認されてメンバーになる")
+ok(c, "leaveGuild", { guildId = gid2 }, "Cがいったん脱退して無所属になる")
+
+-- ⑦ 出陣のギルドへの参加・合流・臨時ギルドとの違い（3人：ギルドのA・Bと無所属のC）
+ok(a, "setGuildScope", { guildId = gid2, scope = "members" }, "まず参加範囲をメンバー限定にする")
+ok(a, "joinFlag", gid2, "マスターAがギルドの旗を立てる")
+ok(b, "joinFlag", gid2, "サブマスターBも同じギルドの旗に合流する")
+refused(c, "joinFlag", gid2, "参加範囲がmembersの間は無所属Cは傭兵として入れない")
+ok(b, "setGuildScope", { guildId = gid2, scope = "open" }, "サブマスターBが参加範囲をopen（傭兵可）に切り替える")
+ok(c, "joinFlag", gid2, "参加範囲がopenになると無所属Cも傭兵としてその旗に合流できる")
+local boardC = req(c, "getState").board
+assert(boardC.myFlag == gid2, "無所属CがA・Bのギルド旗に傭兵として参加中")
+local flagEntry = nil
+for _, f in boardC.flags do
+	if f.guildId == gid2 then
+		flagEntry = f
+	end
+end
+assert(flagEntry and flagEntry.players == 3 and not flagEntry.temporary, "正規ギルド旗にA・B・傭兵Cの3人がそろう")
+ok(c, "leaveFlag", nil, "Cがギルド旗から抜ける")
+ok(c, "raiseFlag", nil, "無所属Cが自分の旗を立てると臨時ギルドになる")
+local tempBoard = req(c, "getState").board
+assert(tempBoard.myFlag == "tmp_" .. c.UserId, "無所属Cの旗は臨時ギルドID（tmp_UserId）になる")
+refused(a, "joinFlag", tempBoard.myFlag, "ギルド選択中のAは無所属Cの臨時ギルド旗には入れない（自ギルドのみ）")
+
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print(
-	"PASS 3人（マスター・サブマスター・3人目）でギルドの作成・加入の承認と拒否・役職の権限・掲示板・追放・役職ごとの脱退"
+	"PASS 3人（マスター・サブマスター・3人目）でギルドの作成・加入/勧誘・役職の権限・掲示板・追放・脱退・出陣旗/傭兵/臨時ギルド"
 )

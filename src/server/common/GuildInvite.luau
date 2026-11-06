@@ -13,7 +13,7 @@ type Offer = { actor: Player, target: Player, guildId: string, expires: number }
 local offers: { [string]: Offer } = {}
 local busy: { [Player]: boolean } = {}
 local started = false
-local profileChanged: ((Player) -> ())? = nil
+local profileChanged: ((Player, string?) -> ())? = nil
 local function result(ok: boolean, key: string, args: { [string]: any }?)
 	return { ok = ok, message = { key = key, args = args } }
 end
@@ -135,13 +135,13 @@ local function answer(target: Player, payload: any)
 		local g = GuildStore.get(current.guildId)
 		task.spawn(GuildChat.syncAlliance, target, if g then g.allianceId else nil)
 	end
-	-- ロビーでは既存プロフィールを配信。戦場のチームは加入しても変えない。
+	-- ロビーでは既存プロフィールとギルド側の一覧を配信。戦場のチームは加入しても変えない。
 	if profileChanged then
-		task.spawn(profileChanged, target)
+		task.spawn(profileChanged, target, offer.guildId)
 	end
 	return result(true, if joined then "invite.joined" else "invite.requested")
 end
-function Invite.start(onProfileChanged: ((Player) -> ())?)
+function Invite.start(onProfileChanged: ((Player, string?) -> ())?)
 	if started then
 		return
 	end

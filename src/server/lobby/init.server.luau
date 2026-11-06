@@ -39,7 +39,12 @@ end
 PlayerStore.start()
 require(Common.Communication).start(true) -- ロビーは全体・ギルドの2つ（4.7）
 PostLobby.start()
-require(Common.GuildInvite).start(LobbyService.pushProfile)
+require(Common.GuildInvite).start(function(player, guildId)
+	LobbyService.pushProfile(player)
+	if guildId then
+		LobbyService.pushGuildMembers(guildId)
+	end
+end)
 Travel.start()
 -- 保存済み名簿を取得できなかった予約ロビーは、一般ロビーとして開放しない。
 if not room and not postLobby and not game:GetService("RunService"):IsStudio() and game.PrivateServerId ~= "" then

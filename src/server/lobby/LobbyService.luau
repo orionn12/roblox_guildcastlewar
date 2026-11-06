@@ -357,6 +357,10 @@ local function pushGuildMembers(guildId: string)
 	end
 end
 
+function LobbyService.pushGuildMembers(guildId: string)
+	pushGuildMembers(guildId)
+end
+
 -- 操作 -----------------------------------------------------------------
 
 -- DataStore・MemoryStore を読み書きする操作（回数をきつく制限する。テストからも読む）
