@@ -781,6 +781,10 @@ local S: { [string]: Entry } = {
 	["room.badPin"] = { ja = "キーは4桁の数字です", en = "The key must be 4 digits." },
 	["room.tooManyTries"] = { ja = "キーの入力が多すぎます。1分ほど待ってからどうぞ", en = "Too many tries. Please wait a minute." },
 	["room.banned"] = { ja = "この部屋には入れません", en = "You can't enter this room." },
+	["room.returnFailed"] = {
+		ja = "ロビーへ移動できなかったため、このルームから退出しました。ロビーに入り直してください。",
+		en = "You were disconnected from this room because the return trip failed. Please rejoin the lobby.",
+	},
 	["room.notOwner"] = { ja = "部屋を作った人だけができます", en = "Only the room's creator can do this." },
 	["room.kicked"] = { ja = "追い出しました", en = "Removed." },
 	["room.notInRoom"] = { ja = "ルームにいません", en = "You are not in a room." },

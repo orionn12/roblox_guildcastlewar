@@ -129,10 +129,16 @@ if phase == "private" then
 		end
 	end
 	assert(sent, "追い出された人はロビーへ戻る")
+	room.services.TeleportService.TeleportInitFailed:Fire(rd, require("@lune/roblox").Enum.TeleportResult.Unauthorized, "test denied", LOBBY_PLACE, nil)
+	room:run(2)
+	assert(rd.Parent == nil, "private-room eviction must disconnect after failed return")
+	assert(rc.Parent ~= nil, "room owner must stay connected")
+
 	room:run(2)
 	assert(#room.errors == 0, table.concat(room.errors, "\n"))
 	-- 全員が抜けてから保存する（次の段で、同じ人のデータのロックが残らないように）
-	for _, p in { ra, rb, rc } do
+	-- The mock Kick only clears Parent; explicitly fire PlayerRemoving as Roblox does.
+	for _, p in { ra, rb, rc, rd } do
 		room:removePlayer(p)
 	end
 	room:run(5)
@@ -203,6 +209,18 @@ if phase == "guild" then
 		end
 	end
 	assert(bouncedB, "ギルドルーム在室中にギルドを追放されたメンバーBは一般ロビーへ戻される")
+	-- 移動開始後の失敗でも、部屋の権限を失った人を在室させ続けない。
+	room.services.TeleportService.TeleportInitFailed:Fire(rb, require("@lune/roblox").Enum.TeleportResult.Unauthorized, "test denied", LOBBY_PLACE, nil)
+	room:run(2)
+	assert(rb.Parent == nil, "追放後の移動が失敗した人はルームから切断する")
+	assert(ra.Parent ~= nil, "移動失敗で正規メンバーを切断しない")
+	local travel = room.requireInstance(room.game.ServerScriptService.Common.Travel)
+	travel.toLobby = function()
+		return false
+	end
+	local outsider = room:addPlayer("DeniedArrival")
+	room:run(5)
+	assert(outsider.Parent == nil, "入室拒否直後の移動失敗でも部屋から切断する")
 	assert(#room.errors == 0, table.concat(room.errors, "\n"))
 	print("✓ ルーム（ギルドルーム・プライベートルーム）のテスト OK")
 end

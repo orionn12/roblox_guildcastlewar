@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Locale = require(Shared.Locale)
 
 local Common = game:GetService("ServerScriptService"):WaitForChild("Common")
 local MatchBridge = require(Common.MatchBridge)
@@ -27,6 +28,19 @@ local current: MatchBridge.Room? = nil -- このサーバーがルームなら�
 local attempts: { [number]: { number } } = {} -- キーの入力の時刻（1分に5回まで）
 local MAX_TRIES, TRY_WINDOW = 5, 60
 local recordCache: { guildId: string, at: number, value: { [string]: any } }? = nil
+
+local bouncing: { [Player]: boolean } = {}
+local function disconnectDenied(player: Player)
+	if player.Parent and bouncing[player] then
+		player:Kick(Locale.t("room.returnFailed"))
+	end
+end
+local function bounce(player: Player)
+	bouncing[player] = true
+	if not Travel.toLobby({ player }) then
+		disconnectDenied(player)
+	end
+end
 
 -- ルーム単位で1分に一度集計し、人数分のランキング取得を避ける。
 function RoomService.guildRecord(): { [string]: any }?
@@ -216,7 +230,7 @@ function RoomService.kick(player: Player, targetUserId: any): Result
 	(room.banned :: any)[tostring(targetUserId)] = true
 	task.spawn(MatchBridge.banFromRoom, room, targetUserId, ttlOf(room))
 	if target then
-		Travel.toLobby({ target })
+		bounce(target)
 	end
 	return { ok = true, message = { key = "room.kicked" } }
 end
@@ -264,20 +278,22 @@ function RoomService.start()
 	if not room then
 		return
 	end
-	local bouncing: { [Player]: boolean } = {}
+	Travel.Failed:Connect(function(player: Player, placeId: number)
+		if placeId == Config.LobbyPlaceId then
+			disconnectDenied(player)
+		end
+	end)
 	local function check(player: Player)
 		local r = current
 		if not r or bouncing[player] then
 			return
 		end
 		if r.kind == "party" and (not r.allowed or not r.allowed[tostring(player.UserId)]) then
-			bouncing[player] = true
-			Travel.toLobby({ player })
+			bounce(player)
 			return
 		end
 		if r.banned and r.banned[tostring(player.UserId)] then
-			bouncing[player] = true
-			Travel.toLobby({ player })
+			bounce(player)
 			return
 		end
 		if r.kind == "guild" then
@@ -290,8 +306,7 @@ function RoomService.start()
 			end
 			local data = PlayerStore.get(player)
 			if player.Parent and not bouncing[player] and (not data or not table.find(data.guildIds, r.guildId or "")) then
-				bouncing[player] = true
-				Travel.toLobby({ player })
+				bounce(player)
 			end
 		end
 	end
