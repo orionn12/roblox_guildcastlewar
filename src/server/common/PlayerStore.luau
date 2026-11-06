@@ -471,7 +471,8 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 	eraseTokens[userId] = token
 	local ok, err = pcall(function(): any
 		-- 同じキーのUpdateAsyncで削除権を確保。関連処理がyieldしても、新規読込/古い保存を止める。
-		local old = (ds :: DataStore):UpdateAsync(key(userId), function(current: any, info: DataStoreKeyInfo?)
+		local claimVersion: string? = nil
+		local old, claimedInfo = (ds :: DataStore):UpdateAsync(key(userId), function(current: any, info: DataStoreKeyInfo?)
 			if type(current) == "table" then
 				if newerFormat(current) then
 					return nil
@@ -495,6 +496,9 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 		if not old then
 			return nil
 		end
+		if type(claimedInfo) == "table" and type((claimedInfo :: any).Version) == "string" then
+			claimVersion = (claimedInfo :: any).Version
+		end
 		if type(old) == "table" then
 			for _, id in old.guildIds or {} do
 				add(id)
@@ -508,6 +512,26 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 		-- 関連データを先に消す。失敗したら参照先を残し、安全に再試行できるようにする。
 		if beforeDelete and not beforeDelete(guilds) then
 			return nil
+		end
+		-- 過去版（ListVersionsAsync）も削除権を保持したまま先に消去し、途中失敗時は再試行可能にする（#361⑦）。
+		local rawStore = ds :: any
+		if type(rawStore.ListVersionsAsync) == "function" and type(rawStore.RemoveVersionAsync) == "function" then
+			local versions: { string } = {}
+			local pages = rawStore:ListVersionsAsync(key(userId), Enum.SortDirection.Ascending, nil, nil, 50)
+			while true do
+				for _, entry in pages:GetCurrentPage() do
+					if type(entry.Version) == "string" and entry.Version ~= "" and entry.Version ~= claimVersion then
+						table.insert(versions, entry.Version)
+					end
+				end
+				if pages.IsFinished then
+					break
+				end
+				pages:AdvanceToNextPageAsync()
+			end
+			for _, version in versions do
+				rawStore:RemoveVersionAsync(key(userId), version)
+			end
 		end
 		(ds :: DataStore):RemoveAsync(key(userId))
 		removed = true

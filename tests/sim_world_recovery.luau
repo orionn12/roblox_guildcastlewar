@@ -109,33 +109,18 @@ end
 -- Normal result delivery intentionally uses max(old, points); it cannot lower a bad rank.
 assert(guilds.addResult(ga.id, first, "already-applied"))
 assert(rt.stores.data.GuildRanking_v1[ga.id] == 9000, "normal writes cannot repair inflated rankings")
+-- Keep an extra orphan reservation even after shared-store restoration so rebuildGuildIndexes cleans it up.
+rt.stores.data.GuildNames_v1["wrong-name"] = "orphan-guild"
+for i = 1, 105 do
+	rt.stores.data.GuildRanking_v1["orphan-page-" .. i] = i
+end
 
--- Maintenance must replace indexes, removing stale keys as well as setting valid ones.
-local indexNames = { "GuildRanking_v1", week, "GuildRecruiting_v1", "GuildResultQueueIndex_v1" }
-for _, name in indexNames do
-	local handle = ds:GetOrderedDataStore(name)
-	local keys = {}
-	for key in rt.stores.data[name] do
-		table.insert(keys, key)
-	end
-	for _, key in keys do
-		handle:RemoveAsync(key)
-	end
-end
-for _, guild in rt.stores.data.Guilds_v1 do
-	if not guild.dissolved then
-		ds:GetOrderedDataStore("GuildRanking_v1"):SetAsync(guild.id, guild.stats.points)
-		if guild.weekly then
-			ds:GetOrderedDataStore("GuildRankingWeek_" .. guild.weekly.week):SetAsync(guild.id, guild.weekly.points)
-		end
-		if guild.recruitPublished then
-			ds:GetOrderedDataStore("GuildRecruiting_v1"):SetAsync(guild.id, rt.baseTime)
-		end
-	end
-end
-for key, item in rt.stores.data.GuildResultQueue_v1 do
-	ds:GetOrderedDataStore("GuildResultQueueIndex_v1"):SetAsync(key, item.at)
-end
+-- Production DataRecovery.rebuildGuildIndexes replaces derived indexes, removing stale keys and orphan name reservations.
+local badOk, badReason = recovery.rebuildGuildIndexes(0)
+assert(not badOk and badReason == "invalid-time", "reject invalid timestamp for index rebuild")
+local rebuilt, rebuildErr = recovery.rebuildGuildIndexes(rt.baseTime)
+assert(rebuilt and rebuildErr == nil, "rebuild derived guild indexes and clean orphan name reservations")
+assert(rt.stores.data.GuildRanking_v1["orphan-page-105"] == nil, "remove stale ranking entries across multiple sorted pages")
 assert(guilds.drainQueue(10) == 2, "restored queue is discoverable after rebuilding its index")
 assert(guilds.drainQueue(10) == 0, "resuming processing cannot apply the queue twice")
 local final = guilds.get(ga.id, true)

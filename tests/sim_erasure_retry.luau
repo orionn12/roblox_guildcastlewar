@@ -123,7 +123,67 @@ local function resume(token)
 end
 resume("incorrect-token")
 assert(data[key] and #formerRaw.discussion == 1, "incorrect resume token cannot delete profile or related posts")
-resume("offline-reviewed-token")
-assert(data[key] == nil and #guilds.get(former.id, true).discussion == 0, "resumed command reruns all related cleanup before erasing profile")
+local pastVersions = { "v1-old", "v2-old", "v3-old" }
+local failVersionDelete = true
+local getStore = rt.services.DataStoreService.GetDataStore
+rt.services.DataStoreService.GetDataStore = function(service, name)
+	local handle = getStore(service, name)
+	if name == "PlayerData_v1" then
+		local rawUpdate = handle.UpdateAsync
+		function handle.UpdateAsync(self, requestedKey, fn)
+			local updated = rawUpdate(self, requestedKey, fn)
+			return updated, if updated then { Version = "v4-claim" } else nil
+		end
+		function handle.ListVersionsAsync(_, requestedKey, _, _, _, pageSize)
+			assert(requestedKey == key, "list versions for target user key")
+			local list = {}
+			for _, v in pastVersions do
+				table.insert(list, { Version = v, IsDeleted = false })
+			end
+			table.insert(list, { Version = "v4-claim", IsDeleted = false })
+			local size, offset = pageSize or 50, 1
+			local pages = { IsFinished = #list <= size }
+			function pages:GetCurrentPage()
+				local rows = {}
+				for i = offset, math.min(offset + size - 1, #list) do
+					table.insert(rows, list[i])
+				end
+				return rows
+			end
+			function pages:AdvanceToNextPageAsync()
+				offset += size
+				self.IsFinished = offset + size > #list
+			end
+			return pages
+		end
+		function handle.RemoveVersionAsync(_, requestedKey, version)
+			assert(requestedKey == key and version ~= "v4-claim", "remove only historical versions before final RemoveAsync")
+			if failVersionDelete and version == "v2-old" then
+				failVersionDelete = false
+				error("simulated version removal transport failure")
+			end
+			local idx = table.find(pastVersions, version)
+			if idx then
+				table.remove(pastVersions, idx)
+			end
+		end
+	end
+	return handle
+end
+local versionedStore = rt:require({ modules = {}, values = rt.server.values }, common.PlayerStore)
+assert(not versionedStore.erase(uid, function()
+	return true
+end, "offline-reviewed-token"), "version removal transport failure aborts erasure before final RemoveAsync")
+assert(data[key] ~= nil and data[key].erasing == "offline-reviewed-token", "failed version deletion retains claim for retry")
+assert(#pastVersions == 2, "first version removed before simulated failure on second version")
+assert(
+	versionedStore.erase(uid, function()
+		assert(guilds.eraseUserEverywhere(uid), "retry related cleanup")
+		return true
+	end, "offline-reviewed-token"),
+	"retry completes remaining version removal and deletes profile"
+)
+assert(data[key] == nil and #guilds.get(former.id, true).discussion == 0, "resumed erasure reruns related cleanup before erasing profile")
+assert(#pastVersions == 0, "all historical profile versions are purged on retry")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS 削除の部分失敗から再試行・別サーバーロック拒否・交流板/役職/解散ギルドの対象ID除去")
+print("PASS 削除の部分失敗から再試行・別サーバーロック拒否・過去版消去・交流板/役職/解散ギルドの対象ID除去")

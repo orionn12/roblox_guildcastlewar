@@ -2,6 +2,8 @@
 -- サーバー専用の保守処理。Remoteやチャットコマンドへ公開せず、承認済みの復旧時だけ呼び出す。
 local DataStores = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Progression = require(ReplicatedStorage.Shared.Progression)
 local PlayerStore = require(script.Parent.PlayerStore)
 local Recovery = {}
 
@@ -179,6 +181,131 @@ function Recovery.restoreBatch(requests: { Request }): (boolean, { { userId: num
 		end
 	end
 	return true, results
+end
+
+local function listAllKeys(store: DataStore, prefix: string?): { string }
+	local keys: { string } = {}
+	local pages = store:ListKeysAsync(prefix, 50)
+	while true do
+		for _, entry in pages:GetCurrentPage() do
+			table.insert(keys, entry.KeyName)
+		end
+		if pages.IsFinished then
+			break
+		end
+		pages:AdvanceToNextPageAsync()
+	end
+	return keys
+end
+
+local function clearOrderedStore(store: OrderedDataStore)
+	local keys: { string } = {}
+	local pages = store:GetSortedAsync(true, 100)
+	while true do
+		for _, row in pages:GetCurrentPage() do
+			table.insert(keys, row.key)
+		end
+		if pages.IsFinished then
+			break
+		end
+		pages:AdvanceToNextPageAsync()
+	end
+	for _, key in keys do
+		store:RemoveAsync(key)
+	end
+end
+
+local function guildNameKey(name: string): string
+	local trimmed = string.match(name, "^%s*(.-)%s*$") or ""
+	return string.lower(trimmed)
+end
+
+-- 共有ストア（Guilds_v1・GuildNames_v1・GuildResultQueue_v1）を基準に、
+-- 派生索引（GuildRanking_v1・GuildRankingWeek_*・GuildRecruiting_v1・GuildResultQueueIndex_v1）と
+-- 孤立した名前予約を再構築する（#361⑤）。
+function Recovery.rebuildGuildIndexes(now: number?): (boolean, string?)
+	local timestamp = math.floor(now or os.time())
+	if timestamp <= 0 or timestamp >= math.huge then
+		return false, "invalid-time"
+	end
+	local stage = "read-failed"
+	local ok = pcall(function()
+		local guildStore = DataStores:GetDataStore("Guilds_v1")
+		local nameStore = DataStores:GetDataStore("GuildNames_v1")
+		local queueStore = DataStores:GetDataStore("GuildResultQueue_v1")
+		local activeGuilds: { [string]: any } = {}
+		local validNames: { [string]: { id: string, token: string? } } = {}
+		local weeks: { [number]: boolean } = { [Progression.weekNumber(timestamp)] = true }
+
+		for _, key in listAllKeys(guildStore, "g_") do
+			local guild = guildStore:GetAsync(key)
+			if type(guild) == "table" and type(guild.id) == "string" and guild.id ~= "" then
+				if guild.weekly and type(guild.weekly.week) == "number" then
+					weeks[math.floor(guild.weekly.week)] = true
+				end
+				if not guild.dissolved then
+					activeGuilds[guild.id] = guild
+					if type(guild.name) == "string" and guild.name ~= "" then
+						validNames[guildNameKey(guild.name)] = { id = guild.id, token = guild.nameToken }
+					end
+				end
+			end
+		end
+
+		local queueItems: { [string]: number } = {}
+		for _, key in listAllKeys(queueStore, nil) do
+			local item = queueStore:GetAsync(key)
+			if type(item) == "table" and type(item.at) == "number" then
+				queueItems[key] = math.floor(item.at)
+			end
+		end
+
+		local nameKeys = listAllKeys(nameStore, nil)
+		stage = "write-failed"
+
+		for _, key in nameKeys do
+			local current = nameStore:GetAsync(key)
+			local expected = validNames[key]
+			local owner = if type(current) == "table" then (if current.released then nil else current.id) elseif type(current) == "string" then current else nil
+			local token = if type(current) == "table" then current.token else nil
+			if not expected or owner ~= expected.id or (expected.token ~= nil and token ~= nil and token ~= expected.token) then
+				nameStore:RemoveAsync(key)
+			end
+		end
+		for key, expected in validNames do
+			local current = nameStore:GetAsync(key)
+			local owner = if type(current) == "table" then (if current.released then nil else current.id) elseif type(current) == "string" then current else nil
+			if owner ~= expected.id then
+				nameStore:SetAsync(key, { id = expected.id, at = timestamp, token = expected.token })
+			end
+		end
+
+		local rankingStore = DataStores:GetOrderedDataStore("GuildRanking_v1")
+		clearOrderedStore(rankingStore)
+		local recruitingStore = DataStores:GetOrderedDataStore("GuildRecruiting_v1")
+		clearOrderedStore(recruitingStore)
+		for week in weeks do
+			clearOrderedStore(DataStores:GetOrderedDataStore("GuildRankingWeek_" .. week))
+		end
+
+		for _, guild in activeGuilds do
+			local points = if type(guild.stats) == "table" and type(guild.stats.points) == "number" then math.floor(guild.stats.points) else 0
+			rankingStore:SetAsync(guild.id, points)
+			if type(guild.weekly) == "table" and type(guild.weekly.week) == "number" and type(guild.weekly.points) == "number" then
+				DataStores:GetOrderedDataStore("GuildRankingWeek_" .. math.floor(guild.weekly.week)):SetAsync(guild.id, math.floor(guild.weekly.points))
+			end
+			if guild.recruitPublished == true then
+				recruitingStore:SetAsync(guild.id, timestamp)
+			end
+		end
+
+		local queueIndex = DataStores:GetOrderedDataStore("GuildResultQueueIndex_v1")
+		clearOrderedStore(queueIndex)
+		for key, at in queueItems do
+			queueIndex:SetAsync(key, at)
+		end
+	end)
+	return ok, if ok then nil else stage
 end
 
 return Recovery

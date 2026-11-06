@@ -142,20 +142,28 @@ function Stores.new(rt, initial)
 				table.insert(rows, { key = k, value = v })
 			end
 			table.sort(rows, function(a, b)
-				if ascending then
-					return a.value < b.value
+				if a.value ~= b.value then
+					if ascending then
+						return a.value < b.value
+					end
+					return a.value > b.value
 				end
-				return a.value > b.value
+				return a.key < b.key
 			end)
-			while #rows > pageSize do
-				table.remove(rows)
+			local size, offset = pageSize or 50, 1
+			local pages = { IsFinished = #rows <= size }
+			function pages:GetCurrentPage()
+				local page = {}
+				for i = offset, math.min(offset + size - 1, #rows) do
+					table.insert(page, rows[i])
+				end
+				return page
 			end
-			return {
-				IsFinished = true,
-				GetCurrentPage = function()
-					return rows
-				end,
-			}
+			function pages:AdvanceToNextPageAsync()
+				offset += size
+				self.IsFinished = offset + size > #rows
+			end
+			return pages
 		end
 		return store
 	end

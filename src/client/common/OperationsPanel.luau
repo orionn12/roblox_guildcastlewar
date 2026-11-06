@@ -152,11 +152,11 @@ function Panel.inbox(screen: ScreenGui)
 		Ui.button(list, L("ops.feedbackCategory"), function()
 			page, inquiry = 1, false
 			render()
-		end, { Name = "InboxFeedback" })
+		end, { Name = "InboxFeedback", Active = inquiry == true })
 		Ui.button(list, L("ops.inquiryCategory"), function()
 			page, inquiry = 1, true
 			render()
-		end, { Name = "InboxInquiry" })
+		end, { Name = "InboxInquiry", Active = inquiry ~= true })
 		Ui.text(list, L(if result.temporary then "ops.temporary" else "ops.persisted"), { Size = UDim2.new(1, -8, 0, 65), TextWrapped = true })
 		Ui.text(list, L("ops.page", { page = page, pages = pages }))
 		if #(result.profileIssues or {}) > 0 then
