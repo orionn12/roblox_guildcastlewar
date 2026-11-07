@@ -92,6 +92,19 @@ showOffer = function()
 	end, { Name = "GuildInviteAccept", Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 3 })
 	Ui.button(list, Locale.t("invite.decline"), close, { Name = "GuildInviteDecline", Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 4 })
 end
+local function destroyTag(other: Player)
+	local tag = tags[other]
+	if not tag then
+		return
+	end
+	tags[other] = nil
+	local sync = syncNames[tag]
+	syncNames[tag] = nil
+	if sync then
+		sync(false)
+	end
+	tag:Destroy()
+end
 local function attach(other: Player, model: Model)
 	if other == player then
 		return
@@ -100,9 +113,7 @@ local function attach(other: Player, model: Model)
 	if not head or other.Character ~= model or not other.Parent then
 		return
 	end
-	if tags[other] then
-		tags[other]:Destroy()
-	end
+	destroyTag(other)
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "InviteHead_" .. other.UserId
 	tag.Adornee = head :: BasePart
@@ -154,12 +165,7 @@ function Client.start()
 		end
 	end)
 	Players.PlayerAdded:Connect(join)
-	Players.PlayerRemoving:Connect(function(other)
-		if tags[other] then
-			tags[other]:Destroy()
-			tags[other] = nil
-		end
-	end)
+	Players.PlayerRemoving:Connect(destroyTag)
 	for _, other in Players:GetPlayers() do
 		join(other)
 	end
@@ -171,6 +177,10 @@ function Client.start()
 		end
 		elapsed = 0
 		for other, tag in tags do
+			if not other.Parent or not tag.Parent or not tag.Adornee or not tag.Adornee.Parent then
+				destroyTag(other)
+				continue
+			end
 			tag.Enabled = social(player) and social(other)
 			local sync = syncNames[tag]
 			if sync then

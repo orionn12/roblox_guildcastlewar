@@ -107,5 +107,32 @@ do
 	local ok, reason = recovery.rebuildGuildIndexes(rt.baseTime)
 	assert(not ok and reason == "read-failed", "名前予約の読取り失敗を区別する")
 	assert(rt.stores.writes == writes and rt.stores.data.GuildNames_v1.orphan == "orphan", "読取りが全部成功するまで消さない")
+	ds.GetDataStore = getStore
+end
+
+-- OrderedDataStoreの一覧取得（GetSortedAsync）失敗でも、先に名前予約や他の索引を書き換えない。
+do
+	local rt, _guild = fixture()
+	rt.stores.data.GuildNames_v1.orphan = "orphan"
+	local ds = rt.services.DataStoreService
+	local getOrdered = ds.GetOrderedDataStore
+	ds.GetOrderedDataStore = function(self, name)
+		local handle = getOrdered(self, name)
+		if name == "GuildResultQueueIndex_v1" then
+			handle.GetSortedAsync = function()
+				error("injected ordered store read failure")
+			end
+		end
+		return handle
+	end
+	local writes = rt.stores.writes
+	local recovery = rt.requireInstance(rt.game.ServerScriptService.Common.DataRecovery)
+	local ok, reason = recovery.rebuildGuildIndexes(rt.baseTime)
+	assert(not ok and reason == "read-failed", "OrderedDataStoreの読取り失敗もread-failedとして書込み前に中断する")
+	assert(
+		rt.stores.writes == writes and rt.stores.data.GuildNames_v1.orphan == "orphan",
+		"OrderedDataStoreの読取り失敗で名前予約やランキングを消さない"
+	)
+	ds.GetOrderedDataStore = getOrdered
 end
 print("PASS 共有索引再構築: 不正な復旧元・名前重複・読取り失敗で書込みなし")

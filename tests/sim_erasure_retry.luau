@@ -125,7 +125,11 @@ resume("incorrect-token")
 assert(data[key] and #formerRaw.discussion == 1, "incorrect resume token cannot delete profile or related posts")
 local pastVersions = { "v1-old", "v2-old", "v3-old" }
 local failVersionDelete = true
+local failClaimVersionDelete = true
 local omitClaimInfo = false
+local claimSeq = 3
+local activeClaimVersion = "v4-claim"
+local claimVersionsInHistory: { [string]: boolean } = {}
 local getStore = rt.services.DataStoreService.GetDataStore
 rt.services.DataStoreService.GetDataStore = function(service, name)
 	local handle = getStore(service, name)
@@ -133,9 +137,14 @@ rt.services.DataStoreService.GetDataStore = function(service, name)
 		local rawUpdate = handle.UpdateAsync
 		function handle.UpdateAsync(self, requestedKey, fn)
 			local updated = rawUpdate(self, requestedKey, fn)
+			if updated and not omitClaimInfo then
+				claimSeq += 1
+				activeClaimVersion = "v" .. tostring(claimSeq) .. "-claim"
+				claimVersionsInHistory[activeClaimVersion] = true
+			end
 			-- 実際のDataStoreKeyInfoはtableでなく情報オブジェクト。
 			local info = newproxy(true)
-			getmetatable(info).__index = { Version = "v4-claim" }
+			getmetatable(info).__index = { Version = activeClaimVersion }
 			return updated, if updated and not omitClaimInfo then info else nil
 		end
 		function handle.ListVersionsAsync(_, requestedKey, _, _, _, pageSize)
@@ -144,7 +153,9 @@ rt.services.DataStoreService.GetDataStore = function(service, name)
 			for _, v in pastVersions do
 				table.insert(list, { Version = v, IsDeleted = false })
 			end
-			table.insert(list, { Version = "v4-claim", IsDeleted = false })
+			for v in claimVersionsInHistory do
+				table.insert(list, { Version = v, IsDeleted = false })
+			end
 			local size, offset = pageSize or 50, 1
 			local pages = { IsFinished = #list <= size }
 			function pages:GetCurrentPage()
@@ -161,15 +172,23 @@ rt.services.DataStoreService.GetDataStore = function(service, name)
 			return pages
 		end
 		function handle.RemoveVersionAsync(_, requestedKey, version)
-			assert(requestedKey == key and version ~= "v4-claim", "remove only historical versions before final RemoveAsync")
+			assert(requestedKey == key, "remove versions only for target user key")
+			if data[key] ~= nil then
+				assert(version ~= activeClaimVersion, "remove only historical versions before final RemoveAsync")
+			end
 			if failVersionDelete and version == "v2-old" then
 				failVersionDelete = false
 				error("simulated version removal transport failure")
+			end
+			if failClaimVersionDelete and data[key] == nil and version == activeClaimVersion then
+				failClaimVersionDelete = false
+				error("simulated post-RemoveAsync claim version removal failure")
 			end
 			local idx = table.find(pastVersions, version)
 			if idx then
 				table.remove(pastVersions, idx)
 			end
+			claimVersionsInHistory[version] = nil
 		end
 	end
 	return handle
@@ -186,14 +205,20 @@ assert(not versionedStore.erase(uid, function()
 end, "offline-reviewed-token"), "版情報が欠けたときは削除権の版を推測せず中断する")
 assert(data[key] and #pastVersions == 2, "版不明では現在のプロフィールも過去版も消さない")
 omitClaimInfo = false
+assert(not versionedStore.erase(uid, function()
+	assert(guilds.eraseUserEverywhere(uid), "retry related cleanup")
+	return true
+end, "offline-reviewed-token"), "post-RemoveAsync claimVersion removal failure reports incomplete erasure so claimVersion can be retried")
+assert(data[key] == nil and #pastVersions == 0, "historical versions and current key were removed before post-RemoveAsync failure")
+assert(next(claimVersionsInHistory) ~= nil, "unremoved claimVersion still remains in version history until retry")
 assert(
 	versionedStore.erase(uid, function()
 		assert(guilds.eraseUserEverywhere(uid), "retry related cleanup")
 		return true
 	end, "offline-reviewed-token"),
-	"retry completes remaining version removal and deletes profile"
+	"retry after post-RemoveAsync failure purges lingering claimVersion and temporary claimVersion"
 )
 assert(data[key] == nil and #guilds.get(former.id, true).discussion == 0, "resumed erasure reruns related cleanup before erasing profile")
-assert(#pastVersions == 0, "all historical profile versions are purged on retry")
+assert(#pastVersions == 0 and next(claimVersionsInHistory) == nil, "all historical and claim versions are purged on retry")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS 削除の部分失敗から再試行・別サーバーロック拒否・過去版消去・交流板/役職/解散ギルドの対象ID除去")

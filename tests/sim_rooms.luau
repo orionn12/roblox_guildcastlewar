@@ -122,6 +122,8 @@ if phase == "private" then
 	assert(rreq(rd, "getState").profile.room.isOwner == false, "ほかの人は追い出せない")
 	assert(keyOf(rreq(rd, "roomKick", { userId = rb.UserId })) == "room.notOwner", "作った人以外は追い出せない")
 	assert(rreq(rc, "roomKick", { userId = rd.UserId }).ok, "作った人が D を追い出す")
+	local afterKick = rreq(rc, "getState").profile.room
+	assert(afterKick and #afterKick.members == 3, "追い出し直後（移動完了前）でもルーム在室者一覧から即座に除外される")
 	local sent = false
 	for _, t in room.teleports do
 		if t.placeId == LOBBY_PLACE and table.find(t.players, "D") and not t.accessCode then

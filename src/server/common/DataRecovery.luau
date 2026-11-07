@@ -198,7 +198,7 @@ local function listAllKeys(store: DataStore, prefix: string?): { string }
 	return keys
 end
 
-local function clearOrderedStore(store: OrderedDataStore)
+local function listOrderedKeys(store: OrderedDataStore): { string }
 	local keys: { string } = {}
 	local pages = store:GetSortedAsync(true, 100)
 	while true do
@@ -210,8 +210,17 @@ local function clearOrderedStore(store: OrderedDataStore)
 		end
 		pages:AdvanceToNextPageAsync()
 	end
-	for _, key in keys do
-		store:RemoveAsync(key)
+	return keys
+end
+
+local function syncOrderedStore(store: OrderedDataStore, existingKeys: { string }, targetValues: { [string]: number })
+	for key, value in targetValues do
+		store:SetAsync(key, value)
+	end
+	for _, key in existingKeys do
+		if targetValues[key] == nil then
+			store:RemoveAsync(key)
+		end
 	end
 end
 
@@ -323,6 +332,41 @@ function Recovery.rebuildGuildIndexes(now: number?): (boolean, string?)
 		for key in nameKeys do
 			existingNames[key] = freshValue(nameStore, key)
 		end
+
+		-- OrderedDataStoreの一覧取得（GetSortedAsync）も書込み前にすべて完了させ、読取り失敗で途中書込みを残さない。
+		local rankingStore = DataStores:GetOrderedDataStore("GuildRanking_v1")
+		local existingRankingKeys = listOrderedKeys(rankingStore)
+		local recruitingStore = DataStores:GetOrderedDataStore("GuildRecruiting_v1")
+		local existingRecruitingKeys = listOrderedKeys(recruitingStore)
+		local weekStores: { [number]: OrderedDataStore } = {}
+		local existingWeekKeys: { [number]: { string } } = {}
+		for week in weeks do
+			local ws = DataStores:GetOrderedDataStore("GuildRankingWeek_" .. week)
+			weekStores[week] = ws
+			existingWeekKeys[week] = listOrderedKeys(ws)
+		end
+		local queueIndex = DataStores:GetOrderedDataStore("GuildResultQueueIndex_v1")
+		local existingQueueKeys = listOrderedKeys(queueIndex)
+
+		local targetRanking: { [string]: number } = {}
+		local targetRecruiting: { [string]: number } = {}
+		local targetWeeks: { [number]: { [string]: number } } = {}
+		for week in weeks do
+			targetWeeks[week] = {}
+		end
+		for _, guild in activeGuilds do
+			local points = if type(guild.stats) == "table" and type(guild.stats.points) == "number" then math.floor(guild.stats.points) else 0
+			targetRanking[guild.id] = points
+			if type(guild.weekly) == "table" and type(guild.weekly.week) == "number" and type(guild.weekly.points) == "number" then
+				local w = math.floor(guild.weekly.week)
+				targetWeeks[w] = targetWeeks[w] or {}
+				targetWeeks[w][guild.id] = math.floor(guild.weekly.points)
+			end
+			if guild.recruitPublished == true then
+				targetRecruiting[guild.id] = timestamp
+			end
+		end
+
 		stage = "write-failed"
 
 		for key in nameKeys do
@@ -337,30 +381,12 @@ function Recovery.rebuildGuildIndexes(now: number?): (boolean, string?)
 			end
 		end
 
-		local rankingStore = DataStores:GetOrderedDataStore("GuildRanking_v1")
-		clearOrderedStore(rankingStore)
-		local recruitingStore = DataStores:GetOrderedDataStore("GuildRecruiting_v1")
-		clearOrderedStore(recruitingStore)
-		for week in weeks do
-			clearOrderedStore(DataStores:GetOrderedDataStore("GuildRankingWeek_" .. week))
+		syncOrderedStore(rankingStore, existingRankingKeys, targetRanking)
+		syncOrderedStore(recruitingStore, existingRecruitingKeys, targetRecruiting)
+		for week, ws in weekStores do
+			syncOrderedStore(ws, existingWeekKeys[week] or {}, targetWeeks[week] or {})
 		end
-
-		for _, guild in activeGuilds do
-			local points = if type(guild.stats) == "table" and type(guild.stats.points) == "number" then math.floor(guild.stats.points) else 0
-			rankingStore:SetAsync(guild.id, points)
-			if type(guild.weekly) == "table" and type(guild.weekly.week) == "number" and type(guild.weekly.points) == "number" then
-				DataStores:GetOrderedDataStore("GuildRankingWeek_" .. math.floor(guild.weekly.week)):SetAsync(guild.id, math.floor(guild.weekly.points))
-			end
-			if guild.recruitPublished == true then
-				recruitingStore:SetAsync(guild.id, timestamp)
-			end
-		end
-
-		local queueIndex = DataStores:GetOrderedDataStore("GuildResultQueueIndex_v1")
-		clearOrderedStore(queueIndex)
-		for key, at in queueItems do
-			queueIndex:SetAsync(key, at)
-		end
+		syncOrderedStore(queueIndex, existingQueueKeys, queueItems)
 	end)
 	return ok, if ok then nil else stage
 end

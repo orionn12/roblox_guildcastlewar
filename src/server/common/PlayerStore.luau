@@ -68,6 +68,7 @@ local saving: { [Player]: boolean } = {}
 local releasing: { [Player]: boolean } = {}
 local erasing: { [number]: boolean } = {}
 local eraseTokens: { [number]: string } = {}
+local committedClaims: { [number]: string } = {}
 local beforeRelease: { (Player) -> () } = {}
 local changedEvent = Instance.new("BindableEvent")
 PlayerStore.Changed = changedEvent.Event -- (player, data)
@@ -467,11 +468,14 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 	local removed = false
 	local token = resumeToken or eraseTokens[userId] or HttpService:GenerateGUID(false)
 	erasing[userId] = true
-	-- 保存成功後に通信だけ失敗する場合も、次の再試行で同じ削除権を確認できるよう先に保持。
-	eraseTokens[userId] = token
+	-- 保存成功後に通信だけ失敗する場合も、次の再試行で同じ削除権を確認できるよう先に保持（明示再開トークン指定時は自分のトークンを上書きしない）。
+	if resumeToken == nil then
+		eraseTokens[userId] = token
+	end
 	local ok, err = pcall(function(): any
 		-- 同じキーのUpdateAsyncで削除権を確保。関連処理がyieldしても、新規読込/古い保存を止める。
 		local claimVersion: string? = nil
+		local mustMatchClaim = resumeToken ~= nil or committedClaims[userId] == token
 		local old, claimedInfo = (ds :: DataStore):UpdateAsync(key(userId), function(current: any, info: DataStoreKeyInfo?)
 			if type(current) == "table" then
 				if newerFormat(current) then
@@ -484,6 +488,9 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 					if current.erasing ~= token then
 						return nil
 					end
+				elseif mustMatchClaim then
+					-- 削除完了後に別サーバーで新規作成されたプロフィールを、古い再開トークンで消さない。
+					return nil
 				end
 			elseif current ~= nil then
 				return nil
@@ -496,6 +503,7 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 		if not old then
 			return nil
 		end
+		committedClaims[userId] = token
 		-- DataStoreKeyInfoはInstance。tableに限定すると実サーバーで削除権の版を見失う。
 		if claimedInfo and type(claimedInfo.Version) == "string" then
 			claimVersion = claimedInfo.Version
@@ -516,7 +524,8 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 		end
 		-- 過去版（ListVersionsAsync）も削除権を保持したまま先に消去し、途中失敗時は再試行可能にする（#361⑦）。
 		local rawStore = ds :: any
-		if type(rawStore.ListVersionsAsync) == "function" and type(rawStore.RemoveVersionAsync) == "function" then
+		local hasVersionApi = type(rawStore.ListVersionsAsync) == "function" and type(rawStore.RemoveVersionAsync) == "function"
+		if hasVersionApi then
 			if claimVersion == nil or claimVersion == "" then
 				error("erasure claim version unavailable")
 			end
@@ -538,8 +547,13 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 			end
 		end
 		(ds :: DataStore):RemoveAsync(key(userId))
+		-- RemoveAsyncで削除印の版が作られた直後に、元プロフィールを含む削除権の版（claimVersion）も履歴から消去する（D-13）。
+		if hasVersionApi and claimVersion ~= nil and claimVersion ~= "" then
+			rawStore:RemoveVersionAsync(key(userId), claimVersion)
+		end
 		removed = true
 		eraseTokens[userId] = nil
+		committedClaims[userId] = nil
 		return nil
 	end)
 	erasing[userId] = nil

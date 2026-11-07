@@ -32,7 +32,7 @@ local recordCache: { guildId: string, at: number, value: { [string]: any } }? = 
 local bouncing: { [Player]: boolean } = {}
 local function disconnectDenied(player: Player)
 	if player.Parent and bouncing[player] then
-		player:Kick(Locale.t("room.returnFailed"))
+		player:Kick(Locale.t("room.returnFailed", nil, Locale.fromLocaleId(player.LocaleId)))
 	end
 end
 local function bounce(player: Player)
@@ -254,7 +254,9 @@ function RoomService.stateFor(player: Player): { [string]: any }?
 	end
 	local members = {}
 	for _, p in Players:GetPlayers() do
-		table.insert(members, { userId = p.UserId, name = p.DisplayName })
+		if not bouncing[p] then
+			table.insert(members, { userId = p.UserId, name = p.DisplayName })
+		end
 	end
 	local name: string? = nil
 	if room.kind == "guild" and room.guildId then

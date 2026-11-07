@@ -418,7 +418,13 @@ handlers.privateRoom = function(player, payload)
 end
 
 handlers.roomKick = function(player, payload)
-	return RoomService.kick(player, if type(payload) == "table" then payload.userId else payload)
+	local r = RoomService.kick(player, if type(payload) == "table" then payload.userId else payload)
+	if r.ok then
+		for _, p in Players:GetPlayers() do
+			LobbyService.pushProfile(p)
+		end
+	end
+	return r
 end
 
 handlers.roomLeave = function(player)
@@ -1472,6 +1478,13 @@ function LobbyService.start()
 				notify(player, { key = why }, "info")
 			end
 			Metrics.onboarding(player, "EnterLobby")
+			if RoomService.current() then
+				for _, other in Players:GetPlayers() do
+					if other ~= player then
+						LobbyService.pushProfile(other)
+					end
+				end
+			end
 		end
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
@@ -1481,6 +1494,13 @@ function LobbyService.start()
 	Players.PlayerRemoving:Connect(function(p)
 		busy[p] = nil
 		GuildChat.remove(p)
+		if RoomService.current() then
+			for _, other in Players:GetPlayers() do
+				if other ~= p then
+					LobbyService.pushProfile(other)
+				end
+			end
+		end
 	end)
 	-- ギルドの情報（レベル・人数・承認）は時々変わるので定期的に送り直す
 	task.spawn(function()

@@ -60,5 +60,9 @@ assert(otherHumanoid.NameDisplayDistance == 0, "標準名の距離が更新さ�
 tag.Destroying:Fire()
 rt:run(0.1)
 assert(otherHumanoid.NameDisplayDistance == 40, "勧誘名の破棄時は最新の標準距離に戻す")
+-- 相手が退出（PlayerRemoving）したときも頭上勧誘タグを破棄する。
+rt:removePlayer(other)
+rt:run(0.1)
+assert(pg:FindFirstChild("InviteHead_" .. other.UserId) == nil, "相手退出時に頭上勧誘タグを破棄する")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("✓ 頭上勧誘・対象選択・戦闘中非表示/雑談復帰・本人同意/見送り UI OK")

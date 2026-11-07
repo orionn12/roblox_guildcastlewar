@@ -52,6 +52,8 @@ end)
 assert(second.load(fresh), "a new profile is allowed only after erasure has finished")
 assert(second.release(fresh))
 b:removePlayer(fresh)
+assert(not first.erase(uid, nil, "interrupted-server-token"), "stale resume token must not erase a fresh post-erasure profile without matching erasing marker")
+assert(bucket[key] ~= nil and bucket[key].erasing == nil, "fresh post-erasure profile remains intact")
 bucket[key].erasing = "interrupted-server-token"
 bucket[key].lock = { jobId = "erase:interrupted-server-token", at = a.baseTime - 200 }
 assert(not first.erase(uid), "timeout alone does not grant takeover of a potentially live deletion")
