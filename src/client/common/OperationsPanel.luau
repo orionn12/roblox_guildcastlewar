@@ -178,7 +178,13 @@ function Panel.inbox(screen: ScreenGui)
 		end
 		for i = (page - 1) * 50 + 1, math.min(page * 50, #messages) do
 			local row = messages[i]
-			Ui.text(list, os.date("!%m/%d %H:%M", row.at) .. " UTC / " .. L("ops.kind." .. row.kind) .. "\n" .. row.text, {
+			-- 送った人（名前は保存せず、受信箱を開いたときにサーバーがUserIdから引いたもの。8.6）
+			local sender = if type(row.senderName) == "string"
+				then L("ops.sender", { display = row.senderDisplayName or row.senderName, name = row.senderName, id = row.userId })
+				elseif type(row.userId) == "number" then L("ops.senderId", { id = row.userId })
+				else nil
+			local header = os.date("!%m/%d %H:%M", row.at) .. " UTC / " .. L("ops.kind." .. row.kind)
+			Ui.text(list, header .. (if sender then "\n" .. sender else "") .. "\n" .. row.text, {
 				Size = UDim2.new(1, -8, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				TextWrapped = true,

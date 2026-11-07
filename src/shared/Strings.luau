@@ -311,6 +311,8 @@ local S: { [string]: Entry } = {
 		ja = "意見・要望や不具合の報告を受け付けています。個別の返信はしていません。いただいた内容はゲームの改善に使います。",
 		en = "Send feedback, suggestions or bug reports. We do not reply individually; your message helps us improve the game.",
 	},
+	["ops.sender"] = { ja = "送った人：{display}（@{name}・UserId {id}）", en = "From: {display} (@{name}, UserId {id})" },
+	["ops.senderId"] = { ja = "送った人：UserId {id}", en = "From: UserId {id}" },
 	-- 以前に届いた問い合わせ（11/8に区分をなくした）を受信箱で読むための表示
 	["ops.kind.inquiry"] = { ja = "種類：問い合わせ（旧）", en = "Category: Inquiry (old)" },
 	["ops.inbox"] = { ja = "届いたメッセージ（7日間）", en = "Message inbox (7 days)" },

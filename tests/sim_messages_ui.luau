@@ -87,6 +87,24 @@ rt:run(1)
 rt:run(11)
 local legacy = rt:invokeServer("Operations", sender, "submit", { kind = "inquiry", text = "legacy-inquiry" })
 assert(legacy and not legacy.ok, "問い合わせの区分はサーバーでも受け付けない")
+-- 名前を引けない人（Robloxから情報が返らない）はUserIdだけを出す
+local quiet = rt:addPlayer("QuietUser")
+rt:run(11)
+assert(rt:invokeServer("Operations", quiet, "submit", { kind = "other", text = "quiet-message" }).ok, "2人目も送れる")
+-- 受信箱を開いたときだけ、UserIdから名前を引く（保存はしない。8.6）
+local senderLookups = 0
+rt.services.UserService = {
+	GetUserInfosByUserIdsAsync = function(_, ids)
+		local infos = {}
+		for _, id in ids do
+			if id == sender.UserId then
+				senderLookups += 1
+				table.insert(infos, { Id = id, Username = "SenderUser", DisplayName = "送信者さん" })
+			end
+		end
+		return infos
+	end,
+}
 
 for _, adminId in { 3898935579, 3844597244 } do
 	local otherAdmin = rt:addPlayer("Admin_" .. adminId, function(p)
@@ -107,10 +125,21 @@ for _, adminId in { 3898935579, 3844597244 } do
 	rt:run(1)
 	adminPanel.inbox(adminScreen)
 	assert(adminHasText("real-bug-from-sender"), "別管理者の受信箱に保存済みの意見が表示される")
+	assert(
+		adminHasText("送った人：送信者さん（@SenderUser・UserId " .. sender.UserId .. "）"),
+		"送った人の表示名・ユーザー名・UserIdが出る"
+	)
+	assert(adminHasText("送った人：UserId " .. quiet.UserId), "名前を引けない人はUserIdだけ")
 	assert(not adminHasText("legacy-inquiry"), "受け付けなかった問い合わせは保存されない")
 end
 
+assert(senderLookups == 1, "引けた名前は覚えておき、2人目の管理者が開いても引き直さない")
+local saved = rt.requireInstance(rt.game.ServerScriptService.Common.OperationsStore).snapshot()
+assert(saved.ok and #saved.feedback >= 2, "保存された意見を読める")
+for _, row in saved.feedback do
+	assert(row.senderName == nil and row.senderDisplayName == nil, "名前は保存しない（受信箱を開いたときだけ引く）")
+end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print(
-	"PASS メッセージは意見・要望の1区分（返信しない案内・問い合わせ拒否）・別管理者の受信一覧・外部連絡先なし案内文・旧記録互換"
+	"PASS メッセージは意見・要望の1区分（返信しない案内・問い合わせ拒否）・別管理者の受信一覧と送った人の名前（保存しない）・外部連絡先なし案内文・旧記録互換"
 )
