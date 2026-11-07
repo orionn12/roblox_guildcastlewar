@@ -23,21 +23,15 @@ assert(not request(user, "submit", { kind = "bug", text = "not filtered" }).ok, 
 rt.services.TextService.FilterStringAsync = function(service, text, ...)
 	return filter(service, string.gsub(text, "unsafe", "###"), ...)
 end
-for _, kind in { "bug", "inquiry", "request" } do
-	assert(request(user, "submit", { kind = kind, text = "unsafe" }).ok, "feedback and inquiries share the saved daily quota")
+assert(not request(user, "submit", { kind = "inquiry", text = "unsafe" }).ok, "the inquiry category was removed (8.6, 11/8)")
+for _, kind in { "bug", "other", "request" } do
+	assert(request(user, "submit", { kind = kind, text = "unsafe" }).ok, "feedback kinds share the saved daily quota")
 end
 local exceeded = request(user, "submit", { kind = "other", text = "fourth" })
 assert(not exceeded.ok and exceeded.message == "ops.dailyLimit", "daily quota is enforced in saved data")
 local snapshot = request(owner, "snapshot")
 assert(snapshot.ok and not snapshot.temporary and #snapshot.feedback == 3, "admin reads persistent feedback")
 assert(snapshot.feedback[1].text == "###", "only filtered text was persisted")
-local inquiries = 0
-for _, row in snapshot.feedback do
-	if row.kind == "inquiry" then
-		inquiries += 1
-	end
-end
-assert(inquiries == 1, "inquiries retain their category in persistent storage")
 for _, id in { 3844597244, 3898935579 } do
 	local admin = rt:addPlayer("AdditionalAdmin", function(p)
 		p.UserId = id

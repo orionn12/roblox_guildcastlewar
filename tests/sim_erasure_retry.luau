@@ -208,102 +208,50 @@ local function resume(token)
 end
 resume("incorrect-token")
 assert(data[key] and #formerRaw.discussion == 1, "incorrect resume token cannot delete profile or related posts")
-local pastVersions = { "v1-old", "v2-old", "v3-old" }
-local failVersionDelete = true
-local failClaimVersionDelete = true
-local omitClaimInfo = false
-local claimSeq = 3
-local activeClaimVersion = "v4-claim"
-local claimVersionsInHistory: { [string]: boolean } = {}
+-- 11/8 ユーザー決定（7.2）：削除は今の保存データだけを消し、過去版には触れない（Robloxが30日で自動で消す）。
+-- 過去版の一覧・削除の命令が呼ばれないこと、今のデータを消す呼び出しが失敗したら削除権を残して再試行できることを確かめる。
+local versionCalls = 0
+local failRemove = true
 local getStore = rt.services.DataStoreService.GetDataStore
 rt.services.DataStoreService.GetDataStore = function(service, name)
 	local handle = getStore(service, name)
 	if name == "PlayerData_v1" then
-		local rawUpdate = handle.UpdateAsync
-		function handle.UpdateAsync(self, requestedKey, fn)
-			local updated = rawUpdate(self, requestedKey, fn)
-			if updated and not omitClaimInfo then
-				claimSeq += 1
-				activeClaimVersion = "v" .. tostring(claimSeq) .. "-claim"
-				claimVersionsInHistory[activeClaimVersion] = true
-			end
-			-- 実際のDataStoreKeyInfoはtableでなく情報オブジェクト。
-			local info = newproxy(true)
-			getmetatable(info).__index = { Version = activeClaimVersion }
-			return updated, if updated and not omitClaimInfo then info else nil
+		function handle.ListVersionsAsync()
+			versionCalls += 1
+			error("past versions must not be listed during erasure")
 		end
-		function handle.ListVersionsAsync(_, requestedKey, _, _, _, pageSize)
-			assert(requestedKey == key, "list versions for target user key")
-			local list = {}
-			for _, v in pastVersions do
-				table.insert(list, { Version = v, IsDeleted = false })
-			end
-			for v in claimVersionsInHistory do
-				table.insert(list, { Version = v, IsDeleted = false })
-			end
-			local size, offset = pageSize or 50, 1
-			local pages = { IsFinished = #list <= size }
-			function pages:GetCurrentPage()
-				local rows = {}
-				for i = offset, math.min(offset + size - 1, #list) do
-					table.insert(rows, list[i])
-				end
-				return rows
-			end
-			function pages:AdvanceToNextPageAsync()
-				offset += size
-				self.IsFinished = offset + size > #list
-			end
-			return pages
+		function handle.RemoveVersionAsync()
+			versionCalls += 1
+			error("past versions must not be removed during erasure")
 		end
-		function handle.RemoveVersionAsync(_, requestedKey, version)
-			assert(requestedKey == key, "remove versions only for target user key")
-			if data[key] ~= nil then
-				assert(version ~= activeClaimVersion, "remove only historical versions before final RemoveAsync")
+		local rawRemove = handle.RemoveAsync
+		function handle.RemoveAsync(self, requestedKey)
+			assert(requestedKey == key, "remove only the target user key")
+			if failRemove then
+				failRemove = false
+				error("simulated RemoveAsync transport failure")
 			end
-			if failVersionDelete and version == "v2-old" then
-				failVersionDelete = false
-				error("simulated version removal transport failure")
-			end
-			if failClaimVersionDelete and data[key] == nil and version == activeClaimVersion then
-				failClaimVersionDelete = false
-				error("simulated post-RemoveAsync claim version removal failure")
-			end
-			local idx = table.find(pastVersions, version)
-			if idx then
-				table.remove(pastVersions, idx)
-			end
-			claimVersionsInHistory[version] = nil
+			return rawRemove(self, requestedKey)
 		end
 	end
 	return handle
 end
 local versionedStore = rt:require({ modules = {}, values = rt.server.values }, common.PlayerStore)
 assert(not versionedStore.erase(uid, function()
+	assert(guilds.eraseUserEverywhere(uid), "related cleanup")
 	return true
-end, "offline-reviewed-token"), "version removal transport failure aborts erasure before final RemoveAsync")
-assert(data[key] ~= nil and data[key].erasing == "offline-reviewed-token", "failed version deletion retains claim for retry")
-assert(#pastVersions == 2, "first version removed before simulated failure on second version")
-omitClaimInfo = true
-assert(not versionedStore.erase(uid, function()
-	return true
-end, "offline-reviewed-token"), "版情報が欠けたときは削除権の版を推測せず中断する")
-assert(data[key] and #pastVersions == 2, "版不明では現在のプロフィールも過去版も消さない")
-omitClaimInfo = false
-assert(not versionedStore.erase(uid, function()
-	assert(guilds.eraseUserEverywhere(uid), "retry related cleanup")
-	return true
-end, "offline-reviewed-token"), "post-RemoveAsync claimVersion removal failure reports incomplete erasure so claimVersion can be retried")
-assert(data[key] == nil and #pastVersions == 0, "historical versions and current key were removed before post-RemoveAsync failure")
-assert(next(claimVersionsInHistory) ~= nil, "unremoved claimVersion still remains in version history until retry")
+end, "offline-reviewed-token"), "RemoveAsync failure reports incomplete erasure")
+assert(data[key] ~= nil and data[key].erasing == "offline-reviewed-token", "failed removal retains the claim for retry")
 assert(
 	versionedStore.erase(uid, function()
 		assert(guilds.eraseUserEverywhere(uid), "retry related cleanup")
 		return true
 	end, "offline-reviewed-token"),
-	"retry after post-RemoveAsync failure purges lingering claimVersion and temporary claimVersion"
+	"retry finishes erasure"
 )
 assert(data[key] == nil and #guilds.get(former.id, true).discussion == 0, "resumed erasure reruns related cleanup before erasing profile")
-assert(#pastVersions == 0 and next(claimVersionsInHistory) == nil, "all historical and claim versions are purged on retry")
+assert(versionCalls == 0, "erasure never lists or removes past versions")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS 削除の部分失敗から再試行・別サーバーロック拒否・過去版消去・交流板/役職/解散ギルドの対象ID除去")
+print(
+	"PASS 削除の部分失敗から再試行・別サーバーロック拒否・過去版に触れない・交流板/役職/解散ギルドの対象ID除去"
+)

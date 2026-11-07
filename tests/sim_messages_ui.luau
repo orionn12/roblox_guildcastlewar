@@ -5,6 +5,7 @@ local rt = Runtime.new()
 rt:mountProject("lobby.project.json")
 local shared = rt.game.ReplicatedStorage.Shared
 local net = rt.requireInstance(shared.Net)
+local locale = rt.requireInstance(shared.Locale)
 net.setup()
 local rows, sent = {}, {}
 for i = 1, 52 do
@@ -36,27 +37,34 @@ local function hasText(text)
 	end
 	return false
 end
+-- 11/8 ユーザー決定（8.6）：メッセージは「意見・要望」の1つだけ。問い合わせの区分はなく、個別の返信をしないと書いてある
 panel.feedback(screen)
-rt:click(find("MessageInquiry"))
-find("OperationsInput").Text = "question"
-rt:click(find("FeedbackSend"))
-assert(sent[1].kind == "inquiry" and sent[1].text == "question", "inquiry tab submits the inquiry category")
-panel.feedback(screen)
+assert(not screen:FindFirstChild("MessageInquiry", true) and not screen:FindFirstChild("MessageFeedback", true), "区分の切り替えはない")
+assert(find("FeedbackNoReply").Text:find("個別の返信はしていません", 1, true), "個別の返信はしないと書いてある")
 find("OperationsInput").Text = "suggestion"
 rt:click(find("FeedbackSend"))
-assert(sent[2].kind == "bug", "feedback tab keeps the legacy categories")
+assert(sent[1].kind == "bug" and sent[1].text == "suggestion", "意見・要望の種類で送る")
+for _ = 1, 3 do
+	rt:click(find("FeedbackKind"))
+end
+assert(not find("FeedbackKind").Text:find("問い合わせ", 1, true), "種類の切り替えにも問い合わせはない")
 panel.inbox(screen)
-assert(not find("InboxFeedback").Active and find("InboxInquiry").Active, "default inbox marks feedback tab as selected")
-assert(hasText("feedback-1") and not hasText("inquiry-only"), "default inbox excludes inquiries")
-rt:click(find("InboxInquiry"))
-assert(find("InboxFeedback").Active and not find("InboxInquiry").Active, "inquiry inbox marks inquiry tab as selected")
-assert(hasText("inquiry-only") and not hasText("feedback-1"), "inquiry inbox excludes old feedback")
-rt:click(find("InboxFeedback"))
-assert(not find("InboxFeedback").Active and find("InboxInquiry").Active, "switching categories restores feedback tab selection")
-assert(hasText("feedback-1") and not hasText("inquiry-only"), "switching categories restores the first feedback page")
+assert(not screen:FindFirstChild("InboxInquiry", true) and not screen:FindFirstChild("InboxFeedback", true), "受信箱にも区分のタブはない")
+assert(hasText("feedback-1") and not hasText("feedback-51"), "1ページ目は50件まで")
+local nextButton
+for _, item in screen:GetDescendants() do
+	if item:IsA("TextButton") and item.Text == locale.t("ops.next") then
+		nextButton = item
+	end
+end
+assert(nextButton, "2ページ目へのボタン")
+rt:click(nextButton)
+assert(
+	hasText("feedback-52") and hasText("inquiry-only") and hasText("問い合わせ（旧）"),
+	"以前の問い合わせも、旧の表示つきで同じ一覧に出る"
+)
 
--- #362・8.6：本物の OperationsService / OperationsStore を通して、一般利用者が送った問い合わせ・意見を「別の管理者」の受信箱UIで読めることと、案内文に外部連絡先がないことを確認する
-local locale = rt.requireInstance(shared.Locale)
+-- #362・8.6：本物の OperationsService / OperationsStore を通して、一般利用者が送った意見を「別の管理者」の受信箱UIで読めることと、案内文に外部連絡先がないことを確認する
 for _, lang in { "ja", "en" } do
 	local kickMsg = locale.t("kick.invalidProfile", nil, lang)
 	assert(type(kickMsg) == "string" and #kickMsg > 0, "kick.invalidProfile exists for " .. lang)
@@ -71,14 +79,14 @@ local senderPanel = rt:require(senderCtx, rt.game.ReplicatedStorage.ClientCommon
 local senderScreen = roblox.Instance.new("ScreenGui")
 senderScreen.Parent = sender:FindFirstChild("PlayerGui")
 
-senderPanel.feedback(senderScreen, true)
-senderScreen:FindFirstChild("OperationsInput", true).Text = "real-inquiry-from-sender"
-rt:click(senderScreen:FindFirstChild("FeedbackSend", true))
-rt:run(11)
-senderPanel.feedback(senderScreen, false)
+senderPanel.feedback(senderScreen)
 senderScreen:FindFirstChild("OperationsInput", true).Text = "real-bug-from-sender"
 rt:click(senderScreen:FindFirstChild("FeedbackSend", true))
 rt:run(1)
+-- 古いクライアントが「問い合わせ」を送っても、サーバーは受け付けない
+rt:run(11)
+local legacy = rt:invokeServer("Operations", sender, "submit", { kind = "inquiry", text = "legacy-inquiry" })
+assert(legacy and not legacy.ok, "問い合わせの区分はサーバーでも受け付けない")
 
 for _, adminId in { 3898935579, 3844597244 } do
 	local otherAdmin = rt:addPlayer("Admin_" .. adminId, function(p)
@@ -98,16 +106,11 @@ for _, adminId in { 3898935579, 3844597244 } do
 	end
 	rt:run(1)
 	adminPanel.inbox(adminScreen)
-	assert(
-		adminHasText("real-bug-from-sender") and not adminHasText("real-inquiry-from-sender"),
-		"別管理者のご意見タブに保存済みの意見が表示される"
-	)
-	rt:click(adminScreen:FindFirstChild("InboxInquiry", true))
-	assert(
-		adminHasText("real-inquiry-from-sender") and not adminHasText("real-bug-from-sender"),
-		"別管理者の問い合わせタブに保存済みの問い合わせが表示される"
-	)
+	assert(adminHasText("real-bug-from-sender"), "別管理者の受信箱に保存済みの意見が表示される")
+	assert(not adminHasText("legacy-inquiry"), "受け付けなかった問い合わせは保存されない")
 end
 
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS メッセージ2区分の送信・別管理者による保存済み受信一覧の確認・外部連絡先なし案内文・旧記録互換")
+print(
+	"PASS メッセージは意見・要望の1区分（返信しない案内・問い合わせ拒否）・別管理者の受信一覧・外部連絡先なし案内文・旧記録互換"
+)

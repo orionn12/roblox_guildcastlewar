@@ -474,9 +474,8 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 	end
 	local ok, err = pcall(function(): any
 		-- 同じキーのUpdateAsyncで削除権を確保。関連処理がyieldしても、新規読込/古い保存を止める。
-		local claimVersion: string? = nil
 		local mustMatchClaim = resumeToken ~= nil or committedClaims[userId] == token
-		local old, claimedInfo = (ds :: DataStore):UpdateAsync(key(userId), function(current: any, info: DataStoreKeyInfo?)
+		local old = (ds :: DataStore):UpdateAsync(key(userId), function(current: any, info: DataStoreKeyInfo?)
 			if type(current) == "table" then
 				if newerFormat(current) then
 					return nil
@@ -504,10 +503,6 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 			return nil
 		end
 		committedClaims[userId] = token
-		-- DataStoreKeyInfoはInstance。tableに限定すると実サーバーで削除権の版を見失う。
-		if claimedInfo and type(claimedInfo.Version) == "string" then
-			claimVersion = claimedInfo.Version
-		end
 		if type(old) == "table" then
 			for _, id in old.guildIds or {} do
 				add(id)
@@ -522,48 +517,9 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 		if beforeDelete and not beforeDelete(guilds) then
 			return nil
 		end
-		-- 過去版（ListVersionsAsync）も削除権を保持したまま先に消去し、途中失敗時は再試行可能にする（#361⑦）。
-		local rawStore = ds :: any
-		local hasVersionApi = type(rawStore.ListVersionsAsync) == "function" and type(rawStore.RemoveVersionAsync) == "function"
-		local function listVersions(): { string }
-			local versions: { string } = {}
-			local pages = rawStore:ListVersionsAsync(key(userId), Enum.SortDirection.Ascending, nil, nil, 50)
-			while true do
-				for _, entry in pages:GetCurrentPage() do
-					if type(entry.Version) == "string" and entry.Version ~= "" then
-						table.insert(versions, entry.Version)
-					end
-				end
-				if pages.IsFinished then
-					break
-				end
-				pages:AdvanceToNextPageAsync()
-			end
-			return versions
-		end
-		if hasVersionApi then
-			if claimVersion == nil or claimVersion == "" then
-				error("erasure claim version unavailable")
-			end
-			for _, version in listVersions() do
-				if version ~= claimVersion then
-					rawStore:RemoveVersionAsync(key(userId), version)
-				end
-			end
-		end
+		-- 今の保存データだけを消す。過去版には触れない（11/8 ユーザー決定・7.2）。過去版はRobloxが上書きの30日後に自動で消し、
+		-- その間は間違えて消したときに戻せる。過去版を消す命令（RemoveVersionAsync）は非推奨で、本物での挙動も確かめられないため使わない。
 		(ds :: DataStore):RemoveAsync(key(userId))
-		-- RemoveAsyncで削除印の版が作られた直後に、元プロフィールを含む削除権の版（claimVersion）も履歴から消去する（D-13）。
-		-- 実際のDataStoreは各キーのUTCの1時間ごとに版を作り、同じ時間の後の書き込みはその版を上書きする。削除権の確保と
-		-- 削除印はふつう同じ時間に入るので、削除権の版はもう一覧にない。一覧に残っているのに消せなかったときだけ失敗にする
-		-- （ここで失敗し続けると、データは消えているのに削除が終わらない。11/7 Claude・sim_erasure_hourly）。
-		if hasVersionApi and claimVersion ~= nil and claimVersion ~= "" then
-			local claimRemoved, claimErr = pcall(function()
-				rawStore:RemoveVersionAsync(key(userId), claimVersion)
-			end)
-			if not claimRemoved and table.find(listVersions(), claimVersion :: string) then
-				error(claimErr)
-			end
-		end
 		removed = true
 		eraseTokens[userId] = nil
 		committedClaims[userId] = nil

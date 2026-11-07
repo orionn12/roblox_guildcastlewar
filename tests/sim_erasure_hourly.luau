@@ -1,10 +1,9 @@
 --!strict
 -- 削除の依頼（#361⑦）を、実際のDataStoreの過去版の作られ方で確かめる。
 -- 公式（versioning-listing-and-caching）：過去版は「各キーのUTCの1時間ごとの最初の書き込み」で作られ、
--- 同じ1時間の後の書き込みはその版を上書きする。削除は数秒で終わるため、削除権の確保（UpdateAsync）と
--- RemoveAsync は同じ1時間に入り、削除権の版は削除印で上書きされて一覧から消える。
--- RemoveVersionAsync の細かい挙動は公式に書かれていないので、ここでは厳しい側に寄せる：
--- 一覧にない版・最新の版を消そうとするとエラーにする。
+-- 同じ1時間の後の書き込みはその版を上書きする。上書きされた版は30日後に自動で消える。
+-- 11/8 ユーザー決定（7.2）：削除は今の保存データだけを消し、過去版には触れない。
+-- 過去版を一覧・削除する命令が呼ばれず、30日の間は過去版から戻せることを確かめる。
 local Runtime = require("./sim/Runtime")
 local rt = Runtime.new({ live = true, jobId = "erasure-hourly" })
 rt:mountProject("lobby.project.json")
@@ -15,6 +14,7 @@ local histories: { [string]: { Entry } } = {}
 local seq = 0
 local removeLatestTried = 0
 local removeMissingTried = 0
+local versionApiCalls = 0
 
 local function hourNow(): number
 	return math.floor((rt.baseTime + rt.now) / 3600)
@@ -58,6 +58,7 @@ rt.services.DataStoreService.GetDataStore = function(service, name)
 		return old
 	end
 	function handle.ListVersionsAsync(_, k, _, _, _, pageSize)
+		versionApiCalls += 1
 		local list = {}
 		for _, e in histories[k] or {} do
 			table.insert(list, { Version = e.Version, IsDeleted = e.IsDeleted })
@@ -78,6 +79,7 @@ rt.services.DataStoreService.GetDataStore = function(service, name)
 		return pages
 	end
 	function handle.RemoveVersionAsync(_, k, version)
+		versionApiCalls += 1
 		local list = histories[k] or {}
 		for i, e in list do
 			if e.Version == version then
@@ -123,68 +125,29 @@ end
 local uid1, key1 = prepare("HoursAgo")
 rt.now += 3 * 3600
 assert(hourNow() > histories[key1][#histories[key1]].hour, "前提：最後の保存は前の時間")
-local ok1 = store.erase(uid1, function()
-	return true
-end)
-assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-assert(ok1, "削除権の版が削除印で上書きされて一覧から消えても、削除は完了と報告する")
-assert(data[key1] == nil, "現在のプロフィールは消える")
-assert(not hasProfileCopy(key1), "プロフィールの中身を持つ過去版が残らない")
-assert(removeLatestTried == 0, "最新の版（現在の値・削除印）は消そうとしない")
-assert(removeMissingTried == 1, "削除権の版は削除印で上書き済みで、消そうとするとエラーになる場面を通った")
-
--- ② 抜けた直後（同じ1時間）に削除の依頼が来た人：プロフィールの保存と削除権・削除印が同じ時間の版になる
-local before = removeMissingTried
-local uid2, key2 = prepare("SameHour")
-rt:run(5)
-local ok2 = store.erase(uid2, function()
-	return true
-end)
-assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-assert(ok2, "同じ1時間の中でも削除は完了する")
-assert(data[key2] == nil and not hasProfileCopy(key2), "プロフィールも、その中身を持つ過去版も残らない")
-assert(removeLatestTried == 0, "最新の版は消そうとしない")
-assert(removeMissingTried == before + 1, "同じ時間でも、削除権の版は削除印で上書き済み（エラーでも止まらない）")
-
--- ③ 削除権の版の削除が本当に失敗した（一覧に残っている）ときは、完了と報告しない
-local uid3, key3 = prepare("RealFailure")
-rt.now += 2 * 3600
-local flaky = true
-local getHandle = rt.services.DataStoreService.GetDataStore
-rt.services.DataStoreService.GetDataStore = function(service, name)
-	local handle = getHandle(service, name)
-	if name == "PlayerData_v1" then
-		local rawRemove = handle.RemoveAsync
-		local rawRemoveVersion = handle.RemoveVersionAsync
-		function handle.RemoveAsync(self, k)
-			-- 時間の境目をまたいだ場合：削除印が次の時間の版になり、削除権の版が一覧に残る
-			rt.now += 3600
-			return rawRemove(self, k)
-		end
-		function handle.RemoveVersionAsync(self, k, version)
-			if flaky and data[k] == nil then
-				flaky = false
-				error("simulated transport failure")
-			end
-			return rawRemoveVersion(self, k, version)
-		end
-	end
-	return handle
-end
-local strictStore = rt:require({ modules = {}, values = rt.server.values }, common.PlayerStore)
-assert(not strictStore.erase(uid3, function()
-	return true
-end), "削除権の版が一覧に残ったまま消せなかったら、完了と報告しない")
-assert(data[key3] == nil and hasProfileCopy(key3), "前提：中身を持つ削除権の版が残っている")
 assert(
-	strictStore.erase(uid3, function()
+	store.erase(uid1, function()
 		return true
 	end),
-	"再試行で削除権の版も消して完了する"
+	"削除は完了する"
 )
-assert(data[key3] == nil and not hasProfileCopy(key3), "再試行のあと、中身を持つ過去版は残らない")
-assert(removeLatestTried == 0, "最新の版は消そうとしない")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print(
-	"PASS 削除：1時間ごとの過去版（同じ時間は上書き）でも、削除権の版が消えた場合は完了・残った場合は再試行で消す"
+assert(data[key1] == nil, "現在のプロフィールは消える")
+assert(hasProfileCopy(key1), "過去版は残る（30日で自動で消えるまで、間違えたときに戻せる）")
+local list1 = histories[key1]
+assert(list1[#list1].IsDeleted, "最新の版は削除印")
+
+-- ② 抜けた直後（同じ1時間）に削除の依頼が来た人
+local uid2, key2 = prepare("SameHour")
+rt:run(5)
+assert(
+	store.erase(uid2, function()
+		return true
+	end),
+	"同じ1時間の中でも削除は完了する"
 )
+assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
+assert(data[key2] == nil, "現在のプロフィールは消える")
+
+assert(versionApiCalls == 0 and removeLatestTried == 0 and removeMissingTried == 0, "削除で過去版の一覧・削除の命令を呼ばない")
+print("PASS 削除：1時間ごとの過去版があっても、今のデータだけを消し、過去版には触れない")
