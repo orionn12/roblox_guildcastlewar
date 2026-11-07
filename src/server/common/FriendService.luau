@@ -179,9 +179,10 @@ function Service.start(leaveFlag: ((Player) -> ())?)
 				local id = Service.inviter(player)
 				local target = if id then Bridge.getFriendPresence(id) else nil
 				local data = Store.get(player)
+				local canJoin = target and (target.place == Config.BattlePlaceId or (target.lobbyJob ~= nil and target.lobbyJob ~= game.JobId))
 				return {
 					ok = true,
-					target = if target and data and data.starterChosen then { name = target.name, battle = target.place == Config.BattlePlaceId } else nil,
+					target = if canJoin and data and data.starterChosen then { name = target.name, battle = target.place == Config.BattlePlaceId } else nil,
 				}
 			elseif action == "join" then
 				local ok, message = Service.join(player)
