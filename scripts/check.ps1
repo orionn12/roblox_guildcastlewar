@@ -32,6 +32,7 @@ try {
     Invoke-Check lune @('run', 'tests/sim_oct29_defenders.luau', 'manual')
     Invoke-Check lune @('run', 'tests/sim_oct28_guard_rewards.luau')
     Invoke-Check lune @('run', 'tests/sim_oct28_social_stats.luau')
+    Invoke-Check lune @('run', 'tests/sim_oct28_social_stats.luau', 'referral')
     Invoke-Check lune @('run', 'tests/sim_oct28_invite_prompt.luau')
     Invoke-Check lune @('run', 'tests/sim_oct28_invite_prompt.luau', 'unsupported')
     Invoke-Check lune @('run', 'tests/sim_company_skills.luau')

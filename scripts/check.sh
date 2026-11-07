@@ -30,6 +30,7 @@ echo "== テスト (Lune)"
 "$T/lune" run tests/sim_oct29_defenders.luau manual
 "$T/lune" run tests/sim_oct28_guard_rewards.luau
 "$T/lune" run tests/sim_oct28_social_stats.luau
+"$T/lune" run tests/sim_oct28_social_stats.luau referral
 "$T/lune" run tests/sim_oct28_invite_prompt.luau
 "$T/lune" run tests/sim_oct28_invite_prompt.luau unsupported
 "$T/lune" run tests/sim_company_skills.luau

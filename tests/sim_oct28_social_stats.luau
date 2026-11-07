@@ -1,5 +1,6 @@
 --!strict
 local Runtime = require("./sim/Runtime")
+local nativeReferral = require("@lune/process").args[1] == "referral"
 local rt = Runtime.new({ live = true, jobId = "invite-lobby", placeId = 111, gameId = 777 })
 rt:mountProject("lobby.project.json")
 local rep = rt.game.ReplicatedStorage
@@ -25,13 +26,41 @@ local launch = assert(bridge.createInviteLaunch(host.UserId))
 assert(#launch <= 200, "Official launch-data size limit")
 for _, p in { member, merc, stranger } do
 	p.GetJoinData = function()
-		return { LaunchData = launch }
+		return if nativeReferral then { ReferredByPlayerId = host.UserId } else { LaunchData = launch }
 	end
 end
 rt.friends[host.UserId .. ":" .. member.UserId] = true
 rt.friends[host.UserId .. ":" .. merc.UserId] = true
 assert(friend.inviter(stranger) == nil, "友達でない相手の申告は拒否")
-assert(friend.inviter(member) == host.UserId, "Server-issued launch reference and friendship are both verified")
+assert(
+	friend.inviter(member) == host.UserId,
+	if nativeReferral then "Official referral and friendship are both verified" else "Server-issued launch reference and friendship are both verified"
+)
+if nativeReferral then
+	local malformed = rt:addPlayer("MalformedReferral")
+	local friendshipCalls = 0
+	malformed.IsFriendsWithAsync = function()
+		friendshipCalls += 1
+		return true
+	end
+	for _, value in { 0, -1, math.huge, 0 / 0, 1.5, tostring(host.UserId), malformed.UserId } do
+		malformed.GetJoinData = function()
+			return { ReferredByPlayerId = value }
+		end
+		assert(friend.inviter(malformed) == nil, "invalid and self referrals are rejected")
+	end
+	assert(friendshipCalls == 0, "invalid IDs never reach the friendship API")
+	malformed.GetJoinData = function()
+		return nil
+	end
+	assert(friend.inviter(malformed) == nil, "unavailable join data is rejected safely")
+	local precedence = rt:addPlayer("ReferralPrecedence")
+	rt.friends[host.UserId .. ":" .. precedence.UserId] = true
+	precedence.GetJoinData = function()
+		return { LaunchData = launch, ReferredByPlayerId = precedence.UserId }
+	end
+	assert(friend.inviter(precedence) == host.UserId, "server-issued launch references keep priority")
+end
 bridge.setFriendPresence(
 	host.UserId,
 	{ name = host.DisplayName, place = 222, privateId = "battle", team = guild.id, guild = guild.id, lobbyJob = "invite-lobby" }
