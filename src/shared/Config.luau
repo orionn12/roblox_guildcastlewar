@@ -177,6 +177,7 @@ Config.Lobby = {
 	StudioBattlePreview = true, -- Studioでもロビーから実際の戦場へ移行する
 	FlagTtlSeconds = 90,
 	PollSeconds = 3,
+	GuildRoomRecheckSeconds = 10, -- ギルドルームでギルドを読めなかったとき、追い出さずに確かめ直すまでの秒数
 }
 
 Config.Gacha = {

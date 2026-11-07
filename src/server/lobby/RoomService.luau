@@ -117,6 +117,23 @@ local function go(player: Player, room: MatchBridge.Room): Result
 	return { ok = true, message = { key = "room.going" } }
 end
 
+-- そのギルドの現役メンバーなら、ギルドを返す。キャッシュ（最大30秒）にいなければ最新を読み直してから決める。
+-- 別サーバーで承認された直後の人を、古いキャッシュで断らないため（11/7 Claude）。読めなかったときは loaded=false。
+local function memberGuild(gid: string, userId: number): (any?, boolean)
+	local function isMember(g: any): boolean
+		return g ~= nil and not g.dissolved and g.members ~= nil and g.members[tostring(userId)] ~= nil
+	end
+	local g, loaded = GuildStore.read(gid)
+	if loaded and isMember(g) then
+		return g, true
+	end
+	g, loaded = GuildStore.read(gid, true)
+	if not loaded then
+		return nil, false
+	end
+	return if isMember(g) then g else nil, true
+end
+
 -- ギルドルームへ（選択中のギルドのメンバーだけ）
 function RoomService.enterGuild(player: Player): Result
 	local data = PlayerStore.get(player)
@@ -124,11 +141,11 @@ function RoomService.enterGuild(player: Player): Result
 	if gid == "" or not data or not table.find(data.guildIds, gid) then
 		return fail("room.needGuild")
 	end
-	local g, loaded = GuildStore.read(gid)
+	local g, loaded = memberGuild(gid, player.UserId)
 	if not loaded then
 		return fail("common.network")
 	end
-	if not g or g.dissolved or not g.members[tostring(player.UserId)] then
+	if not g then
 		return fail("room.needGuild")
 	end
 	if current and current.kind == "guild" and current.guildId == gid then
@@ -292,7 +309,8 @@ function RoomService.start()
 			disconnectDenied(player)
 		end
 	end)
-	local function check(player: Player)
+	local check: (Player) -> ()
+	function check(player: Player)
 		local r = current
 		if not r or bouncing[player] then
 			return
@@ -315,12 +333,20 @@ function RoomService.start()
 			end
 			local data = PlayerStore.get(player)
 			local gid = r.guildId or ""
-			local g = if gid ~= "" then GuildStore.get(gid) else nil
-			if
-				player.Parent
-				and not bouncing[player]
-				and (not data or not table.find(data.guildIds, gid) or not g or g.dissolved or not g.members[tostring(player.UserId)])
-			then
+			if not player.Parent or bouncing[player] then
+				return
+			end
+			if not data or not table.find(data.guildIds, gid) then
+				bounce(player)
+				return
+			end
+			local g, loaded = memberGuild(gid, player.UserId)
+			if not loaded then
+				-- ギルドを読めないだけで正規メンバーを追い出さない。少し待って確かめ直す。
+				task.delay(Config.Lobby.GuildRoomRecheckSeconds, check, player)
+				return
+			end
+			if not g and player.Parent and not bouncing[player] then
 				bounce(player)
 			end
 		end

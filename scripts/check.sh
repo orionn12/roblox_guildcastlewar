@@ -52,6 +52,7 @@ done
 "$T/lune" run tests/sim_profile_issues.luau
 "$T/lune" run tests/sim_data_recovery.luau
 "$T/lune" run tests/sim_erasure_retry.luau
+"$T/lune" run tests/sim_erasure_hourly.luau
 "$T/lune" run tests/sim_erasure_fencing.luau
 "$T/lune" run tests/sim_recovery_batch.luau
 "$T/lune" run tests/sim_world_recovery.luau
@@ -129,6 +130,9 @@ done
 "$T/lune" run tests/sim_rooms.luau private
 "$T/lune" run tests/sim_rooms.luau lobby2
 "$T/lune" run tests/sim_rooms.luau guild
+"$T/lune" run tests/sim_room_guild_cache.luau lobby
+"$T/lune" run tests/sim_room_guild_cache.luau stale
+"$T/lune" run tests/sim_room_guild_cache.luau outage
 "$T/lune" run tests/sim_erase.luau
 "$T/lune" run tests/sim_persistence.luau
 "$T/lune" run tests/sim_combat_rules.luau

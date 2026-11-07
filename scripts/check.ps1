@@ -54,6 +54,7 @@ try {
     Invoke-Check lune @('run', 'tests/sim_profile_issues.luau')
     Invoke-Check lune @('run', 'tests/sim_data_recovery.luau')
     Invoke-Check lune @('run', 'tests/sim_erasure_retry.luau')
+    Invoke-Check lune @('run', 'tests/sim_erasure_hourly.luau')
     Invoke-Check lune @('run', 'tests/sim_erasure_fencing.luau')
     Invoke-Check lune @('run', 'tests/sim_recovery_batch.luau')
     Invoke-Check lune @('run', 'tests/sim_world_recovery.luau')
@@ -161,6 +162,9 @@ try {
     Invoke-Check lune @('run', 'tests/sim_rooms.luau', 'private')
     Invoke-Check lune @('run', 'tests/sim_rooms.luau', 'lobby2')
     Invoke-Check lune @('run', 'tests/sim_rooms.luau', 'guild')
+    Invoke-Check lune @('run', 'tests/sim_room_guild_cache.luau', 'lobby')
+    Invoke-Check lune @('run', 'tests/sim_room_guild_cache.luau', 'stale')
+    Invoke-Check lune @('run', 'tests/sim_room_guild_cache.luau', 'outage')
     Invoke-Check lune @('run', 'tests/sim_erase.luau')
     Invoke-Check lune @('run', 'tests/sim_shutdown.luau', 'reverse')
     foreach ($Test in @('sim_persistence', 'sim_combat_rules', 'sim_match_rules', 'sim_absence_rules', 'sim_respawn_job', 'sim_company_rules', 'sim_guild_write_budget', 'sim_guild_result_queue', 'sim_guild_overlimit', 'sim_guild_names', 'sim_datastore_budget', 'sim_remote_limits', 'sim_join_leave', 'sim_room_membership', 'sim_debug_gate', 'sim_all_weapons', 'sim_all_armors', 'sim_exchange', 'sim_draw', 'sim_collision_groups', 'sim_idle_disband', 'sim_alliance', 'sim_alliance_battle', 'sim_shutdown', 'sim_battle', 'sim_lobby', 'sim_client_battle', 'sim_client_lobby', 'sim_client_en')) {
