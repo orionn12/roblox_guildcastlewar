@@ -52,7 +52,7 @@ function RoomService.guildRecord(): { [string]: any }?
 		return table.clone(recordCache.value)
 	end
 	local g = GuildStore.get(room.guildId, true)
-	if not g then
+	if not g or g.dissolved then
 		return nil
 	end
 	local rank = GuildStore.rankOf(room.guildId)
@@ -122,6 +122,13 @@ function RoomService.enterGuild(player: Player): Result
 	local data = PlayerStore.get(player)
 	local gid = data and data.guildId or ""
 	if gid == "" or not data or not table.find(data.guildIds, gid) then
+		return fail("room.needGuild")
+	end
+	local g, loaded = GuildStore.read(gid)
+	if not loaded then
+		return fail("common.network")
+	end
+	if not g or g.dissolved or not g.members[tostring(player.UserId)] then
 		return fail("room.needGuild")
 	end
 	if current and current.kind == "guild" and current.guildId == gid then
@@ -307,7 +314,13 @@ function RoomService.start()
 				task.wait(0.5)
 			end
 			local data = PlayerStore.get(player)
-			if player.Parent and not bouncing[player] and (not data or not table.find(data.guildIds, r.guildId or "")) then
+			local gid = r.guildId or ""
+			local g = if gid ~= "" then GuildStore.get(gid) else nil
+			if
+				player.Parent
+				and not bouncing[player]
+				and (not data or not table.find(data.guildIds, gid) or not g or g.dissolved or not g.members[tostring(player.UserId)])
+			then
 				bounce(player)
 			end
 		end

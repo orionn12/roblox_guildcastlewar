@@ -391,4 +391,139 @@ function Recovery.rebuildGuildIndexes(now: number?): (boolean, string?)
 	return ok, if ok then nil else stage
 end
 
+export type ConsistencyIssue = { kind: string, key: string, detail: string }
+
+-- 読取専用（書込み0件）：PlayerData_v1・Guilds_v1・GuildNames_v1 の相互整合性（所属・申請・人数・マスター・同盟・名前予約・削除中ロック）を検査する（7.2 手順2・手順5、#361⑤）。
+function Recovery.verifyWorldConsistency(): (boolean, { ConsistencyIssue }?, string?)
+	local issues: { ConsistencyIssue } = {}
+	local ok = pcall(function()
+		local playerStore = DataStores:GetDataStore("PlayerData_v1")
+		local guildStore = DataStores:GetDataStore("Guilds_v1")
+		local nameStore = DataStores:GetDataStore("GuildNames_v1")
+
+		local guildsById: { [string]: any } = {}
+		local expectedNames: { [string]: string } = {}
+		for _, key in listAllKeys(guildStore, "g_") do
+			local g = freshValue(guildStore, key)
+			if g ~= nil then
+				if type(g) ~= "table" or type(g.id) ~= "string" or key ~= "g_" .. g.id then
+					table.insert(issues, { kind = "invalid-guild", key = key, detail = "corrupt guild record" })
+				else
+					guildsById[g.id] = g
+					if g.dissolved then
+						if g.members and next(g.members) ~= nil then
+							table.insert(issues, { kind = "dissolved-has-members", key = g.id, detail = "dissolved guild retains members" })
+						end
+						if g.allianceId ~= nil or (g.allies and #g.allies > 0) then
+							table.insert(issues, { kind = "dissolved-has-alliance", key = g.id, detail = "dissolved guild retains alliance" })
+						end
+					else
+						local actualMembers = 0
+						for _ in g.members or {} do
+							actualMembers += 1
+						end
+						if g.memberCount ~= actualMembers then
+							table.insert(
+								issues,
+								{ kind = "member-count-mismatch", key = g.id, detail = `expected {actualMembers}, got {tostring(g.memberCount)}` }
+							)
+						end
+						if type(g.ownerId) ~= "number" or not g.members or g.members[tostring(g.ownerId)] == nil then
+							table.insert(issues, { kind = "owner-not-member", key = g.id, detail = tostring(g.ownerId) })
+						end
+						local nk = if type(g.name) == "string" then guildNameKey(g.name) else ""
+						if nk == "" then
+							table.insert(issues, { kind = "invalid-guild-name", key = g.id, detail = "empty name" })
+						elseif expectedNames[nk] ~= nil then
+							table.insert(issues, { kind = "duplicate-guild-name", key = nk, detail = `{expectedNames[nk]} vs {g.id}` })
+						else
+							expectedNames[nk] = g.id
+						end
+					end
+				end
+			end
+		end
+
+		for gid, g in guildsById do
+			if not g.dissolved then
+				local allies: { string } = if type(g.allies) == "table" then g.allies else {}
+				if g.allianceId ~= nil and #allies == 0 then
+					table.insert(issues, { kind = "orphan-alliance-id", key = gid, detail = tostring(g.allianceId) })
+				elseif g.allianceId == nil and #allies > 0 then
+					table.insert(issues, { kind = "missing-alliance-id", key = gid, detail = "has allies without allianceId" })
+				end
+				for _, peerId in allies do
+					local peer = guildsById[peerId]
+					if not peer or peer.dissolved or peer.allianceId ~= g.allianceId or type(peer.allies) ~= "table" or not table.find(peer.allies, gid) then
+						table.insert(issues, { kind = "one-sided-alliance", key = gid, detail = tostring(peerId) })
+					end
+				end
+			end
+		end
+
+		local seenNames: { [string]: boolean } = {}
+		for _, key in listAllKeys(nameStore, nil) do
+			seenNames[key] = true
+			local cur = freshValue(nameStore, key)
+			local owner = if type(cur) == "table" then (if cur.released then nil else cur.id) elseif type(cur) == "string" then cur else nil
+			local expected = expectedNames[key]
+			if owner ~= expected then
+				table.insert(issues, { kind = "name-reservation-mismatch", key = key, detail = `expected {tostring(expected)}, got {tostring(owner)}` })
+			end
+		end
+		for nk, gid in expectedNames do
+			if not seenNames[nk] then
+				table.insert(issues, { kind = "missing-name-reservation", key = nk, detail = gid })
+			end
+		end
+
+		local profilesById: { [string]: any } = {}
+		for _, key in listAllKeys(playerStore, "u_") do
+			local uid = string.match(key, "^u_(%d+)$")
+			if uid then
+				local p = freshValue(playerStore, key)
+				if p ~= nil then
+					profilesById[uid] = p
+					if type(p) ~= "table" then
+						table.insert(issues, { kind = "invalid-profile", key = key, detail = "not a table" })
+					elseif p.erasing ~= nil then
+						table.insert(issues, { kind = "erasing-in-progress", key = key, detail = tostring(p.erasing) })
+					else
+						local gids: { string } = if type(p.guildIds) == "table" then table.clone(p.guildIds) else {}
+						if type(p.guildId) == "string" and p.guildId ~= "" and not table.find(gids, p.guildId) then
+							table.insert(issues, { kind = "active-guild-not-in-list", key = key, detail = p.guildId })
+							table.insert(gids, p.guildId)
+						end
+						for _, gid in gids do
+							local g = guildsById[gid]
+							if not g or g.dissolved or not g.members or g.members[uid] == nil then
+								table.insert(issues, { kind = "one-sided-player-guild", key = key, detail = tostring(gid) })
+							end
+						end
+					end
+				end
+			end
+		end
+
+		for gid, g in guildsById do
+			if not g.dissolved and type(g.members) == "table" then
+				for uid in g.members do
+					local p = profilesById[uid]
+					local inPlayer = p ~= nil
+						and type(p) == "table"
+						and p.erasing == nil
+						and ((type(p.guildIds) == "table" and table.find(p.guildIds, gid) ~= nil) or p.guildId == gid)
+					if not inPlayer then
+						table.insert(issues, { kind = "one-sided-guild-member", key = gid, detail = uid })
+					end
+				end
+			end
+		end
+	end)
+	if not ok then
+		return false, nil, "read-failed"
+	end
+	return #issues == 0, issues, nil
+end
+
 return Recovery

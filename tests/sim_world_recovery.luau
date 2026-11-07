@@ -164,5 +164,32 @@ for _, pair in { { a, ga }, { b, gb } } do
 	assert(profile.guildId == guild.id and restored.members[tostring(player.UserId)] == player.Name, "membership is reciprocal")
 	assert(restored.ownerId == player.UserId and restored.memberCount == 1, "guild ownership and member count remain consistent")
 end
+
+-- Step 2 & Step 5 read-only consistency audit (verifyWorldConsistency)
+local writesBeforeAudit = rt.stores.writes
+local validWorld, worldIssues, auditErr = recovery.verifyWorldConsistency()
+assert(validWorld and worldIssues and #worldIssues == 0 and auditErr == nil, "clean restored world passes read-only consistency audit")
+assert(rt.stores.writes == writesBeforeAudit, "verifyWorldConsistency is strictly read-only")
+
+-- Inject reciprocal mismatches and verify that verifyWorldConsistency detects each one without writing.
+rt.stores.data.PlayerData_v1["u_" .. a.UserId].guildIds = { ga.id, "ghost-guild" }
+rt.stores.data.Guilds_v1["g_" .. ga.id].members["999999"] = "GhostMember"
+rt.stores.data.Guilds_v1["g_" .. gb.id].allianceId = "al_broken"
+rt.stores.data.Guilds_v1["g_" .. gb.id].allies = { ga.id }
+local badWorld, detectedIssues = recovery.verifyWorldConsistency()
+assert(
+	not badWorld and detectedIssues and #detectedIssues >= 4,
+	"detect one-sided player guild, one-sided guild member, memberCount mismatch, and one-sided alliance"
+)
+assert(rt.stores.writes == writesBeforeAudit, "verifyWorldConsistency writes nothing even when anomalies are found")
+local foundKinds: { [string]: boolean } = {}
+for _, issue in detectedIssues :: any do
+	foundKinds[issue.kind] = true
+end
+assert(
+	foundKinds["one-sided-player-guild"] and foundKinds["one-sided-guild-member"] and foundKinds["member-count-mismatch"] and foundKinds["one-sided-alliance"],
+	"all injected consistency issue kinds are reported"
+)
+
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS offline world recovery rehearsal: profiles, guilds, names, queue, stale index removal, exact-once pending results")

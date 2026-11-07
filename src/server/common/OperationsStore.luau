@@ -287,20 +287,24 @@ function Store.eraseUser(userId: number): boolean
 			if type(old) ~= "table" then
 				return nil
 			end
-			if old.counts then
+			local changed = false
+			if old.counts and old.counts[tostring(userId)] ~= nil then
 				old.counts[tostring(userId)] = nil
+				changed = true
 			end
 			for i = #(old.entries or {}), 1, -1 do
 				if old.entries[i].userId == userId then
 					table.remove(old.entries, i)
+					changed = true
 				end
 			end
 			for i = #(old.issues or {}), 1, -1 do
 				if old.issues[i].userId == userId then
 					table.remove(old.issues, i)
+					changed = true
 				end
 			end
-			return old
+			return if changed then old else nil
 		end)
 		if not ok then
 			return false
@@ -320,12 +324,14 @@ function Store.eraseUser(userId: number): boolean
 		if type(old) ~= "table" then
 			return nil
 		end
+		local changed = false
 		for id, review in old do
 			if review.userId == userId then
 				old[id] = nil
+				changed = true
 			end
 		end
-		return old
+		return if changed then old else nil
 	end)
 	if ok then
 		issueAttempts[userId] = nil

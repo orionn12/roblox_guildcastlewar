@@ -400,6 +400,85 @@ function MatchBridge.takeTicket(userId: number): Ticket?
 	return v
 end
 
+-- データ消去（Right to Erasure・#361⑦）：MemoryStore の期限付き名簿・途中参加券・プレゼンス・フラッグから対象者を即時抹消する
+function MatchBridge.eraseUser(userId: number, guildIds: { string }?): boolean
+	local uid = tostring(userId)
+	local ok = true
+	if not call(TICKETS, function(m)
+		m:RemoveAsync(uid)
+		return true
+	end) then
+		ok = false
+	end
+	if not call("FriendPresence_v1", function(m)
+		m:RemoveAsync(uid)
+		return true
+	end) then
+		ok = false
+	end
+	if not call(FLAGS, function(m)
+		m:RemoveAsync("t_" .. uid)
+		return true
+	end) then
+		ok = false
+	end
+	local flagKeys: { [string]: boolean } = {}
+	local knownGuildIds: { string } = guildIds or {}
+	for _, gid in knownGuildIds do
+		if type(gid) == "string" and gid ~= "" then
+			flagKeys[gid] = true
+		end
+	end
+	local listed, items = call(FLAGS, function(m)
+		return m:GetRangeAsync(Enum.SortDirection.Ascending, 200)
+	end)
+	if listed and items then
+		for _, item in items :: any do
+			local f = item.value
+			if type(f) == "table" then
+				if (f.members and f.members[uid] ~= nil) or (f.recruitQueue and f.recruitQueue[uid] ~= nil) then
+					flagKeys[item.key] = true
+				end
+			end
+		end
+	else
+		ok = false
+	end
+	for gid in flagKeys do
+		local removed = false
+		local updated = call(FLAGS, function(m): Flag?
+			return m:UpdateAsync(gid, function(old: Flag?): Flag?
+				if not old then
+					return nil
+				end
+				local changed = false
+				if old.members and old.members[uid] ~= nil then
+					old.members[uid] = nil
+					changed = true
+				end
+				if old.recruitQueue and old.recruitQueue[uid] ~= nil then
+					old.recruitQueue[uid] = nil
+					changed = true
+				end
+				if not changed then
+					return nil
+				end
+				old.updatedAt = os.time()
+				if next(old.members) == nil then
+					removed = true
+				end
+				return old
+			end, FLAG_TTL)
+		end)
+		if not updated then
+			ok = false
+		elseif removed then
+			MatchBridge.removeFlag(gid)
+		end
+	end
+	return ok
+end
+
 -- ルーム（設計書 4.13・#122）--------------------------------------------
 --  Rooms    : "g_<ギルドID>"（ギルドルーム）／"p_<4桁のキー>"（プライベートルーム）→ ルームの情報
 --  RoomInfo : ルームのサーバー（PrivateServerId）→ ルームの情報（ルームのサーバーが起動時に読む）

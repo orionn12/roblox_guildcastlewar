@@ -63,6 +63,12 @@ if phase == "lobby" then
 	end
 
 	assert(keyOf(req(c, "guildRoom")) == "room.needGuild", "無所属はギルドルームに入れない")
+	-- 別サーバー等でギルドが解散されたりメンバーから外れた直後（自身のプロフィール同期前）でも、ギルドルーム入室を拒否する（#363⑥）
+	rt.stores.data.Guilds_v1["g_" .. gid].dissolved = true
+	rt:require(rt.server, rt.game:GetService("ServerScriptService"):FindFirstChild("Common"):FindFirstChild("GuildStore")).get(gid, true)
+	assert(keyOf(req(a, "guildRoom")) == "room.needGuild", "解散済みギルドはプロフィール同期前でもギルドルームへ入れない")
+	rt.stores.data.Guilds_v1["g_" .. gid].dissolved = nil
+	rt:require(rt.server, rt.game:GetService("ServerScriptService"):FindFirstChild("Common"):FindFirstChild("GuildStore")).get(gid, true)
 	assert(req(a, "guildRoom").ok, "A がギルドルームへ")
 	local ta = lastTeleport("A")
 	assert(ta and ta.placeId == LOBBY_PLACE and ta.accessCode, "ロビーのプレイスの予約サーバーへ送る")

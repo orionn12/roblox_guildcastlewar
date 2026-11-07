@@ -1258,6 +1258,25 @@ end
 -- 解散（設計書 11.5 D-3 の仮決定）：マスターだけ。ほかのメンバーがいないときだけできる。
 -- 名前は解放し、ランキングから外す。記録（戦績）は残すが、どこからも見えなくなる
 function GuildStore.dissolve(id: string, actorId: number): (boolean, string?)
+	local existing, readOk = GuildStore.read(id, true)
+	if not readOk then
+		return false, "common.network"
+	end
+	if not existing or existing.dissolved then
+		return false, "guild.notFound"
+	end
+	if existing.ownerId ~= actorId then
+		return false, "guild.noPermission"
+	end
+	if existing.memberCount > 1 then
+		return false, "guild.dissolveMembersLeft"
+	end
+	if existing.allianceId then
+		local detached, detachErr = GuildStore.detachAlliance(id)
+		if not detached and detachErr ~= "alliance.none" then
+			return false, detachErr
+		end
+	end
 	local name = ""
 	local token: string? = nil
 	local ok, err = mutate(id, function(g)
@@ -1278,6 +1297,14 @@ function GuildStore.dissolve(id: string, actorId: number): (boolean, string?)
 		g.pending = {}
 		g.roles = {}
 		g.perms = {}
+		g.discussion = nil
+		g.notice = nil
+		g.noticeAt = nil
+		g.recruitPublished = nil
+		g.recruitMessage = nil
+		g.allianceId = nil
+		g.allies = nil
+		g.allianceInvites = nil
 		return nil
 	end)
 	if not ok then

@@ -88,6 +88,9 @@ function AdminCommands.erase(userId: number, arg: string, resumeToken: string?)
 		if not require(script.Parent.Parent.Common.OperationsStore).eraseUser(target) then
 			failed += 1
 		end
+		if not require(script.Parent.Parent.Common.MatchBridge).eraseUser(target, ids) then
+			failed += 1
+		end
 		return failed == 0
 	end, resumeToken)
 	if not ok then
