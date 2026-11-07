@@ -3,14 +3,54 @@ import os
 import pathlib
 import sys
 import unittest
+from contextlib import ExitStack, redirect_stdout
+from io import StringIO
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 if os.name == 'nt':
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'scripts' / 'dual_client'))
     from launch_account import owned_players
+    import launch_account
 
 
 @unittest.skipUnless(os.name == 'nt', 'Windowsの実機起動用処理')
 class OwnedPlayersTests(unittest.TestCase):
+    def launch_with_process_snapshots(self, snapshots):
+        context = MagicMock()
+        context.request.post.return_value.headers = {'rbx-authentication-ticket': 'fake-test-ticket'}
+        user = MagicMock()
+        user.GetForegroundWindow.return_value = 0
+        output = StringIO()
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(launch_account, 'installed_player', return_value='fake-player.exe'))
+            stack.enter_context(patch.object(launch_account, 'sync_playwright'))
+            stack.enter_context(patch.object(launch_account, 'open_session', return_value=(context, None)))
+            stack.enter_context(patch.object(launch_account, 'launch_unelevated', return_value=SimpleNamespace(pid=10)))
+            stack.enter_context(patch.object(launch_account.ctypes, 'WinDLL', return_value=user))
+            stack.enter_context(patch.object(launch_account.time, 'sleep'))
+            stack.enter_context(patch.object(launch_account.time, 'time', return_value=100))
+            stack.enter_context(patch.object(launch_account.psutil, 'process_iter', side_effect=snapshots))
+            stack.enter_context(patch.object(sys, 'argv', ['launch_account.py', 'B']))
+            stack.enter_context(redirect_stdout(output))
+            result = launch_account.main()
+        return result, output.getvalue()
+
+    def test_crashed_client_must_not_report_success_or_stale_pid(self):
+        transient = [SimpleNamespace(info={'pid': 10, 'ppid': 1, 'name': 'RobloxPlayerBeta.exe', 'create_time': 100})]
+        result, output = self.launch_with_process_snapshots([transient] * 360 + [[]])
+        self.assertEqual(result, 4)
+        self.assertNotIn('client launched pid=', output)
+        self.assertIn('launch failed', output)
+        self.assertNotIn('fake-test-ticket', output)
+
+    def test_live_updated_descendant_is_reported_at_completion(self):
+        descendant = [SimpleNamespace(info={'pid': 20, 'ppid': 10, 'name': 'RobloxPlayerBeta.exe', 'create_time': 101})]
+        result, output = self.launch_with_process_snapshots([descendant] * 361)
+        self.assertEqual(result, 0)
+        self.assertIn('client launched pid=20', output)
+        self.assertNotIn('fake-test-ticket', output)
+
     def test_installer_descendant_and_unrelated_client(self):
         owned = {10}
         rows = [

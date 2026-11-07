@@ -267,6 +267,12 @@ def main():
             user.SetForegroundWindow(previous)
             returned += 1
     print(f"{label}: returned the foreground {returned} time(s)", flush=True)
+    processes = [entry.info for entry in psutil.process_iter(['pid', 'ppid', 'name', 'create_time'])]
+    players = owned_players(processes, owned, started)
+    if not players:
+        print(f"{label}: client exited during startup; no live owned player (launch failed)", flush=True)
+        return 4
+    actual_pid = max(players, key=lambda pid: next(info['create_time'] for info in processes if info['pid'] == pid))
     print(f"{label}: client launched pid={actual_pid} place={place}", flush=True)
     return 0
 
