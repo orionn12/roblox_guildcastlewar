@@ -118,6 +118,24 @@ forged.GetJoinData = function()
 end
 assert(friend.inviter(forged) == host.UserId, "Verified internal hops retain the inviter")
 local stats = rt.requireInstance(common.Statistics)
+if nativeReferral then
+	store.load(member)
+	friend.start()
+	for _, destination in { "invite-lobby", "other-lobby", "battle" } do
+		bridge.setFriendPresence(host.UserId, {
+			name = host.DisplayName,
+			place = if destination == "battle" then 222 else 111,
+			lobbyJob = if destination == "battle" then "invite-lobby" else destination,
+		})
+		local info = rt:invokeServer("FriendInvite", member, "info")
+		assert(info.ok, "Invite information remains available")
+		if destination == "invite-lobby" then
+			assert(info.target == nil, "Already in the inviter's lobby: hide the unusable join action")
+		else
+			assert(info.target and info.target.battle == (destination == "battle"), "Other lobbies and battles remain joinable")
+		end
+	end
+end
 stats.add("economy.goldSource", 125)
 stats.add("invite.PromptOpened", 2)
 stats.flush()
