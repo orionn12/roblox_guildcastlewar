@@ -12,13 +12,49 @@ import sys
 import time
 import urllib.parse
 import uuid
+import winreg
+import psutil
 from ctypes import wintypes
 
 from playwright.sync_api import sync_playwright
 
 ACCOUNTS = {"A": 9704392268, "B": 3898935579, "C": 3844597244}
 LOBBY = 121335238701774
-PLAYER = r"C:\Users\orion\AppData\Local\Roblox\Versions\version-5a21b87bbc2641cf\RobloxPlayerBeta.exe"
+PLAYER = ""  # mainで公式インストーラーの現行登録先を取得する。
+
+
+def installed_player():
+    """公式インストーラーが登録した現行版を使う。旧版からの更新でPID/消音監視が外れるのを避ける。"""
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(hive, r"Software\Classes\roblox-player\shell\open\command") as key:
+                command, _ = winreg.QueryValueEx(key, None)
+        except FileNotFoundError:
+            continue
+        if not isinstance(command, str) or not command.startswith('"'):
+            continue
+        path = command.split('"', 2)[1]
+        roots = [os.path.join(os.environ.get(env, ""), "Roblox", "Versions")
+                 for env in ("LOCALAPPDATA", "ProgramFiles") if os.environ.get(env)]
+        if (os.path.basename(path).lower() == "robloxplayerbeta.exe" and os.path.isfile(path)
+                and any(os.path.commonpath([os.path.abspath(path), root]).lower() == root.lower() for root in roots)):
+            return path
+    raise RuntimeError("official installed Roblox player unavailable")
+
+
+def owned_players(processes, owned, started):
+    """自分の起動元と、その後に作られた子孫だけ。ほかのゲームの窓は対象にしない。"""
+    added = True
+    while added:
+        added = False
+        for info in processes:
+            if ((info.get('create_time') or 0) >= started and info.get('ppid') in owned
+                    and info.get('pid') not in owned):
+                owned.add(info['pid'])
+                added = True
+    return {info['pid'] for info in processes
+            if info.get('pid') in owned and (info.get('create_time') or 0) >= started
+            and (info.get('name') or '').lower() == 'robloxplayerbeta.exe'}
 
 
 class Credential(ctypes.Structure):
@@ -159,6 +195,8 @@ def open_session(p, label, headless=True):
 
 
 def main():
+    global PLAYER
+    PLAYER = installed_player()
     args = [arg for arg in sys.argv[1:] if arg != "--quiet"]
     label = args[0]
     place = int(args[1]) if len(args) > 1 else LOBBY
@@ -192,30 +230,44 @@ def main():
     previous = user.GetForegroundWindow()
     # 前面にしない起動（SW_SHOWNOACTIVATE）はクライアントが応答なしになったので使わない。
     # 11/4：管理者権限のまま起動するとクライアントがマイクを開かず、ボイスが送れなかった（PC-06）。通常の権限で起動する
+    started = time.time() - 1
     proc = launch_unelevated(url)
     url = None
-    if "--quiet" in sys.argv:
+    owned, monitored = {proc.pid}, set()
+    actual_pid = proc.pid
+
+    def quiet_player(pid):
+        if "--quiet" not in sys.argv or pid in monitored:
+            return
         helper = os.path.join(os.path.dirname(__file__), "quiet_client.py")
-        quiet = subprocess.Popen([sys.executable, helper, str(proc.pid)],
+        quiet = subprocess.Popen([sys.executable, helper, str(pid)],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                  creationflags=0x08000000)
+        monitored.add(pid)
         print(f"{label}: quiet monitor pid={quiet.pid} (this client only)", flush=True)
+    quiet_player(proc.pid)
     # クライアントは起動中に何度か自分を前面にする。前面になるたびに、すぐ元の窓（エージェントの画面）へ
     # 前面を戻し、クライアントの窓を一番後ろへ下げる（隠しはしない）。入室するまでの約90秒見張る。
     returned = 0
     for _ in range(360):
         time.sleep(0.25)
+        processes = [entry.info for entry in psutil.process_iter(['pid', 'ppid', 'name', 'create_time'])]
+        players = owned_players(processes, owned, started)
+        for candidate in players:
+            quiet_player(candidate)
+        if players:
+            actual_pid = max(players, key=lambda pid: next(info['create_time'] for info in processes if info['pid'] == pid))
         fg = user.GetForegroundWindow()
         pid = wintypes.DWORD()
         user.GetWindowThreadProcessId(fg, ctypes.byref(pid))
-        if pid.value == proc.pid and previous and fg != previous:
+        if pid.value in players and previous and fg != previous:
             user.SetWindowPos(fg, 1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # HWND_BOTTOM・大きさと位置は変えない・前面にしない
             user.keybd_event(0x12, 0, 0, 0)
             user.keybd_event(0x12, 0, 2, 0)
             user.SetForegroundWindow(previous)
             returned += 1
     print(f"{label}: returned the foreground {returned} time(s)", flush=True)
-    print(f"{label}: client launched pid={proc.pid} place={place}", flush=True)
+    print(f"{label}: client launched pid={actual_pid} place={place}", flush=True)
     return 0
 
 

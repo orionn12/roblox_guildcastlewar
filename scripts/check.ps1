@@ -10,6 +10,8 @@ function Invoke-Check([string]$Name, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit $LASTEXITCODE)" }
 }
 try {
+    & python tests/test_client_processes.py
+    if ($LASTEXITCODE -ne 0) { throw 'Client process tests failed' }
     Invoke-Check lune @('run', 'tests/run.luau')
     Invoke-Check lune @('run', 'tests/sim_castle_refresh.luau')
     Invoke-Check lune @('run', 'tests/sim_room_chat_revision.luau')

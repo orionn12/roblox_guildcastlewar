@@ -7,6 +7,7 @@ test -n "${GCW_DESIGN_DOCUMENT:-}" && test -f "$GCW_DESIGN_DOCUMENT" || {
 }
 cd "$(dirname "$0")/.."
 T="${RBXTOOLS:-$HOME/.local/rbxtools}"
+python tests/test_client_processes.py
 
 echo "== テスト (Lune)"
 "$T/lune" run tests/run.luau
