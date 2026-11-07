@@ -53,6 +53,8 @@ done
 "$T/lune" run tests/sim_erasure_retry.luau
 "$T/lune" run tests/sim_erasure_fencing.luau
 "$T/lune" run tests/sim_recovery_batch.luau
+"$T/lune" run tests/sim_world_recovery.luau
+"$T/lune" run tests/sim_rebuild_safety.luau
 "$T/lune" run tests/sim_statistics_board.luau
 "$T/lune" run tests/sim_fountain_floor.luau
 "$T/lune" run tests/sim_test_account.luau

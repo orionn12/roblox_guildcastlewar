@@ -220,12 +220,22 @@ local function guildNameKey(name: string): string
 	return string.lower(trimmed)
 end
 
+local function validCounter(value: any): boolean
+	return type(value) == "number" and value >= 0 and value <= 9007199254740991 and value == math.floor(value)
+end
+
+local function freshValue(store: DataStore, key: string): any
+	local options = Instance.new("DataStoreGetOptions")
+	options.UseCache = false
+	return store:GetAsync(key, options)
+end
+
 -- 共有ストア（Guilds_v1・GuildNames_v1・GuildResultQueue_v1）を基準に、
 -- 派生索引（GuildRanking_v1・GuildRankingWeek_*・GuildRecruiting_v1・GuildResultQueueIndex_v1）と
 -- 孤立した名前予約を再構築する（#361⑤）。
 function Recovery.rebuildGuildIndexes(now: number?): (boolean, string?)
 	local timestamp = math.floor(now or os.time())
-	if timestamp <= 0 or timestamp >= math.huge then
+	if timestamp ~= timestamp or timestamp <= 0 or timestamp >= math.huge then
 		return false, "invalid-time"
 	end
 	local stage = "read-failed"
@@ -236,46 +246,93 @@ function Recovery.rebuildGuildIndexes(now: number?): (boolean, string?)
 		local activeGuilds: { [string]: any } = {}
 		local validNames: { [string]: { id: string, token: string? } } = {}
 		local weeks: { [number]: boolean } = { [Progression.weekNumber(timestamp)] = true }
+		local function rejectSource()
+			stage = "invalid-source"
+			error("invalid recovery source")
+		end
 
 		for _, key in listAllKeys(guildStore, "g_") do
-			local guild = guildStore:GetAsync(key)
-			if type(guild) == "table" and type(guild.id) == "string" and guild.id ~= "" then
-				if guild.weekly and type(guild.weekly.week) == "number" then
-					weeks[math.floor(guild.weekly.week)] = true
+			local guild = freshValue(guildStore, key)
+			if guild ~= nil then
+				if type(guild) ~= "table" or type(guild.id) ~= "string" or guild.id == "" or key ~= "g_" .. guild.id then
+					rejectSource()
+				end
+				if guild.dissolved ~= nil and type(guild.dissolved) ~= "boolean" then
+					rejectSource()
+				end
+				if guild.weekly ~= nil then
+					if type(guild.weekly) ~= "table" or not validCounter(guild.weekly.week) or not validCounter(guild.weekly.points) then
+						rejectSource()
+					end
+					weeks[guild.weekly.week] = true
 				end
 				if not guild.dissolved then
-					activeGuilds[guild.id] = guild
-					if type(guild.name) == "string" and guild.name ~= "" then
-						validNames[guildNameKey(guild.name)] = { id = guild.id, token = guild.nameToken }
+					if
+						type(guild.stats) ~= "table"
+						or not validCounter(guild.stats.points)
+						or type(guild.name) ~= "string"
+						or guildNameKey(guild.name) == ""
+						or (guild.nameToken ~= nil and type(guild.nameToken) ~= "string")
+						or (guild.recruitPublished ~= nil and type(guild.recruitPublished) ~= "boolean")
+					then
+						rejectSource()
 					end
+					local normalized = guildNameKey(guild.name)
+					if validNames[normalized] ~= nil then
+						rejectSource()
+					end
+					activeGuilds[guild.id] = guild
+					validNames[normalized] = { id = guild.id, token = guild.nameToken }
 				end
 			end
 		end
 
 		local queueItems: { [string]: number } = {}
 		for _, key in listAllKeys(queueStore, nil) do
-			local item = queueStore:GetAsync(key)
-			if type(item) == "table" and type(item.at) == "number" then
-				queueItems[key] = math.floor(item.at)
+			local item = freshValue(queueStore, key)
+			if item ~= nil then
+				if
+					type(item) ~= "table"
+					or not validCounter(item.at)
+					or type(item.id) ~= "string"
+					or item.id == ""
+					or type(item.matchId) ~= "string"
+					or item.matchId == ""
+					or key ~= item.matchId .. "|" .. item.id
+					or type(item.result) ~= "table"
+					or type(item.result.won) ~= "boolean"
+					or not validCounter(item.result.points)
+					or not validCounter(item.result.xp)
+					or not validCounter(item.result.captures)
+				then
+					rejectSource()
+				end
+				queueItems[key] = item.at
 			end
 		end
 
-		local nameKeys = listAllKeys(nameStore, nil)
+		-- 名前予約の後半で読取りに失敗しても、先に見た予約を消してしまわない。
+		local nameKeys: { [string]: boolean } = {}
+		for _, key in listAllKeys(nameStore, nil) do
+			nameKeys[key] = true
+		end
+		for key in validNames do
+			nameKeys[key] = true
+		end
+		local existingNames: { [string]: any } = {}
+		for key in nameKeys do
+			existingNames[key] = freshValue(nameStore, key)
+		end
 		stage = "write-failed"
 
-		for _, key in nameKeys do
-			local current = nameStore:GetAsync(key)
+		for key in nameKeys do
+			local current = existingNames[key]
 			local expected = validNames[key]
 			local owner = if type(current) == "table" then (if current.released then nil else current.id) elseif type(current) == "string" then current else nil
 			local token = if type(current) == "table" then current.token else nil
-			if not expected or owner ~= expected.id or (expected.token ~= nil and token ~= nil and token ~= expected.token) then
+			if not expected and current ~= nil then
 				nameStore:RemoveAsync(key)
-			end
-		end
-		for key, expected in validNames do
-			local current = nameStore:GetAsync(key)
-			local owner = if type(current) == "table" then (if current.released then nil else current.id) elseif type(current) == "string" then current else nil
-			if owner ~= expected.id then
+			elseif expected and (owner ~= expected.id or (expected.token ~= nil and token ~= expected.token)) then
 				nameStore:SetAsync(key, { id = expected.id, at = timestamp, token = expected.token })
 			end
 		end
