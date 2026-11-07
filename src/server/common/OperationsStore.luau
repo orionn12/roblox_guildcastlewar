@@ -206,8 +206,34 @@ function Store.resolveProfileIssue(userId: number): boolean
 	issueAttempts[userId] = nil
 	return true
 end
--- days日分（最大7日）を、今日からoffsetDays日さかのぼった日から読む。意見は消さずに残すので、過去へは制限なくさかのぼれる（11/8・8.6）
-function Store.snapshot(days: number?, offsetDays: number?): any
+-- 保存されている意見の日（feedback:UTC日付）を、すべて列挙する
+local function feedbackKeys(): (boolean, { string })
+	local keys: { string } = {}
+	if temporary then
+		for key in memory do
+			if key:sub(1, 9) == "feedback:" then
+				table.insert(keys, key)
+			end
+		end
+		return true, keys
+	end
+	local listed = pcall(function()
+		local pages = DataStores:GetDataStore("Operations_v1"):ListKeysAsync("feedback:", 50)
+		while true do
+			for _, row in pages:GetCurrentPage() do
+				table.insert(keys, row.KeyName)
+			end
+			if pages.IsFinished then
+				break
+			end
+			pages:AdvanceToNextPageAsync()
+		end
+	end)
+	return listed, keys
+end
+
+-- 指定した日のキーを読み、受信箱の形にまとめる（新しい順）
+local function collect(keys: { string }): any
 	local ok, reviews = read("reviews")
 	if not ok then
 		return { ok = false, message = "ops.saveFailed" }
@@ -225,11 +251,8 @@ function Store.snapshot(days: number?, offsetDays: number?): any
 			end
 		end
 	end
-	local span = math.clamp(math.floor(days or 7), 1, 7)
-	local offset = if type(offsetDays) == "number" and offsetDays == offsetDays then math.clamp(math.floor(offsetDays), 0, 36500) else 0
-	for i = offset, offset + span - 1 do
-		local day = os.date("!%Y%m%d", os.time() - i * 86400)
-		local success, value = read("feedback:" .. day)
+	for _, key in keys do
+		local success, value = read(key)
 		if not success then
 			return { ok = false, message = "ops.saveFailed" }
 		end
@@ -247,24 +270,68 @@ function Store.snapshot(days: number?, offsetDays: number?): any
 	for _, row in issuesByUser do
 		table.insert(issues, row)
 	end
-	table.sort(feedback, function(a, b)
-		return a.at > b.at
+	table.sort(feedback, function(x, y)
+		return x.at > y.at
 	end)
-	table.sort(issues, function(a, b)
-		return a.at > b.at
+	table.sort(issues, function(x, y)
+		return x.at > y.at
 	end)
-	local newest, oldest = os.time() - offset * 86400, os.time() - (offset + span - 1) * 86400
-	return {
-		ok = true,
-		temporary = temporary,
-		reviews = reviews or {},
-		feedback = feedback,
-		profileIssues = issues,
-		offset = offset,
-		days = span,
-		from = os.date("!%Y/%m/%d", oldest),
-		to = os.date("!%Y/%m/%d", newest),
-	}
+	return { ok = true, temporary = temporary, reviews = reviews or {}, feedback = feedback, profileIssues = issues }
+end
+
+-- days日分（最大7日）を、今日からoffsetDays日さかのぼった日から読む（管理者の部屋の受信箱）
+function Store.snapshot(days: number?, offsetDays: number?): any
+	local span = math.clamp(math.floor(days or 7), 1, 7)
+	local offset = if type(offsetDays) == "number" and offsetDays == offsetDays then math.clamp(math.floor(offsetDays), 0, 36500) else 0
+	local keys = {}
+	for i = offset, offset + span - 1 do
+		table.insert(keys, "feedback:" .. os.date("!%Y%m%d", os.time() - i * 86400))
+	end
+	local result = collect(keys)
+	if result.ok then
+		result.offset, result.days = offset, span
+		result.from = os.date("!%Y/%m/%d", os.time() - (offset + span - 1) * 86400)
+		result.to = os.date("!%Y/%m/%d", os.time() - offset * 86400)
+	end
+	return result
+end
+
+-- 保存されているすべての日の意見を一度に読む（11/8 ユーザー：エージェントがどんな意見が多いかを確かめるため。8.6）
+function Store.snapshotAll(): any
+	local listed, keys = feedbackKeys()
+	if not listed then
+		return { ok = false, message = "ops.saveFailed" }
+	end
+	table.sort(keys)
+	local result = collect(keys)
+	if result.ok then
+		result.all, result.days = true, #keys
+		local function date(key: string): string
+			local d = key:sub(10)
+			return d:sub(1, 4) .. "/" .. d:sub(5, 6) .. "/" .. d:sub(7, 8)
+		end
+		result.from = if #keys > 0 then date(keys[1]) else nil
+		result.to = if #keys > 0 then date(keys[#keys]) else nil
+	end
+	return result
+end
+
+-- エージェントがサーバーコンソールで全部の意見を読むためのもの。1件1行で出力し、件数を返す。読むだけで書き込まない。
+-- 例：require(game.ServerScriptService.Common.OperationsStore).printAll()
+function Store.printAll(): number
+	local result = Store.snapshotAll()
+	if not result.ok then
+		warn("[GCW_FEEDBACK] 読み込みに失敗しました")
+		return -1
+	end
+	print(string.format("[GCW_FEEDBACK] %d件（%s〜%s、%d日分。新しい順）", #result.feedback, result.from or "-", result.to or "-", result.days))
+	for i, row in result.feedback do
+		local text = string.gsub(tostring(row.text), "[\r\n]+", " ")
+		print(
+			string.format("[GCW_FEEDBACK] %d\t%s UTC\t%s\tUserId %s\t%s", i, os.date("!%Y/%m/%d %H:%M", row.at), tostring(row.kind), tostring(row.userId), text)
+		)
+	end
+	return #result.feedback
 end
 function Store.reviews(): any
 	local ok, value = read("reviews")
@@ -273,29 +340,9 @@ end
 
 -- 過去の投稿日も列挙する。画面に表示する直近7日だけで削除済みとは判断しない。
 function Store.eraseUser(userId: number): boolean
-	local keys: { string } = {}
-	if temporary then
-		for key in memory do
-			if key:sub(1, 9) == "feedback:" then
-				table.insert(keys, key)
-			end
-		end
-	else
-		local listed = pcall(function()
-			local pages = DataStores:GetDataStore("Operations_v1"):ListKeysAsync("feedback:", 50)
-			while true do
-				for _, row in pages:GetCurrentPage() do
-					table.insert(keys, row.KeyName)
-				end
-				if pages.IsFinished then
-					break
-				end
-				pages:AdvanceToNextPageAsync()
-			end
-		end)
-		if not listed then
-			return false
-		end
+	local listed, keys = feedbackKeys()
+	if not listed then
+		return false
 	end
 	for _, key in keys do
 		local ok = update(key, function(old)

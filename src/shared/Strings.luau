@@ -317,6 +317,11 @@ local S: { [string]: Entry } = {
 	["ops.kind.inquiry"] = { ja = "種類：問い合わせ（旧）", en = "Category: Inquiry (old)" },
 	["ops.inbox"] = { ja = "届いたメッセージ", en = "Message inbox" },
 	["ops.range"] = { ja = "{from}〜{to}（UTC）の7日分", en = "7 days: {from} to {to} (UTC)" },
+	["ops.rangeAll"] = {
+		ja = "すべての日：{from}〜{to}（UTC・{days}日分）{count}件",
+		en = "All days: {from} to {to} (UTC, {days} days), {count} messages",
+	},
+	["ops.allDays"] = { ja = "すべての日を一度に読む", en = "Load all days" },
 	["ops.olderWeek"] = { ja = "さらに前の7日へ", en = "Older 7 days" },
 	["ops.newerWeek"] = { ja = "新しい7日へ", en = "Newer 7 days" },
 	["ops.showcase"] = { ja = "素材の見本市", en = "Asset showcase" },

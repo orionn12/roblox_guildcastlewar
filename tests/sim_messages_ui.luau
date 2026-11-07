@@ -18,7 +18,17 @@ net.func("Operations").OnServerInvoke = function(_, action, payload)
 		return { ok = true }
 	end
 	table.insert(offsets, payload)
-	return { ok = true, feedback = rows, profileIssues = {}, temporary = false, offset = payload or 0, days = 7, from = "2026/11/01", to = "2026/11/07" }
+	return {
+		ok = true,
+		feedback = rows,
+		profileIssues = {},
+		temporary = false,
+		offset = if type(payload) == "number" then payload else 0,
+		days = if payload == "all" then 40 else 7,
+		all = payload == "all",
+		from = "2026/11/01",
+		to = "2026/11/07",
+	}
 end
 local player = rt:addPlayer("MessageAdmin")
 local ctx = rt:createClient(player)
@@ -73,6 +83,11 @@ rt:click(find("InboxOlder"))
 assert(offsets[#offsets] == 14, "制限なくさかのぼれる")
 rt:click(find("InboxNewer"))
 assert(offsets[#offsets] == 7, "新しい7日へ戻れる")
+rt:click(find("InboxAll"))
+assert(offsets[#offsets] == "all", "すべての日を一度に読む")
+assert(find("InboxRange").Text:find("40日分", 1, true) and not screen:FindFirstChild("InboxOlder", true), "すべての日の表示")
+rt:click(find("InboxNewer"))
+assert(offsets[#offsets] == 0, "すべての日から、いちばん新しい7日へ戻れる")
 
 -- #362・8.6：本物の OperationsService / OperationsStore を通して、一般利用者が送った意見を「別の管理者」の受信箱UIで読めることと、案内文に外部連絡先がないことを確認する
 for _, lang in { "ja", "en" } do

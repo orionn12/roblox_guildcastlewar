@@ -125,7 +125,7 @@ function Panel.feedback(screen: ScreenGui)
 		busy = false
 	end, { Name = "FeedbackSend" })
 end
-function Panel.inbox(screen: ScreenGui, offset: number?)
+function Panel.inbox(screen: ScreenGui, offset: (number | string)?)
 	Ui.closePanels(screen)
 	local _, body = Ui.panel(screen, L("ops.inbox"))
 	local list = Ui.scroll(body)
@@ -144,15 +144,26 @@ function Panel.inbox(screen: ScreenGui, offset: number?)
 		page = math.min(page, pages)
 		Ui.text(list, L(if result.temporary then "ops.temporary" else "ops.persisted"), { Size = UDim2.new(1, -8, 0, 65), TextWrapped = true })
 		-- 7日ずつ、過去へ制限なくさかのぼれる（意見は消さずに残す。8.6）
-		if result.from and result.to then
+		if result.all then
+			Ui.text(
+				list,
+				L("ops.rangeAll", { from = result.from or "-", to = result.to or "-", days = result.days or 0, count = #messages }),
+				{ Name = "InboxRange" }
+			)
+		elseif result.from and result.to then
 			Ui.text(list, L("ops.range", { from = result.from, to = result.to }), { Name = "InboxRange" })
 		end
-		Ui.button(list, L("ops.olderWeek"), function()
-			Panel.inbox(screen, shown + 7)
-		end, { Name = "InboxOlder" })
-		if shown > 0 then
+		if not result.all then
+			Ui.button(list, L("ops.allDays"), function()
+				Panel.inbox(screen, "all")
+			end, { Name = "InboxAll" })
+			Ui.button(list, L("ops.olderWeek"), function()
+				Panel.inbox(screen, shown + 7)
+			end, { Name = "InboxOlder" })
+		end
+		if result.all or shown > 0 then
 			Ui.button(list, L("ops.newerWeek"), function()
-				Panel.inbox(screen, math.max(0, shown - 7))
+				Panel.inbox(screen, if result.all then 0 else math.max(0, shown - 7))
 			end, { Name = "InboxNewer" })
 		end
 		Ui.text(list, L("ops.page", { page = page, pages = pages }))
@@ -168,7 +179,7 @@ function Panel.inbox(screen: ScreenGui, offset: number?)
 				Ui.button(list, L("ops.resolveProfileIssue", { id = issue.userId }), function()
 					local resolved = request("resolveProfileIssue", issue.userId)
 					if resolved.ok then
-						local refreshed = request("snapshot", shown)
+						local refreshed = request("snapshot", if result.all then "all" else shown)
 						if refreshed.ok then
 							result = refreshed
 							render()

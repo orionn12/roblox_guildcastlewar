@@ -58,6 +58,19 @@ assert(twoWeeks["new day"] == 1 and twoWeeks["###"] == nil, "14-20 days ago cont
 assert(type(window.from) == "string" and type(window.to) == "string" and window.from < window.to, "window reports its UTC dates")
 local threeWeeks = texts(21)
 assert(threeWeeks["###"] == 3 and threeWeeks["new day"] == nil, "older feedback is still stored and readable")
+-- 11/8：エージェントは、保存されているすべての日の意見を一度に読める
+local all = request(owner, "snapshot", "all")
+assert(all.ok and all.all and all.days == 2 and #all.feedback == 4, "all stored days are read at once")
+assert(all.feedback[1].text == "new day", "newest first")
+assert(not request(user, "snapshot", "all").ok, "ordinary users cannot read all feedback")
+local before = #rt.prints
+local store = rt.requireInstance(common.OperationsStore)
+assert(store.printAll() == 4, "console export returns the message count")
+local printed = table.concat(rt.prints, "\n", before + 1)
+assert(
+	printed:find("[GCW_FEEDBACK] 4件", 1, true) and select(2, printed:gsub("UserId " .. user.UserId, "")) == 4,
+	"console export prints one line per message"
+)
 assert(not request(owner, "review", { id = "unknown", status = "adopt", comment = "" }).ok, "only registered candidates can be reviewed")
 assert(request(owner, "review", { id = "pack_medieval_village", status = "adopt", comment = "unsafe" }).ok, "admin review is saved")
 local reviews = request(owner, "reviews")
