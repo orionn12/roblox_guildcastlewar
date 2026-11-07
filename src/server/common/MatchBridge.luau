@@ -101,15 +101,17 @@ end
 function FakeMap:RemoveAsync(k: string)
 	self.data[k] = nil
 end
-function FakeMap:GetRangeAsync(_direction: any, count: number)
+function FakeMap:GetRangeAsync(direction: any, count: number, lower: any?, upper: any?)
+	assert(not lower or lower.sortKey == nil, "FakeMap only stores entries without sort keys")
+	assert(not upper or upper.sortKey == nil, "FakeMap only stores entries without sort keys")
 	local list = {}
 	for k, e in self.data do
-		if e.expires > os.clock() then
+		if e.expires > os.clock() and (not lower or not lower.key or k > lower.key) and (not upper or not upper.key or k < upper.key) then
 			table.insert(list, { key = k, value = e.value })
 		end
 	end
 	table.sort(list, function(a, b)
-		return a.key < b.key
+		return if direction == Enum.SortDirection.Descending then a.key > b.key else a.key < b.key
 	end)
 	while #list > count do
 		table.remove(list)
@@ -429,17 +431,30 @@ function MatchBridge.eraseUser(userId: number, guildIds: { string }?): boolean
 			flagKeys[gid] = true
 		end
 	end
-	local listed, items = call(FLAGS, function(m)
-		return m:GetRangeAsync(Enum.SortDirection.Ascending, 200)
-	end)
-	if listed and items then
-		for _, item in items :: any do
-			local f = item.value
-			if type(f) == "table" then
-				if (f.members and f.members[uid] ~= nil) or (f.recruitQueue and f.recruitQueue[uid] ~= nil) then
-					flagKeys[item.key] = true
+	-- 200件は1ページの上限。全ページの読取りが成功するまで、見つけた名簿は変更しない。
+	local listed, found = call(FLAGS, function(m): { [string]: boolean }
+		local matched: { [string]: boolean } = {}
+		local lower: any = nil
+		while true do
+			local items = m:GetRangeAsync(Enum.SortDirection.Ascending, 200, lower)
+			for _, item in items do
+				local f = item.value
+				if type(f) == "table" and ((f.members and f.members[uid] ~= nil) or (f.recruitQueue and f.recruitQueue[uid] ~= nil)) then
+					matched[item.key] = true
 				end
 			end
+			if #items < 200 then
+				break
+			end
+			local last = items[#items]
+			assert(not lower or last.key ~= lower.key or last.sortKey ~= lower.sortKey, "flag erasure cursor did not advance")
+			lower = { key = last.key, sortKey = last.sortKey }
+		end
+		return matched
+	end)
+	if listed and found then
+		for key in found do
+			flagKeys[key] = true
 		end
 	else
 		ok = false

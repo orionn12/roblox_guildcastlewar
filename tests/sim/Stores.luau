@@ -202,14 +202,18 @@ function Stores.new(rt, initial)
 		function map.RemoveAsync(_, key)
 			bucket[key] = nil
 		end
-		function map.GetRangeAsync(_, _direction, count)
+		function map.GetRangeAsync(_, direction, count, lower, upper)
+			assert(not lower or lower.sortKey == nil, "mock map only stores entries without sort keys")
+			assert(not upper or upper.sortKey == nil, "mock map only stores entries without sort keys")
 			local keys = {}
 			for k in bucket do
-				if live(k) then
+				if live(k) and (not lower or not lower.key or k > lower.key) and (not upper or not upper.key or k < upper.key) then
 					table.insert(keys, k)
 				end
 			end
-			table.sort(keys)
+			table.sort(keys, function(a, b)
+				return if tostring(direction):match("Descending$") then a > b else a < b
+			end)
 			local list = {}
 			for i = 1, math.min(count, #keys) do
 				table.insert(list, { key = keys[i], value = copy(bucket[keys[i]].value) })
