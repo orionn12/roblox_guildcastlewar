@@ -80,7 +80,7 @@ function Service.start()
 				local ok, message = Store.submit(player.UserId, payload.kind, payload.text)
 				return { ok = ok, message = message, temporary = Store.isTemporary() }
 			elseif action == "snapshot" then
-				return withSenders(Store.snapshot())
+				return withSenders(Store.snapshot(7, if typeof(payload) == "number" then payload else 0))
 			elseif action == "statistics" then
 				return require(script.Parent.Statistics).snapshot(if typeof(payload) == "string" then payload else nil)
 			elseif action == "reviews" then

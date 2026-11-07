@@ -40,6 +40,24 @@ for _, id in { 3844597244, 3898935579 } do
 end
 rt:run(86400, 86400)
 assert(request(user, "submit", { kind = "other", text = "new day" }).ok, "saved quota resets on the next UTC day")
+-- 8.6（11/8）：意見は消さずに残し、受信箱は7日ずつ過去へ制限なくさかのぼれる
+rt:run(20 * 86400, 86400)
+local function texts(offset)
+	local got = request(owner, "snapshot", offset)
+	assert(got.ok and got.days == 7 and got.offset == offset, "snapshot window " .. tostring(offset))
+	local found = {}
+	for _, row in got.feedback do
+		found[row.text] = (found[row.text] or 0) + 1
+	end
+	return found, got
+end
+local recent = texts(0)
+assert(recent["new day"] == nil and recent["###"] == nil, "the newest week does not include 20-day-old feedback")
+local twoWeeks, window = texts(14)
+assert(twoWeeks["new day"] == 1 and twoWeeks["###"] == nil, "14-20 days ago contains the second-day message")
+assert(type(window.from) == "string" and type(window.to) == "string" and window.from < window.to, "window reports its UTC dates")
+local threeWeeks = texts(21)
+assert(threeWeeks["###"] == 3 and threeWeeks["new day"] == nil, "older feedback is still stored and readable")
 assert(not request(owner, "review", { id = "unknown", status = "adopt", comment = "" }).ok, "only registered candidates can be reviewed")
 assert(request(owner, "review", { id = "pack_medieval_village", status = "adopt", comment = "unsafe" }).ok, "admin review is saved")
 local reviews = request(owner, "reviews")

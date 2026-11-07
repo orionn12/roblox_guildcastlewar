@@ -7,7 +7,7 @@ local shared = rt.game.ReplicatedStorage.Shared
 local net = rt.requireInstance(shared.Net)
 local locale = rt.requireInstance(shared.Locale)
 net.setup()
-local rows, sent = {}, {}
+local rows, sent, offsets = {}, {}, {}
 for i = 1, 52 do
 	table.insert(rows, { kind = "bug", text = "feedback-" .. i, at = rt.baseTime })
 end
@@ -17,7 +17,8 @@ net.func("Operations").OnServerInvoke = function(_, action, payload)
 		table.insert(sent, payload)
 		return { ok = true }
 	end
-	return { ok = true, feedback = rows, profileIssues = {}, temporary = false }
+	table.insert(offsets, payload)
+	return { ok = true, feedback = rows, profileIssues = {}, temporary = false, offset = payload or 0, days = 7, from = "2026/11/01", to = "2026/11/07" }
 end
 local player = rt:addPlayer("MessageAdmin")
 local ctx = rt:createClient(player)
@@ -58,11 +59,20 @@ for _, item in screen:GetDescendants() do
 	end
 end
 assert(nextButton, "2ページ目へのボタン")
+assert(find("InboxRange").Text:find("2026/11/01", 1, true), "表示している7日の日付が出る")
+assert(not screen:FindFirstChild("InboxNewer", true), "いちばん新しい7日には「新しい7日へ」は出ない")
 rt:click(nextButton)
 assert(
 	hasText("feedback-52") and hasText("inquiry-only") and hasText("問い合わせ（旧）"),
 	"以前の問い合わせも、旧の表示つきで同じ一覧に出る"
 )
+
+rt:click(find("InboxOlder"))
+assert(offsets[#offsets] == 7, "さらに前の7日を読む")
+rt:click(find("InboxOlder"))
+assert(offsets[#offsets] == 14, "制限なくさかのぼれる")
+rt:click(find("InboxNewer"))
+assert(offsets[#offsets] == 7, "新しい7日へ戻れる")
 
 -- #362・8.6：本物の OperationsService / OperationsStore を通して、一般利用者が送った意見を「別の管理者」の受信箱UIで読めることと、案内文に外部連絡先がないことを確認する
 for _, lang in { "ja", "en" } do

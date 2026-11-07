@@ -315,7 +315,10 @@ local S: { [string]: Entry } = {
 	["ops.senderId"] = { ja = "送った人：UserId {id}", en = "From: UserId {id}" },
 	-- 以前に届いた問い合わせ（11/8に区分をなくした）を受信箱で読むための表示
 	["ops.kind.inquiry"] = { ja = "種類：問い合わせ（旧）", en = "Category: Inquiry (old)" },
-	["ops.inbox"] = { ja = "届いたメッセージ（7日間）", en = "Message inbox (7 days)" },
+	["ops.inbox"] = { ja = "届いたメッセージ", en = "Message inbox" },
+	["ops.range"] = { ja = "{from}〜{to}（UTC）の7日分", en = "7 days: {from} to {to} (UTC)" },
+	["ops.olderWeek"] = { ja = "さらに前の7日へ", en = "Older 7 days" },
+	["ops.newerWeek"] = { ja = "新しい7日へ", en = "Newer 7 days" },
 	["ops.showcase"] = { ja = "素材の見本市", en = "Asset showcase" },
 	["ops.privacy"] = {
 		ja = "名前・住所・連絡先などの個人情報は書かないでください。600文字まで、1日3件まで送信できます。",

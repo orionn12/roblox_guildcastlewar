@@ -125,16 +125,17 @@ function Panel.feedback(screen: ScreenGui)
 		busy = false
 	end, { Name = "FeedbackSend" })
 end
-function Panel.inbox(screen: ScreenGui)
+function Panel.inbox(screen: ScreenGui, offset: number?)
 	Ui.closePanels(screen)
 	local _, body = Ui.panel(screen, L("ops.inbox"))
 	local list = Ui.scroll(body)
 	Ui.list(list, 10)
-	local result = request("snapshot")
+	local result = request("snapshot", offset or 0)
 	if not result.ok then
 		return
 	end
 	local page = 1
+	local shown = if type(result.offset) == "number" then result.offset else 0
 	local function render()
 		Ui.clear(list)
 		-- 区分は1つだけ。以前に届いた「問い合わせ」も、種類の表示つきで同じ一覧に出す
@@ -142,6 +143,18 @@ function Panel.inbox(screen: ScreenGui)
 		local pages = math.max(1, math.ceil(#messages / 50))
 		page = math.min(page, pages)
 		Ui.text(list, L(if result.temporary then "ops.temporary" else "ops.persisted"), { Size = UDim2.new(1, -8, 0, 65), TextWrapped = true })
+		-- 7日ずつ、過去へ制限なくさかのぼれる（意見は消さずに残す。8.6）
+		if result.from and result.to then
+			Ui.text(list, L("ops.range", { from = result.from, to = result.to }), { Name = "InboxRange" })
+		end
+		Ui.button(list, L("ops.olderWeek"), function()
+			Panel.inbox(screen, shown + 7)
+		end, { Name = "InboxOlder" })
+		if shown > 0 then
+			Ui.button(list, L("ops.newerWeek"), function()
+				Panel.inbox(screen, math.max(0, shown - 7))
+			end, { Name = "InboxNewer" })
+		end
 		Ui.text(list, L("ops.page", { page = page, pages = pages }))
 		if #(result.profileIssues or {}) > 0 then
 			Ui.text(list, L("ops.profileIssues"), { TextSize = 22, TextColor3 = Color3.fromRGB(255, 190, 100) })
@@ -155,7 +168,7 @@ function Panel.inbox(screen: ScreenGui)
 				Ui.button(list, L("ops.resolveProfileIssue", { id = issue.userId }), function()
 					local resolved = request("resolveProfileIssue", issue.userId)
 					if resolved.ok then
-						local refreshed = request("snapshot")
+						local refreshed = request("snapshot", shown)
 						if refreshed.ok then
 							result = refreshed
 							render()

@@ -206,7 +206,8 @@ function Store.resolveProfileIssue(userId: number): boolean
 	issueAttempts[userId] = nil
 	return true
 end
-function Store.snapshot(days: number?): any
+-- days日分（最大7日）を、今日からoffsetDays日さかのぼった日から読む。意見は消さずに残すので、過去へは制限なくさかのぼれる（11/8・8.6）
+function Store.snapshot(days: number?, offsetDays: number?): any
 	local ok, reviews = read("reviews")
 	if not ok then
 		return { ok = false, message = "ops.saveFailed" }
@@ -224,7 +225,9 @@ function Store.snapshot(days: number?): any
 			end
 		end
 	end
-	for i = 0, math.clamp(math.floor(days or 7), 1, 7) - 1 do
+	local span = math.clamp(math.floor(days or 7), 1, 7)
+	local offset = if type(offsetDays) == "number" and offsetDays == offsetDays then math.clamp(math.floor(offsetDays), 0, 36500) else 0
+	for i = offset, offset + span - 1 do
 		local day = os.date("!%Y%m%d", os.time() - i * 86400)
 		local success, value = read("feedback:" .. day)
 		if not success then
@@ -250,7 +253,18 @@ function Store.snapshot(days: number?): any
 	table.sort(issues, function(a, b)
 		return a.at > b.at
 	end)
-	return { ok = true, temporary = temporary, reviews = reviews or {}, feedback = feedback, profileIssues = issues }
+	local newest, oldest = os.time() - offset * 86400, os.time() - (offset + span - 1) * 86400
+	return {
+		ok = true,
+		temporary = temporary,
+		reviews = reviews or {},
+		feedback = feedback,
+		profileIssues = issues,
+		offset = offset,
+		days = span,
+		from = os.date("!%Y/%m/%d", oldest),
+		to = os.date("!%Y/%m/%d", newest),
+	}
 end
 function Store.reviews(): any
 	local ok, value = read("reviews")
