@@ -9,8 +9,40 @@ local Client = {}
 local started = false
 local player = Players.LocalPlayer
 local tags: { [Player]: BillboardGui } = {}
+local syncNames: { [BillboardGui]: (boolean) -> () } = {}
 local queue: { any } = {}
 local showing = false
+local function useSingleName(tag: BillboardGui, model: Model)
+	local humanoid = model:WaitForChild("Humanoid", 10)
+	if not humanoid or not humanoid:IsA("Humanoid") or not tag.Parent then
+		return
+	end
+	local original = humanoid.NameDisplayDistance
+	local suppressed = false
+	local function sync(enabled: boolean)
+		if enabled then
+			-- サーバーが距離を更新した場合も、後で戻す値はその最新値にする。
+			if humanoid.NameDisplayDistance ~= 0 then
+				original = humanoid.NameDisplayDistance
+				humanoid.NameDisplayDistance = 0
+			end
+			suppressed = true
+		elseif suppressed then
+			suppressed = false
+			if humanoid.NameDisplayDistance == 0 then
+				humanoid.NameDisplayDistance = original
+			end
+		end
+	end
+	syncNames[tag] = sync
+	tag.Destroying:Connect(function()
+		syncNames[tag] = nil
+		if humanoid.Parent then
+			sync(false)
+		end
+	end)
+	sync(tag.Enabled)
+end
 local function social(p: Player): boolean
 	return workspace:FindFirstChild("Lobby") ~= nil or p:GetAttribute("SocialRoom") == true
 end
@@ -82,6 +114,7 @@ local function attach(other: Player, model: Model)
 	tag.Enabled = social(player) and social(other)
 	tag.Parent = Ui.playerGui()
 	tags[other] = tag
+	task.spawn(useSingleName, tag, model)
 	-- 11/3：小さい「▾」はゲームの字体になく「□」に化けた（実機）。字体にある「▼」を使う。
 	Ui.button(tag, other.DisplayName .. " ▼", function()
 		if not social(player) or not social(other) then
@@ -139,6 +172,10 @@ function Client.start()
 		elapsed = 0
 		for other, tag in tags do
 			tag.Enabled = social(player) and social(other)
+			local sync = syncNames[tag]
+			if sync then
+				sync(tag.Enabled)
+			end
 		end
 	end)
 end
