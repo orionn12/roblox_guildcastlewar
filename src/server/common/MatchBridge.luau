@@ -218,44 +218,50 @@ local TICKET_TTL = 120
 
 function MatchBridge.listFlags(): { Flag }
 	local ok, items = call(FLAGS, function(m)
-		return m:GetRangeAsync(Enum.SortDirection.Ascending, 200)
-	end)
-	local list = {}
-	if ok and items then
-		for _, item in items :: any do
-			table.insert(list, item.value)
+		local active: { Flag } = {}
+		local lower: any = nil
+		while #active < 200 do
+			local page = m:GetRangeAsync(Enum.SortDirection.Ascending, 200, lower)
+			for _, item in page do
+				if next(item.value.members) ~= nil then
+					table.insert(active, item.value)
+					if #active == 200 then
+						break
+					end
+				end
+			end
+			if #page < 200 then
+				break
+			end
+			local last = page[#page]
+			assert(not lower or last.key ~= lower.key or last.sortKey ~= lower.sortKey, "flag listing cursor did not advance")
+			lower = { key = last.key, sortKey = last.sortKey }
 		end
-	end
-	return list
+		return active
+	end)
+	return if ok and items then items else {}
 end
 
 function MatchBridge.getFlag(guildId: string): Flag?
 	local _, v = call(FLAGS, function(m)
 		return m:GetAsync(guildId)
 	end)
-	return v
+	return if v and next(v.members) ~= nil then v else nil
 end
 
--- fn が nil を返したら更新しない。メンバーが 0 人になったら消す
+-- fn が nil を返したら更新しない。空名簿は呼出元には見せず、90秒の期限で消す。
+-- 更新後のRemoveAsyncは、その間に別サーバーで加わったメンバーまで消すため行わない。
 function MatchBridge.updateFlag(guildId: string, fn: (Flag?) -> Flag?): Flag?
-	local removed = false
 	local _, v = call(FLAGS, function(m)
 		return m:UpdateAsync(guildId, function(old: Flag?)
-			local new = fn(old)
+			local new = fn(if old and next(old.members) == nil then nil else old)
 			if new then
 				new.updatedAt = os.time()
-				if next(new.members) == nil then
-					removed = true
-				end
 			end
 			return new
 		end, FLAG_TTL)
 	end)
-	if removed then
-		MatchBridge.removeFlag(guildId)
-		return nil
-	end
-	return v
+	return if v and next(v.members) ~= nil then v else nil
 end
 
 function MatchBridge.removeFlag(guildId: string)
@@ -460,7 +466,6 @@ function MatchBridge.eraseUser(userId: number, guildIds: { string }?): boolean
 		ok = false
 	end
 	for gid in flagKeys do
-		local removed = false
 		local updated = call(FLAGS, function(m): Flag?
 			return m:UpdateAsync(gid, function(old: Flag?): Flag?
 				if not old then
@@ -479,16 +484,11 @@ function MatchBridge.eraseUser(userId: number, guildIds: { string }?): boolean
 					return nil
 				end
 				old.updatedAt = os.time()
-				if next(old.members) == nil then
-					removed = true
-				end
 				return old
 			end, FLAG_TTL)
 		end)
 		if not updated then
 			ok = false
-		elseif removed then
-			MatchBridge.removeFlag(gid)
 		end
 	end
 	return ok

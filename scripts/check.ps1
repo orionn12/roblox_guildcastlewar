@@ -15,6 +15,7 @@ try {
     Invoke-Check lune @('run', 'tests/run.luau')
     Invoke-Check lune @('run', 'tests/sim_flag_erasure_pages.luau')
     Invoke-Check lune @('run', 'tests/sim_flag_erasure_pages.luau', 'fallback')
+    Invoke-Check lune @('run', 'tests/sim_flag_update_conflicts.luau')
     Invoke-Check lune @('run', 'tests/sim_castle_refresh.luau')
     Invoke-Check lune @('run', 'tests/sim_room_chat_revision.luau')
     Invoke-Check lune @('run', 'tests/sim_oct27_release_visuals.luau')
