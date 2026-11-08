@@ -186,9 +186,12 @@ do
 	table.insert(Progression.MarkSymbols, { level = 1, icon = icon })
 end
 
+-- 後半は前半の絵の左右に飾りを付けて見分ける（番号ごとの縁取り GuildMarkVisual も付く）。
+-- 11/8：以前の飾り「✦」はRobloxの文字にないため実機で「□」になっていた（A実機・ギルド受付）。
+-- 名札の「▼」・受付の「★」と同じく日本語の文字の範囲にあって表示できる「◇」に替えた。
 local originalSymbols = #Progression.MarkSymbols
 for i = 1, originalSymbols do
-	table.insert(Progression.MarkSymbols, { level = 1, icon = "✦" .. Progression.MarkSymbols[i].icon .. "✦" })
+	table.insert(Progression.MarkSymbols, { level = 1, icon = "◇" .. Progression.MarkSymbols[i].icon .. "◇" })
 end
 
 function Progression.symbolUnlocked(symbolId: number, guildLevel: number): (boolean, number)

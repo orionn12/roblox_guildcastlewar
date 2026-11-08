@@ -7,6 +7,7 @@ local started = false
 local Input = game:GetService("UserInputService")
 local Ui = require(script.Parent.Ui)
 local Presentation = require(game:GetService("ReplicatedStorage").Shared.ChatPresentation)
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 function Channels.fit()
 	local phone = Input.TouchEnabled and not Input.KeyboardEnabled and not Input.GamepadEnabled
 	pcall(function()
@@ -46,9 +47,14 @@ function Channels.start()
 	Channels.fit()
 	Input.LastInputTypeChanged:Connect(Channels.fit)
 	pcall(function()
-		-- 標準タブには並び順の公開APIがないため、同じTextChannelを選ぶ専用のボタンを使用（戦場・ロビーとも2つ）。
-		Chat.ChannelTabsConfiguration.Enabled = false
+		-- 標準タブには並び順の公開APIがないため、同じTextChannelを選ぶ専用のボタンも出す（戦場・ロビーとも2つ）。
+		-- 11/8：Robloxの新しいチャット画面（0.746）は、体験のチャンネルを「友達」の横のタブとして出す。
+		-- 標準タブを止めると体験のチャットそのものが出ず、A/Bの実機で何も送れなかった。タブは止めない。
+		Chat.ChannelTabsConfiguration.Enabled = true
 		Chat.BubbleChatConfiguration.Enabled = true
+		-- 11/8：見下ろしのカメラはキャラクターから約48離れ、標準の縮む距離（40）を超えて吹き出しが常に「…」だった。
+		Chat.BubbleChatConfiguration.MinimizeDistance = Config.Communication.BubbleMinimizeDistance
+		Chat.BubbleChatConfiguration.MaxDistance = Config.Communication.BubbleMaxDistance
 		Chat.OnBubbleAdded = function(message: TextChatMessage)
 			local properties = Instance.new("BubbleChatMessageProperties")
 			properties.BackgroundColor3 = Presentation.color(Presentation.kind(message.TextChannel))

@@ -19,5 +19,5 @@ for _, name in names do
 	previous = b.Position.X.Scale
 end
 local chat = game:GetService("TextChatService")
-assert(not chat.ChannelTabsConfiguration.Enabled and chat.BubbleChatConfiguration.Enabled, "native tabs hidden and bubbles enabled")
+assert(chat.ChannelTabsConfiguration.Enabled and chat.BubbleChatConfiguration.Enabled, "native tabs kept (experience chat entry) and bubbles enabled")
 game.ReplicatedStorage:WaitForChild("NativeReviewReport"):FireServer({ count = count, names = table.concat(names, ",") })

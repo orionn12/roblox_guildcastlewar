@@ -29,7 +29,18 @@ assert(table.concat(presentation.Order, ",") == "public,team,guild", "配送先�
 local common = rt:require(ctx, rep.ClientCommon.ChatChannels)
 common.start()
 local chat = rt.game:GetService("TextChatService")
-assert(chat.BubbleChatConfiguration.Enabled and not chat.ChannelTabsConfiguration.Enabled, "吹き出しと順序固定の選択欄を使用")
+-- 11/8：Robloxの新しいチャット画面は標準タブを止めると体験のチャットを出さないため、タブは有効のまま（実機A/Bで確認）
+assert(
+	chat.BubbleChatConfiguration.Enabled and chat.ChannelTabsConfiguration.Enabled,
+	"吹き出しと標準タブ（体験のチャットの入口）を使用"
+)
+local cameraConfig = rt.requireInstance(rep.Shared.Config).Camera
+local cameraDistance = math.sqrt(cameraConfig.Height ^ 2 + cameraConfig.Back ^ 2)
+assert(
+	chat.BubbleChatConfiguration.MinimizeDistance > cameraDistance + 40
+		and chat.BubbleChatConfiguration.MaxDistance >= chat.BubbleChatConfiguration.MinimizeDistance,
+	"見下ろしのカメラから自分と近くの人の吹き出しが「…」に縮まない"
+)
 for _, mode in presentation.Order do
 	local channel = R.Instance.new("TextChannel")
 	channel:SetAttribute("ChatDestination", mode)
