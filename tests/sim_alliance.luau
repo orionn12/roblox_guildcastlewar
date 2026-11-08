@@ -45,8 +45,17 @@ assert(gb.allianceId == ga.allianceId and #gb.allianceInvites == 0, "B is in the
 -- 同盟は1つのチーム：A と B が出撃すると、同盟の部屋（チームID は同盟のID）にそろう
 assert(req(a, "sortie").ok, "A sorties")
 assert(req(b, "sortie").ok, "B sorties")
-local boardA, boardB = req(a, "getState").board, req(b, "getState").board
-assert(boardA.myFlag == ga.allianceId and boardB.myFlag == ga.allianceId, `allied guilds share one room ({boardA.myFlag}, {boardB.myFlag})`)
+assert(req(e, "sortie").ok, "E joins the allied guild flag")
+local boardA, boardB, boardE = req(a, "getState").board, req(b, "getState").board, req(e, "getState").board
+assert(
+	boardA.myFlag == ga.allianceId and boardB.myFlag == ga.allianceId and boardE.myFlag == ga.allianceId,
+	`allied guilds share one room ({boardA.myFlag}, {boardB.myFlag})`
+)
+-- 同盟の部屋（al_*）に入っているメンバーEがギルドを脱退すると、同盟の部屋からも自動で外れる
+assert(req(e, "leaveGuild", codes[1]).ok, "E leaves guild A while in alliance flag")
+assert(req(e, "getState").board.myFlag == nil, "leaving an allied guild also removes the player from the alliance flag")
+assert(req(e, "joinGuild", codes[1]).ok, "E re-applies to A")
+assert(req(a, "decideRequest", { userId = e.UserId, accept = true, guildId = codes[1] }).ok, "A re-approves E")
 req(a, "leaveFlag")
 req(b, "leaveFlag")
 

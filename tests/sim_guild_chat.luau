@@ -107,6 +107,14 @@ req(third, "getState")
 local first, second = guildChannel(firstId), guildChannel(secondId)
 assert(second ~= nil and second:FindFirstChild(tostring(third.UserId)) ~= nil, "主ギルドのチャットに入る")
 assert(first == nil or first:FindFirstChild(tostring(third.UserId)) == nil, "主ギルドでない所属ギルドのチャットには入らない")
+assert(third:GetAttribute("VoiceGuildId") == secondId, "作成直後にVoiceGuildIdも2つ目の団に更新される")
+assert(req(third, "switchGuild", firstId).ok, "1つ目の団へ主ギルドを切り替える")
+first, second = guildChannel(firstId), guildChannel(secondId)
+assert(
+	first ~= nil and first:FindFirstChild(tostring(third.UserId)) ~= nil and (second == nil or second:FindFirstChild(tostring(third.UserId)) == nil),
+	"switchGuild直後にgetStateを待たず主ギルドのチャットチャンネルが切り替わる"
+)
+assert(third:GetAttribute("VoiceGuildId") == firstId, "switchGuild直後にVoiceGuildIdも切り替わる")
 -- Alliance metadata must no longer create a fourth text channel.
 local chatService = rt.requireInstance(rt.game.ServerScriptService.Common.GuildChat)
 chatService.syncAlliance(third, "alliance-test")

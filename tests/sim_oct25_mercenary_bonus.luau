@@ -53,5 +53,18 @@ for _, pair in { { member, true }, { merc, true }, { temp, false } } do
 	end
 	assert(found == pair[2], pair[1].Name .. " ギルド倍率の資格が正しい")
 end
+local memberResult = store.get(member).lastResult
+local mercResult = store.get(merc).lastResult
+local tempResult = store.get(temp).lastResult
+assert(
+	memberResult.money == mercResult.money and memberResult.money > tempResult.money,
+	"正規ギルド所属メンバーと傭兵は同額（×1.5）で、臨時ギルド（×1）より多い（#363⑦・PC-08）"
+)
+assert(
+	rt.stores.data.Guilds_v1["g_" .. guild.id].stats.matches == 1
+		and rt.stores.data.Guilds_v1["g_tmp_A"] == nil
+		and rt.stores.data.GuildRanking_v1["tmp_A"] == nil,
+	"正規ギルドの戦績・ランキングは記録され、臨時ギルドはGuilds_v1やランキングに残らない（#363⑦）"
+)
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS established guild member and mercenary get x1.5; temporary guild gets x1")

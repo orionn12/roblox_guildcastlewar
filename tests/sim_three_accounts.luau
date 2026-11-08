@@ -147,9 +147,17 @@ ok(b, "joinGuild", { code = gid, message = "B rejoins" }, "抜けたBが再申�
 ok(a, "decideRequest", { guildId = gid, userId = b.UserId, accept = true }, "AがBを再承認する")
 ok(a, "manageMember", { guildId = gid, action = "sub", userId = b.UserId }, "AがBをサブマスターに戻す")
 ok(a, "leaveGuild", { guildId = gid }, "後継のいるマスターAは抜けられる")
-assert(guilds.get(gid).ownerId == b.UserId, "サブマスターBがマスターを継ぐ")
-refused(b, "leaveGuild", { guildId = gid }, "最後の1人のマスターは抜けずに解散する")
-ok(b, "dissolveGuild", { guildId = gid }, "最後のマスターBは解散できる")
+assert(guilds.get(gid).ownerId == b.UserId and guilds.role(guilds.get(gid), b.UserId) == "master", "サブマスターBがマスターを継ぐ")
+-- 元マスターAが再加入→一般メンバーとして加入→BからAへマスター譲渡→サブマスターB脱退（#363④）
+ok(a, "joinGuild", { code = gid, message = "A rejoins" }, "抜けた元マスターAが再申請する")
+ok(b, "decideRequest", { guildId = gid, userId = a.UserId, accept = true }, "新マスターBがAの再加入を承認する")
+assert(guilds.role(guilds.get(gid), a.UserId) == "member", "再加入した元マスターAは一般メンバーになる")
+refused(b, "leaveGuild", { guildId = gid }, "一般メンバーAがいる間は最後の役職者であるマスターBは抜けられない")
+ok(b, "manageMember", { guildId = gid, action = "transfer", userId = a.UserId }, "マスターBがAへマスターを譲渡する")
+assert(guilds.get(gid).ownerId == a.UserId and guilds.role(guilds.get(gid), b.UserId) == "sub", "Aがマスターに戻りBがサブマスターになる")
+ok(b, "leaveGuild", { guildId = gid }, "サブマスターBが脱退する")
+refused(a, "leaveGuild", { guildId = gid }, "最後の1人のマスターAは抜けずに解散する")
+ok(a, "dissolveGuild", { guildId = gid }, "最後のマスターAは解散できる")
 
 -- ③(続き) 勧誘（GuildInvite）：役職者による勧誘＝即時加入、一般メンバーによる勧誘＝申請（承認待ち）＋マスターへ即時通知
 local function inviteReq(player, action, payload)

@@ -1704,9 +1704,10 @@ function GuildStore.summary(g: Guild): { [string]: any }
 		allianceInvites = (function()
 			local list = {}
 			local received: { [string]: { name: string, at: number, message: string? } } = g.allianceInvites or {}
+			local currentAllies: { string } = g.allies or {}
 			for fromId, inv in received do
 				local fromGuild = GuildStore.get(fromId)
-				if fromGuild and not fromGuild.dissolved then
+				if fromGuild and not fromGuild.dissolved and not table.find(currentAllies, fromId) then
 					table.insert(list, { id = fromId, name = fromGuild.name, at = inv.at })
 				end
 			end
@@ -1828,7 +1829,9 @@ function GuildStore.allianceAccept(toId: string, actorId: number, fromId: string
 		if not g.allianceInvites or not g.allianceInvites[fromId] then
 			return "alliance.noInvite"
 		end
-		g.allianceInvites[fromId] = nil
+		for _, mid in others do
+			g.allianceInvites[mid] = nil
+		end
 		g.allianceId = allianceId
 		g.allies = others
 		return nil
@@ -1852,6 +1855,9 @@ function GuildStore.allianceAccept(toId: string, actorId: number, fromId: string
 				table.insert(allies, toId)
 			end
 			g.allies = allies
+			if g.allianceInvites then
+				g.allianceInvites[toId] = nil
+			end
 			return nil
 		end)
 		if not ok then
@@ -1994,7 +2000,10 @@ end
 
 -- 同盟を解消する（全ギルドが抜ける）
 function GuildStore.allianceDissolve(gid: string, actorId: number): (boolean, string?)
-	local g = GuildStore.get(gid, true)
+	local g, readOk = GuildStore.read(gid, true)
+	if not readOk then
+		return false, "common.network"
+	end
 	if not g or g.dissolved then
 		return false, "guild.notFound"
 	end
@@ -2005,14 +2014,45 @@ function GuildStore.allianceDissolve(gid: string, actorId: number): (boolean, st
 		return false, "alliance.none"
 	end
 	local allianceId = g.allianceId
-	for _, mid in GuildStore.allianceMembers(g) do
-		mutate(mid, function(x)
-			if x.allianceId == allianceId then
-				x.allianceId = nil
-				x.allies = nil
+	local ids: { string } = table.clone(g.allies or {})
+	table.insert(ids, gid)
+	local before: { [string]: AllianceState } = {}
+	local planned: { string } = {}
+	for _, id in ids do
+		local peer, fresh = GuildStore.read(id, true)
+		if not fresh then
+			return false, "common.network"
+		end
+		if peer and peer.allianceId == allianceId then
+			before[id] = { id = id, allianceId = allianceId, allies = table.clone(peer.allies or {}) }
+			table.insert(planned, id)
+		end
+	end
+	local done: { string } = {}
+	for _, id in planned do
+		local ok, why = mutate(id, function(peer)
+			if not sameAllianceState(peer, before[id]) then
+				return "alliance.changed"
 			end
+			peer.allianceId = nil
+			peer.allies = nil
 			return nil
 		end)
+		if not ok then
+			for i = #done, 1, -1 do
+				local savedId = done[i]
+				mutate(savedId, function(peer)
+					if peer.allianceId ~= nil or (peer.allies and #peer.allies > 0) then
+						return "alliance.changed"
+					end
+					peer.allianceId = before[savedId].allianceId
+					peer.allies = table.clone(before[savedId].allies)
+					return nil
+				end)
+			end
+			return false, why
+		end
+		table.insert(done, id)
 	end
 	return true, nil
 end

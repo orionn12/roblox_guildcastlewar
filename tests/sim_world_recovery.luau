@@ -55,7 +55,19 @@ rt.stores.data.GuildResultQueueIndex_v1 = { ["orphan-queue"] = rt.baseTime }
 rt.stores.data.GuildResultQueue_v1 = {}
 rt.stores.data.GuildNames_v1 = { ["wrong-name"] = "orphan-guild" }
 
--- Production DataRecovery is exercised for profiles; only version transport is mocked.
+-- Production DataRecovery is exercised for both profiles and shared stores; only version transport is mocked.
+local sharedVersions: { [string]: { [string]: string } } = {}
+local knownSharedKeys: { [string]: { string } } = {}
+for _, name in shared do
+	sharedVersions[name] = {}
+	knownSharedKeys[name] = {}
+	for key in snapshot[name] do
+		table.insert(knownSharedKeys[name], key)
+	end
+	for key in rt.stores.data[name] do
+		sharedVersions[name][key] = "damaged-shared-" .. key
+	end
+end
 local getStore = ds.GetDataStore
 ds.GetDataStore = function(service, name)
 	local handle = getStore(service, name)
@@ -78,6 +90,70 @@ ds.GetDataStore = function(service, name)
 				})
 			end)
 		end
+	elseif table.find(shared, name) ~= nil then
+		local get = handle.GetAsync
+		function handle.GetAsync(self, key, options)
+			local val = get(self, key, options)
+			if val == nil then
+				return nil, nil
+			end
+			return val,
+				{
+					Version = sharedVersions[name][key] or "damaged-shared-" .. key,
+					GetUserIds = function()
+						return {}
+					end,
+					GetMetadata = function()
+						return { sharedRehearsal = true }
+					end,
+				}
+		end
+		function handle.ListVersionsAsync(_, key, direction, minTime, maxTime, pageSize)
+			assert(direction.Name == "Descending" and minTime == nil and pageSize == 50, "shared version query uses Descending and pageSize 50")
+			assert(maxTime == (rt.baseTime - 60) * 1000, "shared version query uses cutoffMillis")
+			if snapshot[name][key] ~= nil then
+				return {
+					GetCurrentPage = function()
+						return { { Version = "before-release", IsDeleted = false } }
+					end,
+				}
+			end
+			return {
+				GetCurrentPage = function()
+					return {}
+				end,
+			}
+		end
+		function handle.GetVersionAsync(_, key, version)
+			assert(version == "before-release", "read the approved pre-release shared version")
+			return copy(snapshot[name][key])
+		end
+		local update = handle.UpdateAsync
+		function handle.UpdateAsync(self, key, fn)
+			return update(self, key, function(current)
+				local info = if current == nil
+					then nil
+					else {
+						Version = sharedVersions[name][key] or "damaged-shared-" .. key,
+						GetUserIds = function()
+							return {}
+						end,
+						GetMetadata = function()
+							return { sharedRehearsal = true }
+						end,
+					}
+				local updated = fn(current, info)
+				if updated ~= nil then
+					sharedVersions[name][key] = "restored-shared-" .. key
+				end
+				return updated
+			end)
+		end
+		local remove = handle.RemoveAsync
+		function handle.RemoveAsync(self, key)
+			sharedVersions[name][key] = nil
+			return remove(self, key)
+		end
 	end
 	return handle
 end
@@ -86,26 +162,30 @@ for _, player in { a, b } do
 	assert(recovery.restore(player.UserId, "before-release", "damaged-version"))
 end
 
--- Operator-controlled shared restoration in an offline fixture only. No live command.
-for _, name in shared do
-	local handle = ds:GetDataStore(name)
-	local keys = {}
-	for key in rt.stores.data[name] do
-		keys[key] = true
-	end
-	for key in snapshot[name] do
-		keys[key] = true
-	end
-	for key in keys do
-		if snapshot[name][key] then
-			handle:UpdateAsync(key, function()
-				return copy(snapshot[name][key])
-			end)
-		else
-			handle:RemoveAsync(key)
-		end
-	end
-end
+-- Production DataRecovery.planSharedAt and restoreSharedBatch with version-mismatch fencing.
+local writesBeforeSharedPlan = rt.stores.writes
+local cutoffMillis = (rt.baseTime - 60) * 1000
+local sharedPlan, sharedPlanErr = recovery.planSharedAt(cutoffMillis, knownSharedKeys)
+assert(sharedPlan and sharedPlanErr == nil, "build read-only shared recovery plan across Guilds_v1, GuildNames_v1, and GuildResultQueue_v1")
+assert(rt.stores.writes == writesBeforeSharedPlan, "planSharedAt must never write to any store")
+assert(#sharedPlan.requests == 6 and #sharedPlan.blocked == 1, "6 pre-cutoff shared keys planned for restore; 1 post-cutoff orphan key flagged in blocked")
+assert(
+	sharedPlan.blocked[1].storeName == "GuildNames_v1" and sharedPlan.blocked[1].key == "wrong-name" and sharedPlan.blocked[1].reason == "missing-source",
+	"post-cutoff key without pre-cutoff version is reported in blocked"
+)
+local badVerOk, badVerReason = recovery.restoreShared("Guilds_v1", "g_" .. ga.id, "before-release", "wrong-expected-version")
+assert(not badVerOk and badVerReason == "changed-version", "restoreShared refuses to overwrite when expectedVersion does not match")
+local badRemOk, badRemReason = recovery.restoreShared("GuildNames_v1", "wrong-name", nil, "wrong-expected-version")
+assert(not badRemOk and badRemReason == "changed-version", "restoreShared refuses to remove post-cutoff key when expectedVersion does not match")
+local fullSharedRequests = table.clone(sharedPlan.requests)
+table.insert(fullSharedRequests, {
+	storeName = "GuildNames_v1",
+	key = "wrong-name",
+	sourceVersion = nil,
+	expectedVersion = sharedPlan.blocked[1].expectedVersion :: string,
+})
+local batchOk, batchResults = recovery.restoreSharedBatch(fullSharedRequests)
+assert(batchOk and #batchResults == 7, "restoreSharedBatch restores all 6 pre-cutoff keys and removes 1 post-cutoff orphan key")
 -- Normal result delivery intentionally uses max(old, points); it cannot lower a bad rank.
 assert(guilds.addResult(ga.id, first, "already-applied"))
 assert(rt.stores.data.GuildRanking_v1[ga.id] == 9000, "normal writes cannot repair inflated rankings")
@@ -187,13 +267,23 @@ assert(rt.stores.writes == writesBeforeAudit, "verifyWorldConsistency is strictl
 
 -- Inject reciprocal mismatches and verify that verifyWorldConsistency detects each one without writing.
 rt.stores.data.PlayerData_v1["u_" .. a.UserId].guildIds = { ga.id, "ghost-guild" }
+rt.stores.data.PlayerData_v1["u_" .. a.UserId].pendingGuilds = { "ghost-pending-guild" }
 rt.stores.data.Guilds_v1["g_" .. ga.id].members["999999"] = "GhostMember"
+rt.stores.data.Guilds_v1["g_" .. ga.id].pending = { ["888888"] = "GhostApplicant" }
+rt.stores.data.Guilds_v1["g_" .. ga.id].roles = { [tostring(a.UserId)] = "leader", ["777777"] = "officer" }
 rt.stores.data.Guilds_v1["g_" .. gb.id].allianceId = "al_broken"
 rt.stores.data.Guilds_v1["g_" .. gb.id].allies = { ga.id }
+rt.stores.data.Guilds_v1["g_" .. gb.id].allianceInvites = { ["dissolved1"] = { fromName = "Old Dissolved", at = rt.baseTime } }
+rt.stores.data.GuildResultQueue_v1["m_orphan|dissolved1"] = {
+	id = "dissolved1",
+	matchId = "m_orphan",
+	at = rt.baseTime,
+	result = { won = true, points = 10, xp = 5, captures = 1 },
+}
 local badWorld, detectedIssues = recovery.verifyWorldConsistency()
 assert(
-	not badWorld and detectedIssues and #detectedIssues >= 4,
-	"detect one-sided player guild, one-sided guild member, memberCount mismatch, and one-sided alliance"
+	not badWorld and detectedIssues and #detectedIssues >= 9,
+	"detect one-sided player/guild membership, pending applications, roles, alliance invites, and orphan result queue"
 )
 assert(rt.stores.writes == writesBeforeAudit, "verifyWorldConsistency writes nothing even when anomalies are found")
 local foundKinds: { [string]: boolean } = {}
@@ -201,7 +291,15 @@ for _, issue in detectedIssues :: any do
 	foundKinds[issue.kind] = true
 end
 assert(
-	foundKinds["one-sided-player-guild"] and foundKinds["one-sided-guild-member"] and foundKinds["member-count-mismatch"] and foundKinds["one-sided-alliance"],
+	foundKinds["one-sided-player-guild"]
+		and foundKinds["one-sided-guild-member"]
+		and foundKinds["member-count-mismatch"]
+		and foundKinds["one-sided-alliance"]
+		and foundKinds["one-sided-player-pending"]
+		and foundKinds["one-sided-guild-pending"]
+		and foundKinds["non-member-role"]
+		and foundKinds["dangling-alliance-invite"]
+		and foundKinds["orphan-result-queue"],
 	"all injected consistency issue kinds are reported"
 )
 

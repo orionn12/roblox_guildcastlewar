@@ -107,6 +107,7 @@ function Stores.new(rt, initial)
 		end
 		function store.RemoveAsync(_, key)
 			bucket[key] = nil
+			self.writes += 1
 		end
 		return store
 	end

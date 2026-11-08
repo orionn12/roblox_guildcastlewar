@@ -235,10 +235,282 @@ local function validCounter(value: any): boolean
 	return type(value) == "number" and value >= 0 and value <= 9007199254740991 and value == math.floor(value)
 end
 
-local function freshValue(store: DataStore, key: string): any
+local function freshValue(store: DataStore, key: string): (any, DataStoreKeyInfo?)
 	local options = Instance.new("DataStoreGetOptions")
 	options.UseCache = false
 	return store:GetAsync(key, options)
+end
+
+local SHARED_STORE_PREFIXES: { [string]: string } = {
+	Guilds_v1 = "g_",
+	GuildNames_v1 = "",
+	GuildResultQueue_v1 = "",
+}
+
+local SHARED_STORE_ORDER: { string } = { "Guilds_v1", "GuildNames_v1", "GuildResultQueue_v1" }
+
+local function validateSharedRecord(storeName: string, key: string, value: any): (boolean, string?)
+	if storeName == "Guilds_v1" then
+		if type(value) ~= "table" or type(value.id) ~= "string" or value.id == "" or key ~= "g_" .. value.id then
+			return false, "invalid-guild"
+		end
+		if value.dissolved ~= nil and type(value.dissolved) ~= "boolean" then
+			return false, "invalid-guild"
+		end
+		if value.weekly ~= nil then
+			if type(value.weekly) ~= "table" or not validCounter(value.weekly.week) or not validCounter(value.weekly.points) then
+				return false, "invalid-guild"
+			end
+		end
+		if not value.dissolved then
+			local actualMembers = 0
+			if type(value.members) == "table" then
+				for _ in value.members do
+					actualMembers += 1
+				end
+			end
+			if
+				type(value.stats) ~= "table"
+				or not validCounter(value.stats.points)
+				or type(value.name) ~= "string"
+				or guildNameKey(value.name) == ""
+				or (value.nameToken ~= nil and type(value.nameToken) ~= "string")
+				or (value.recruitPublished ~= nil and type(value.recruitPublished) ~= "boolean")
+				or type(value.members) ~= "table"
+				or type(value.ownerId) ~= "number"
+				or value.members[tostring(value.ownerId)] == nil
+				or value.memberCount ~= actualMembers
+			then
+				return false, "invalid-guild"
+			end
+		end
+		return true, nil
+	elseif storeName == "GuildNames_v1" then
+		if key == "" or guildNameKey(key) ~= key then
+			return false, "invalid-name-reservation"
+		end
+		if type(value) == "string" and value ~= "" then
+			return true, nil
+		end
+		if type(value) == "table" then
+			if value.released == true then
+				return true, nil
+			end
+			if type(value.id) == "string" and value.id ~= "" and (value.token == nil or type(value.token) == "string") then
+				return true, nil
+			end
+		end
+		return false, "invalid-name-reservation"
+	elseif storeName == "GuildResultQueue_v1" then
+		if
+			type(value) ~= "table"
+			or not validCounter(value.at)
+			or type(value.id) ~= "string"
+			or value.id == ""
+			or type(value.matchId) ~= "string"
+			or value.matchId == ""
+			or key ~= value.matchId .. "|" .. value.id
+			or type(value.result) ~= "table"
+			or type(value.result.won) ~= "boolean"
+			or not validCounter(value.result.points)
+			or not validCounter(value.result.xp)
+			or not validCounter(value.result.captures)
+		then
+			return false, "invalid-queue-item"
+		end
+		return true, nil
+	end
+	return false, "invalid-store"
+end
+
+-- 読取専用：共有ストア（Guilds_v1・GuildNames_v1・GuildResultQueue_v1）の過去版を取得・検証する（7.2 手順2・3、#361⑤）。
+function Recovery.inspectShared(storeName: string, key: string, version: string): (any?, string?)
+	if SHARED_STORE_PREFIXES[storeName] == nil or key == "" or version == "" then
+		return nil, "invalid-request"
+	end
+	local ok, value = pcall(function()
+		return DataStores:GetDataStore(storeName):GetVersionAsync(key, version)
+	end)
+	if not ok then
+		return nil, "read-failed"
+	end
+	local valid, reason = validateSharedRecord(storeName, key, value)
+	if not valid then
+		return nil, reason
+	end
+	return value, nil
+end
+
+-- 調査時の現在Versionと一致した場合のみ共有キーを過去版へ戻す（sourceVersion == nil の場合は基準時刻後に作られた不要キーをVersion確認のうえで除去）。
+function Recovery.restoreShared(storeName: string, key: string, sourceVersion: string?, expectedVersion: string): (boolean, string?)
+	if SHARED_STORE_PREFIXES[storeName] == nil or key == "" or expectedVersion == "" or (sourceVersion ~= nil and sourceVersion == "") then
+		return false, "invalid-request"
+	end
+	if #Players:GetPlayers() > 0 then
+		return false, "server-active"
+	end
+	if sourceVersion == nil then
+		if expectedVersion == "missing" then
+			return false, "invalid-request"
+		end
+		local readOk, _, info = pcall(function()
+			return freshValue(DataStores:GetDataStore(storeName), key)
+		end)
+		if not readOk then
+			return false, "read-failed"
+		end
+		if not info or info.Version ~= expectedVersion then
+			return false, "changed-version"
+		end
+		local remOk = pcall(function()
+			DataStores:GetDataStore(storeName):RemoveAsync(key)
+		end)
+		return remOk, if remOk then nil else "write-failed"
+	end
+	local candidate, why = Recovery.inspectShared(storeName, key, sourceVersion)
+	if not candidate then
+		return false, why
+	end
+	local reason = "changed-version"
+	local ok, result = pcall(function()
+		return DataStores:GetDataStore(storeName):UpdateAsync(key, function(current: any, info: DataStoreKeyInfo)
+			reason = "changed-version"
+			if expectedVersion == "missing" then
+				if current ~= nil or (info and info.Version ~= nil and info.Version ~= "") then
+					return nil
+				end
+			elseif not info or info.Version ~= expectedVersion then
+				return nil
+			end
+			if #Players:GetPlayers() > 0 then
+				reason = "server-active"
+				return nil
+			end
+			local userIds = if info and type((info :: any).GetUserIds) == "function" then info:GetUserIds() else nil
+			local metadata = if info and type((info :: any).GetMetadata) == "function" then info:GetMetadata() else nil
+			local restored = table.clone(candidate) :: any
+			return restored, userIds, metadata
+		end)
+	end)
+	return ok and result ~= nil, if not ok then "write-failed" elseif result == nil then reason else nil
+end
+
+export type SharedRequest = { storeName: string, key: string, sourceVersion: string?, expectedVersion: string }
+export type SharedBlocked = { storeName: string, key: string, reason: string, expectedVersion: string? }
+export type SharedPlan = { requests: { SharedRequest }, blocked: { SharedBlocked } }
+
+-- 読取専用（書込み0件）：基準時刻以前の共有ストア（Guilds_v1・GuildNames_v1・GuildResultQueue_v1）全キーの復旧計画を作る（7.2 手順2・3）。
+function Recovery.planSharedAt(cutoffMillis: number, knownKeysByStore: { [string]: { string } }?): (SharedPlan?, string?)
+	if cutoffMillis <= 0 or cutoffMillis > os.time() * 1000 or cutoffMillis ~= math.floor(cutoffMillis) then
+		return nil, "invalid-time"
+	end
+	if #Players:GetPlayers() > 0 then
+		return nil, "server-active"
+	end
+	local plan: SharedPlan = { requests = {}, blocked = {} }
+	local ok = pcall(function()
+		local seenGuildNames: { [string]: string } = {}
+		for _, storeName in SHARED_STORE_ORDER do
+			local prefix = SHARED_STORE_PREFIXES[storeName]
+			local ds = DataStores:GetDataStore(storeName)
+			local keySet: { [string]: boolean } = {}
+			local keys: { string } = {}
+			for _, key in listAllKeys(ds, if prefix ~= "" then prefix else nil) do
+				if not keySet[key] then
+					keySet[key] = true
+					table.insert(keys, key)
+				end
+			end
+			if knownKeysByStore and type(knownKeysByStore[storeName]) == "table" then
+				for _, key in knownKeysByStore[storeName] do
+					if type(key) == "string" and key ~= "" and not keySet[key] then
+						keySet[key] = true
+						table.insert(keys, key)
+					end
+				end
+			end
+			table.sort(keys)
+			for _, key in keys do
+				local current, info = freshValue(ds, key)
+				local currentVersion = if current == nil
+					then "missing"
+					elseif info and type(info.Version) == "string" and info.Version ~= "" then info.Version
+					else nil
+				if not currentVersion then
+					table.insert(plan.blocked, { storeName = storeName, key = key, reason = "missing-current" })
+					continue
+				end
+				local versions = ds:ListVersionsAsync(key, Enum.SortDirection.Descending, nil, cutoffMillis, 50)
+				local source = versions:GetCurrentPage()[1]
+				if not source or source.IsDeleted then
+					table.insert(plan.blocked, {
+						storeName = storeName,
+						key = key,
+						reason = if source and source.IsDeleted then "deleted-at-cutoff" else "missing-source",
+						expectedVersion = currentVersion,
+					})
+					continue
+				end
+				local past, why = Recovery.inspectShared(storeName, key, source.Version)
+				if not past then
+					table.insert(plan.blocked, {
+						storeName = storeName,
+						key = key,
+						reason = why or "invalid-source",
+						expectedVersion = currentVersion,
+					})
+					continue
+				end
+				if storeName == "Guilds_v1" and not past.dissolved then
+					local nk = guildNameKey(past.name)
+					if seenGuildNames[nk] ~= nil then
+						table.insert(plan.blocked, {
+							storeName = storeName :: string,
+							key = key,
+							reason = "duplicate-guild-name",
+							expectedVersion = currentVersion,
+						})
+						continue
+					end
+					seenGuildNames[nk] = past.id
+				end
+				table.insert(plan.requests, {
+					storeName = storeName,
+					key = key,
+					sourceVersion = source.Version,
+					expectedVersion = currentVersion,
+				})
+			end
+		end
+	end)
+	return if ok then plan else nil, if ok then nil else "read-failed"
+end
+
+-- 共有ストアの一括復旧：各キーのVersionを再確認し、失敗した位置で即停止してそこまでの成功/失敗を返す（7.2 手順3）。
+function Recovery.restoreSharedBatch(requests: { SharedRequest }): (boolean, { { storeName: string, key: string, ok: boolean, reason: string? } })
+	local seen: { [string]: boolean } = {}
+	for _, req in requests do
+		local id = tostring(req.storeName) .. "\0" .. tostring(req.key)
+		if
+			SHARED_STORE_PREFIXES[req.storeName] == nil
+			or req.key == ""
+			or seen[id]
+			or req.expectedVersion == ""
+			or (req.sourceVersion ~= nil and req.sourceVersion == "")
+		then
+			return false, {}
+		end
+		seen[id] = true
+	end
+	local results = {}
+	for _, req in requests do
+		local ok, reason = Recovery.restoreShared(req.storeName, req.key, req.sourceVersion, req.expectedVersion)
+		table.insert(results, { storeName = req.storeName, key = req.key, ok = ok, reason = reason })
+		if not ok then
+			return false, results
+		end
+	end
+	return true, results
 end
 
 -- 共有ストア（Guilds_v1・GuildNames_v1・GuildResultQueue_v1）を基準に、
@@ -396,13 +668,14 @@ end
 
 export type ConsistencyIssue = { kind: string, key: string, detail: string }
 
--- 読取専用（書込み0件）：PlayerData_v1・Guilds_v1・GuildNames_v1 の相互整合性（所属・申請・人数・マスター・同盟・名前予約・削除中ロック）を検査する（7.2 手順2・手順5、#361⑤）。
+-- 読取専用（書込み0件）：PlayerData_v1・Guilds_v1・GuildNames_v1・GuildResultQueue_v1 の相互整合性（所属・申請・役職・人数・マスター・同盟・勧誘・名前予約・待ち結果・削除中ロック）を検査する（7.2 手順2・手順5、#361⑤）。
 function Recovery.verifyWorldConsistency(): (boolean, { ConsistencyIssue }?, string?)
 	local issues: { ConsistencyIssue } = {}
 	local ok = pcall(function()
 		local playerStore = DataStores:GetDataStore("PlayerData_v1")
 		local guildStore = DataStores:GetDataStore("Guilds_v1")
 		local nameStore = DataStores:GetDataStore("GuildNames_v1")
+		local queueStore = DataStores:GetDataStore("GuildResultQueue_v1")
 
 		local guildsById: { [string]: any } = {}
 		local expectedNames: { [string]: string } = {}
@@ -420,6 +693,12 @@ function Recovery.verifyWorldConsistency(): (boolean, { ConsistencyIssue }?, str
 						if g.allianceId ~= nil or (g.allies and #g.allies > 0) then
 							table.insert(issues, { kind = "dissolved-has-alliance", key = g.id, detail = "dissolved guild retains alliance" })
 						end
+						if g.pending and next(g.pending) ~= nil then
+							table.insert(issues, { kind = "dissolved-has-pending", key = g.id, detail = "dissolved guild retains pending applicants" })
+						end
+						if g.allianceInvites and next(g.allianceInvites) ~= nil then
+							table.insert(issues, { kind = "dissolved-has-alliance-invites", key = g.id, detail = "dissolved guild retains alliance invites" })
+						end
 					else
 						local actualMembers = 0
 						for _ in g.members or {} do
@@ -433,6 +712,20 @@ function Recovery.verifyWorldConsistency(): (boolean, { ConsistencyIssue }?, str
 						end
 						if type(g.ownerId) ~= "number" or not g.members or g.members[tostring(g.ownerId)] == nil then
 							table.insert(issues, { kind = "owner-not-member", key = g.id, detail = tostring(g.ownerId) })
+						end
+						if type(g.roles) == "table" then
+							for uid in g.roles do
+								if not g.members or g.members[uid] == nil then
+									table.insert(issues, { kind = "non-member-role", key = g.id, detail = tostring(uid) })
+								end
+							end
+						end
+						if type(g.perms) == "table" then
+							for uid in g.perms do
+								if not g.members or g.members[uid] == nil then
+									table.insert(issues, { kind = "non-member-perm", key = g.id, detail = tostring(uid) })
+								end
+							end
 						end
 						local nk = if type(g.name) == "string" then guildNameKey(g.name) else ""
 						if nk == "" then
@@ -461,6 +754,14 @@ function Recovery.verifyWorldConsistency(): (boolean, { ConsistencyIssue }?, str
 						table.insert(issues, { kind = "one-sided-alliance", key = gid, detail = tostring(peerId) })
 					end
 				end
+				if type(g.allianceInvites) == "table" then
+					for fromId in g.allianceInvites do
+						local sender = guildsById[fromId]
+						if not sender or sender.dissolved or table.find(allies, fromId) ~= nil then
+							table.insert(issues, { kind = "dangling-alliance-invite", key = gid, detail = tostring(fromId) })
+						end
+					end
+				end
 			end
 		end
 
@@ -477,6 +778,21 @@ function Recovery.verifyWorldConsistency(): (boolean, { ConsistencyIssue }?, str
 		for nk, gid in expectedNames do
 			if not seenNames[nk] then
 				table.insert(issues, { kind = "missing-name-reservation", key = nk, detail = gid })
+			end
+		end
+
+		for _, key in listAllKeys(queueStore, nil) do
+			local item = freshValue(queueStore, key)
+			if item ~= nil then
+				local validItem = validateSharedRecord("GuildResultQueue_v1", key, item)
+				if not validItem then
+					table.insert(issues, { kind = "invalid-result-queue", key = key, detail = "corrupt queue record" })
+				else
+					local targetGuild = guildsById[item.id]
+					if not targetGuild or targetGuild.dissolved then
+						table.insert(issues, { kind = "orphan-result-queue", key = key, detail = tostring(item.id) })
+					end
+				end
 			end
 		end
 
@@ -503,21 +819,49 @@ function Recovery.verifyWorldConsistency(): (boolean, { ConsistencyIssue }?, str
 								table.insert(issues, { kind = "one-sided-player-guild", key = key, detail = tostring(gid) })
 							end
 						end
+						local pendingIds: { string } = if type(p.pendingGuilds) == "table" then table.clone(p.pendingGuilds) else {}
+						if type(p.pendingGuild) == "string" and p.pendingGuild ~= "" and not table.find(pendingIds, p.pendingGuild) then
+							table.insert(issues, { kind = "active-pending-not-in-list", key = key, detail = p.pendingGuild })
+							table.insert(pendingIds, p.pendingGuild)
+						end
+						for _, gid in pendingIds do
+							local g = guildsById[gid]
+							if not g or g.dissolved or type(g.pending) ~= "table" or g.pending[uid] == nil then
+								table.insert(issues, { kind = "one-sided-player-pending", key = key, detail = tostring(gid) })
+							end
+						end
 					end
 				end
 			end
 		end
 
 		for gid, g in guildsById do
-			if not g.dissolved and type(g.members) == "table" then
-				for uid in g.members do
-					local p = profilesById[uid]
-					local inPlayer = p ~= nil
-						and type(p) == "table"
-						and p.erasing == nil
-						and ((type(p.guildIds) == "table" and table.find(p.guildIds, gid) ~= nil) or p.guildId == gid)
-					if not inPlayer then
-						table.insert(issues, { kind = "one-sided-guild-member", key = gid, detail = uid })
+			if not g.dissolved then
+				if type(g.members) == "table" then
+					for uid in g.members do
+						local p = profilesById[uid]
+						local inPlayer = p ~= nil
+							and type(p) == "table"
+							and p.erasing == nil
+							and ((type(p.guildIds) == "table" and table.find(p.guildIds, gid) ~= nil) or p.guildId == gid)
+						if not inPlayer then
+							table.insert(issues, { kind = "one-sided-guild-member", key = gid, detail = uid })
+						end
+					end
+				end
+				if type(g.pending) == "table" then
+					for uid in g.pending do
+						if type(g.members) == "table" and g.members[uid] ~= nil then
+							table.insert(issues, { kind = "member-also-pending", key = gid, detail = uid })
+						end
+						local p = profilesById[uid]
+						local inPending = p ~= nil
+							and type(p) == "table"
+							and p.erasing == nil
+							and ((type(p.pendingGuilds) == "table" and table.find(p.pendingGuilds, gid) ~= nil) or p.pendingGuild == gid)
+						if not inPending then
+							table.insert(issues, { kind = "one-sided-guild-pending", key = gid, detail = uid })
+						end
 					end
 				end
 			end

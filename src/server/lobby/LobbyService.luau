@@ -725,16 +725,18 @@ handlers.dissolveGuild = function(player, payload)
 	if not ok then
 		return fail(why)
 	end
+	local oldAllianceId = g.allianceId
 	-- 解散したギルドは同盟からも外す（相手のギルドの同盟の一覧から消す。#92）
-	if g.allianceId then
+	if oldAllianceId then
 		local allies: { string } = table.clone(g.allies or {})
 		GuildStore.detachAlliance(gid)
 		for _, a in allies do
 			pushGuildMembers(a)
 		end
 	end
-	-- 解散したギルドの部屋にいるときだけ抜ける（ほかのギルドの部屋にいるなら、そのまま）
-	if Matchmaker.roomOf(player) == gid then
+	-- 解散したギルド（またはその同盟）の部屋にいるときだけ抜ける（ほかのギルドの部屋にいるなら、そのまま）
+	local currentRoom = Matchmaker.roomOf(player)
+	if currentRoom == gid or (oldAllianceId ~= nil and currentRoom == oldAllianceId) then
 		Matchmaker.leaveFlag(player)
 	end
 	PlayerStore.update(player, function(d)
@@ -746,6 +748,8 @@ handlers.dissolveGuild = function(player, payload)
 			d.guildId = d.guildIds[1] or ""
 		end
 	end)
+	syncGuild(player)
+	LobbyService.pushProfile(player)
 	pushGuildMembers(gid)
 	return success(nil, "guild.dissolved", { name = g.name })
 end
@@ -819,6 +823,8 @@ handlers.createGuild = function(player, payload)
 		end
 		d.guildId = g.id
 	end)
+	syncGuild(player)
+	LobbyService.pushProfile(player)
 	return success(nil, "guild.created", { name = g.name, code = g.id })
 end
 
@@ -1114,12 +1120,15 @@ handlers.leaveGuild = function(player, payload)
 	if gid == "" or (not table.find(data.guildIds or {}, gid) and data.guildId ~= gid) then
 		return fail("guild.notMember")
 	end
+	local oldGuild = GuildStore.get(gid)
+	local oldAllianceId = if oldGuild then oldGuild.allianceId else nil
 	local ok, why = GuildStore.leave(gid, player.UserId)
 	if not ok then
 		return fail(why)
 	end
-	-- 抜けたギルドの部屋にいるときだけ抜ける（ほかの所属ギルドの部屋にいるなら、そのまま）
-	if Matchmaker.roomOf(player) == gid then
+	-- 抜けたギルド（またはその同盟）の部屋にいるときだけ抜ける（ほかの所属ギルドの部屋にいるなら、そのまま）
+	local currentRoom = Matchmaker.roomOf(player)
+	if currentRoom == gid or (oldAllianceId ~= nil and currentRoom == oldAllianceId) then
 		Matchmaker.leaveFlag(player)
 	end
 	PlayerStore.update(player, function(d)
@@ -1131,6 +1140,8 @@ handlers.leaveGuild = function(player, payload)
 			d.guildId = d.guildIds[1] or ""
 		end
 	end)
+	syncGuild(player)
+	LobbyService.pushProfile(player)
 	pushGuildMembers(gid)
 	return success(nil, "guild.left")
 end
@@ -1259,17 +1270,20 @@ handlers.switchGuild = function(player, payload)
 	if data.guildId == gid then
 		return success()
 	end
-	-- 選択中のギルドを替えたら、いまの部屋から抜ける。ただし、新しい選択中のギルドの部屋に入っているなら、そのまま
-	if Matchmaker.roomOf(player) ~= gid then
+	local g = if gid ~= "" then GuildStore.get(gid) else nil
+	local expectedRoom = if g then (g.allianceId or g.id) else nil
+	-- 選択中のギルドを替えたら、いまの部屋から抜ける。ただし、新しい選択中のギルド（または同じ同盟）の部屋に入っているなら、そのまま
+	if Matchmaker.roomOf(player) ~= expectedRoom then
 		Matchmaker.leaveFlag(player)
 	end
 	PlayerStore.update(player, function(d)
 		d.guildId = gid
 	end)
+	syncGuild(player)
+	LobbyService.pushProfile(player)
 	if gid == "" then
 		return success(nil, "guild.switchedUnguilded")
 	end
-	local g = GuildStore.get(gid)
 	return success(nil, "guild.switched", { name = if g then g.name else gid })
 end
 
