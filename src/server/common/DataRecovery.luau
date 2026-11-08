@@ -198,26 +198,28 @@ local function listAllKeys(store: DataStore, prefix: string?): { string }
 	return keys
 end
 
-local function listOrderedKeys(store: OrderedDataStore): { string }
-	local keys: { string } = {}
+local function listOrderedValues(store: OrderedDataStore): { [string]: number }
+	local values: { [string]: number } = {}
 	local pages = store:GetSortedAsync(true, 100)
 	while true do
 		for _, row in pages:GetCurrentPage() do
-			table.insert(keys, row.key)
+			values[row.key] = row.value
 		end
 		if pages.IsFinished then
 			break
 		end
 		pages:AdvanceToNextPageAsync()
 	end
-	return keys
+	return values
 end
 
-local function syncOrderedStore(store: OrderedDataStore, existingKeys: { string }, targetValues: { [string]: number })
+local function syncOrderedStore(store: OrderedDataStore, existingValues: { [string]: number }, targetValues: { [string]: number })
 	for key, value in targetValues do
-		store:SetAsync(key, value)
+		if existingValues[key] ~= value then
+			store:SetAsync(key, value)
+		end
 	end
-	for _, key in existingKeys do
+	for key in existingValues do
 		if targetValues[key] == nil then
 			store:RemoveAsync(key)
 		end
@@ -335,18 +337,18 @@ function Recovery.rebuildGuildIndexes(now: number?): (boolean, string?)
 
 		-- OrderedDataStoreの一覧取得（GetSortedAsync）も書込み前にすべて完了させ、読取り失敗で途中書込みを残さない。
 		local rankingStore = DataStores:GetOrderedDataStore("GuildRanking_v1")
-		local existingRankingKeys = listOrderedKeys(rankingStore)
+		local existingRankingValues = listOrderedValues(rankingStore)
 		local recruitingStore = DataStores:GetOrderedDataStore("GuildRecruiting_v1")
-		local existingRecruitingKeys = listOrderedKeys(recruitingStore)
+		local existingRecruitingValues = listOrderedValues(recruitingStore)
 		local weekStores: { [number]: OrderedDataStore } = {}
-		local existingWeekKeys: { [number]: { string } } = {}
+		local existingWeekValues: { [number]: { [string]: number } } = {}
 		for week in weeks do
 			local ws = DataStores:GetOrderedDataStore("GuildRankingWeek_" .. week)
 			weekStores[week] = ws
-			existingWeekKeys[week] = listOrderedKeys(ws)
+			existingWeekValues[week] = listOrderedValues(ws)
 		end
 		local queueIndex = DataStores:GetOrderedDataStore("GuildResultQueueIndex_v1")
-		local existingQueueKeys = listOrderedKeys(queueIndex)
+		local existingQueueValues = listOrderedValues(queueIndex)
 
 		local targetRanking: { [string]: number } = {}
 		local targetRecruiting: { [string]: number } = {}
@@ -363,7 +365,8 @@ function Recovery.rebuildGuildIndexes(now: number?): (boolean, string?)
 				targetWeeks[w][guild.id] = math.floor(guild.weekly.points)
 			end
 			if guild.recruitPublished == true then
-				targetRecruiting[guild.id] = timestamp
+				local existingStamp = existingRecruitingValues[guild.id]
+				targetRecruiting[guild.id] = if validCounter(existingStamp) and existingStamp > 0 then existingStamp else timestamp
 			end
 		end
 
@@ -381,12 +384,12 @@ function Recovery.rebuildGuildIndexes(now: number?): (boolean, string?)
 			end
 		end
 
-		syncOrderedStore(rankingStore, existingRankingKeys, targetRanking)
-		syncOrderedStore(recruitingStore, existingRecruitingKeys, targetRecruiting)
+		syncOrderedStore(rankingStore, existingRankingValues, targetRanking)
+		syncOrderedStore(recruitingStore, existingRecruitingValues, targetRecruiting)
 		for week, ws in weekStores do
-			syncOrderedStore(ws, existingWeekKeys[week] or {}, targetWeeks[week] or {})
+			syncOrderedStore(ws, existingWeekValues[week] or {}, targetWeeks[week] or {})
 		end
-		syncOrderedStore(queueIndex, existingQueueKeys, queueItems)
+		syncOrderedStore(queueIndex, existingQueueValues, queueItems)
 	end)
 	return ok, if ok then nil else stage
 end

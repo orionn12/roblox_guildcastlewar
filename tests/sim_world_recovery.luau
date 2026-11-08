@@ -113,6 +113,9 @@ assert(rt.stores.data.GuildRanking_v1[ga.id] == 9000, "normal writes cannot repa
 rt.stores.data.GuildNames_v1["wrong-name"] = "orphan-guild"
 rt.stores.data.GuildNames_v1["recovery birch"] = nil
 rt.stores.data.Guilds_v1["g_" .. ga.id].recruitPublished = true
+rt.stores.data.Guilds_v1["g_" .. gb.id].recruitPublished = true
+local preservedRecruitAt = rt.baseTime - 3600
+rt.stores.data.GuildRecruiting_v1[gb.id] = preservedRecruitAt
 rt.stores.data.Guilds_v1["g_dissolved1"] = {
 	id = "dissolved1",
 	name = "Old Dissolved",
@@ -146,7 +149,18 @@ assert(
 	rt.stores.data.GuildNames_v1["recovery birch"] and rt.stores.data.GuildNames_v1["recovery birch"].id == gb.id,
 	"missing name reservation for active guild is restored"
 )
-assert(rt.stores.data.GuildRecruiting_v1[ga.id] == rt.baseTime, "recruiting index is restored for active recruiting guild")
+assert(rt.stores.data.GuildRecruiting_v1[ga.id] == rt.baseTime, "recruiting index is restored for active recruiting guild missing an entry")
+assert(
+	rt.stores.data.GuildRecruiting_v1[gb.id] == preservedRecruitAt,
+	"existing positive recruiting timestamp is preserved instead of overwritten by rebuild timestamp"
+)
+local writesBeforeIdempotentRebuild = rt.stores.writes
+local rebuiltAgain, rebuildAgainErr = recovery.rebuildGuildIndexes(rt.baseTime)
+assert(rebuiltAgain and rebuildAgainErr == nil, "idempotent rebuildGuildIndexes succeeds")
+assert(
+	rt.stores.writes == writesBeforeIdempotentRebuild,
+	"rebuildGuildIndexes performs zero DataStore/OrderedDataStore writes when indexes are already synchronized"
+)
 assert(guilds.drainQueue(10) == 2, "restored queue is discoverable after rebuilding its index")
 assert(guilds.drainQueue(10) == 0, "resuming processing cannot apply the queue twice")
 local final = guilds.get(ga.id, true)

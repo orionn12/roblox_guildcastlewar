@@ -168,7 +168,9 @@ assert(guilds.postDiscussion(solo.id, uid, "Solo post", rt.baseTime))
 assert(guilds.allianceInvite(guild.id, owner.UserId, solo.id))
 assert(guilds.allianceAccept(solo.id, uid, guild.id))
 assert(guilds.get(guild.id, true).allianceId ~= nil, "解散前は相手ギルドと同盟関係にある")
-assert(guilds.eraseUser(solo.id, uid))
+assert(guilds.allianceInvite(solo.id, uid, former.id), "解散予定ギルドから別ギルドへ同盟招待を送信")
+assert(guilds.get(former.id, true).allianceInvites[solo.id] ~= nil, "解散前は相手ギルドに同盟招待が届いている")
+assert(guilds.eraseUserEverywhere(uid))
 local dissolved = guilds.get(solo.id, true)
 assert(dissolved.dissolved and dissolved.ownerId == 0, "最終メンバーの削除では元マスターIDも消す")
 assert(
@@ -184,6 +186,10 @@ assert(
 assert(
 	guilds.get(guild.id, true).allianceId == nil and guilds.get(guild.id, true).allies == nil,
 	"解散したギルドの同盟相手からも同盟関係を自動解除"
+)
+assert(
+	guilds.get(former.id, true).allianceInvites == nil or guilds.get(former.id, true).allianceInvites[solo.id] == nil,
+	"解散したギルドが送信していた未承認の同盟招待も相手ギルドから自動消去"
 )
 assert(guilds.eraseUser(solo.id, uid), "解散後も再試行できる")
 assert(guilds.eraseUser("MISSING", uid), "既にないギルドも再試行の妨げにしない")

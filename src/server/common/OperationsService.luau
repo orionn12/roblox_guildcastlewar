@@ -11,6 +11,9 @@ local started = false
 -- 取れなかったときはUserIdだけを出す。同じ人を何度も引かないよう、10分だけ覚えておく。
 local NAME_CACHE_SECONDS = 600
 local nameCache: { [number]: { name: string, displayName: string, at: number } } = {}
+function Service.clearUserCache(userId: number)
+	nameCache[userId] = nil
+end
 local function withSenders(snapshot: any): any
 	if type(snapshot) ~= "table" or not snapshot.ok or type(snapshot.feedback) ~= "table" then
 		return snapshot

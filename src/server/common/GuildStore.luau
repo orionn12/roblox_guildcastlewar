@@ -786,12 +786,14 @@ function GuildStore.eraseUserEverywhere(userId: number): boolean
 		end
 	end
 	local uid = tostring(userId)
+	local dissolvedIds: { [string]: boolean } = {}
 	for _, id in ids do
 		local g, readOk = GuildStore.read(id, true)
 		if not readOk then
 			return false
 		end
 		if g then
+			local wasLastMember = not g.dissolved and g.members[uid] ~= nil and g.memberCount <= 1
 			local found = g.ownerId == userId
 				or g.members[uid] ~= nil
 				or (g.pending and g.pending[uid] ~= nil)
@@ -805,6 +807,39 @@ function GuildStore.eraseUserEverywhere(userId: number): boolean
 			end
 			if found and not GuildStore.eraseUser(id, userId) then
 				return false
+			end
+			if wasLastMember or (g.dissolved and g.ownerId == userId) then
+				dissolvedIds[id] = true
+			end
+		end
+	end
+	if next(dissolvedIds) ~= nil then
+		for _, id in ids do
+			local g, readOk = GuildStore.read(id, true)
+			if not readOk then
+				return false
+			end
+			if g and type(g.allianceInvites) == "table" then
+				local hasStale = false
+				for fromId in dissolvedIds do
+					if g.allianceInvites[fromId] ~= nil then
+						hasStale = true
+						break
+					end
+				end
+				if hasStale then
+					local cleaned = mutate(id, function(target)
+						if type(target.allianceInvites) == "table" then
+							for fromId in dissolvedIds do
+								target.allianceInvites[fromId] = nil
+							end
+						end
+						return nil
+					end)
+					if not cleaned then
+						return false
+					end
+				end
 			end
 		end
 	end
@@ -1670,7 +1705,10 @@ function GuildStore.summary(g: Guild): { [string]: any }
 			local list = {}
 			local received: { [string]: { name: string, at: number, message: string? } } = g.allianceInvites or {}
 			for fromId, inv in received do
-				table.insert(list, { id = fromId, name = inv.name, at = inv.at })
+				local fromGuild = GuildStore.get(fromId)
+				if fromGuild and not fromGuild.dissolved then
+					table.insert(list, { id = fromId, name = fromGuild.name, at = inv.at })
+				end
 			end
 			table.sort(list, function(a, b)
 				return a.at < b.at

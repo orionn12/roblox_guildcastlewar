@@ -183,6 +183,9 @@ def main():
                     send(mouse(flags, int((r.left + x) * 65535 / (w - 1)), int((r.top + y) * 65535 / (h - 1))))
                 move(x1, y1)
                 time.sleep(0.1)
+                for dx in (2, 0):
+                    move(x1 + dx, y1)
+                    time.sleep(0.08)
                 try:
                     move(x1, y1, 0x8003)
                     time.sleep(0.2)  # Let a busy client acquire the scrollbar before moving.
@@ -191,15 +194,16 @@ def main():
                         move(x1 + (x2 - x1) * step / 15, y1 + (y2 - y1) * step / 15)
                         time.sleep(0.04)
                 finally:
-                    send(mouse(0x0004))
+                    move(x2, y2, 0x8005)
                 time.sleep(0.3)
             elif kind == "scroll":
                 x, y, notches = (int(v) for v in arg.split(","))
                 r = wintypes.RECT()
                 u.GetWindowRect(hwnd, ctypes.byref(r))
                 w, h = u.GetSystemMetrics(0), u.GetSystemMetrics(1)
-                send(mouse(0x8001, int((r.left + x) * 65535 / (w - 1)), int((r.top + y) * 65535 / (h - 1))))
-                time.sleep(0.15)
+                for dx in (0, 2, 0):
+                    send(mouse(0x8001, int((r.left + x + dx) * 65535 / (w - 1)), int((r.top + y) * 65535 / (h - 1))))
+                    time.sleep(0.06)
                 guard(hwnd)
                 if owner(u.WindowFromPoint(wintypes.POINT(r.left + x, r.top + y))) != pid:
                     raise SystemExit("STOP: scroll position is covered by another application")
