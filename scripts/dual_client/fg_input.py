@@ -185,10 +185,11 @@ def main():
                 time.sleep(0.1)
                 try:
                     move(x1, y1, 0x8003)
+                    time.sleep(0.2)  # Let a busy client acquire the scrollbar before moving.
                     for step in range(1, 16):
                         guard(hwnd)
                         move(x1 + (x2 - x1) * step / 15, y1 + (y2 - y1) * step / 15)
-                        time.sleep(0.02)
+                        time.sleep(0.04)
                 finally:
                     send(mouse(0x0004))
                 time.sleep(0.3)
