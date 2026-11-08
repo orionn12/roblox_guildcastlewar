@@ -725,7 +725,8 @@ function Controls.start()
 	ClientSettings.Changed:Connect(function()
 		layoutButtons()
 	end)
-	gui = Ui.screen("SkillBar", 5)
+	-- Practice can begin while a lobby menu is open; keep its controls below the menu.
+	gui = Ui.screen("SkillBar", 4)
 	bar = Ui.frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	castBar = Ui.frame(gui, {
 		Name = "CastBar",
