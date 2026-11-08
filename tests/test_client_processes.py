@@ -16,25 +16,42 @@ if os.name == 'nt':
 
 @unittest.skipUnless(os.name == 'nt', 'Windowsの実機起動用処理')
 class OwnedPlayersTests(unittest.TestCase):
-    def launch_with_process_snapshots(self, snapshots):
+    def launch_with_process_snapshots(self, snapshots, poll_seconds=0):
         context = MagicMock()
         context.request.post.return_value.headers = {'rbx-authentication-ticket': 'fake-test-ticket'}
         user = MagicMock()
         user.GetForegroundWindow.return_value = 0
         output = StringIO()
+        elapsed = [0.0]
+        rows = iter(snapshots)
+        def sleep(seconds):
+            elapsed[0] += seconds
+        def processes(*args):
+            elapsed[0] += poll_seconds
+            return next(rows)
         with ExitStack() as stack:
             stack.enter_context(patch.object(launch_account, 'installed_player', return_value='fake-player.exe'))
             stack.enter_context(patch.object(launch_account, 'sync_playwright'))
             stack.enter_context(patch.object(launch_account, 'open_session', return_value=(context, None)))
             stack.enter_context(patch.object(launch_account, 'launch_unelevated', return_value=SimpleNamespace(pid=10)))
             stack.enter_context(patch.object(launch_account.ctypes, 'WinDLL', return_value=user))
-            stack.enter_context(patch.object(launch_account.time, 'sleep'))
+            stack.enter_context(patch.object(launch_account.time, 'sleep', side_effect=sleep))
+            stack.enter_context(patch.object(launch_account.time, 'monotonic', side_effect=lambda: elapsed[0]))
             stack.enter_context(patch.object(launch_account.time, 'time', return_value=100))
-            stack.enter_context(patch.object(launch_account.psutil, 'process_iter', side_effect=snapshots))
+            stack.enter_context(patch.object(launch_account.psutil, 'process_iter', side_effect=processes))
             stack.enter_context(patch.object(sys, 'argv', ['launch_account.py', 'B']))
             stack.enter_context(redirect_stdout(output))
             result = launch_account.main()
+        self.elapsed = elapsed[0]
         return result, output.getvalue()
+
+    def test_expensive_process_polling_does_not_extend_the_startup_window(self):
+        live = [SimpleNamespace(info={'pid': 10, 'ppid': 1, 'name': 'RobloxPlayerBeta.exe', 'create_time': 100})]
+        result, output = self.launch_with_process_snapshots([live] * 400, poll_seconds=1)
+        self.assertEqual(result, 0)
+        self.assertIn('client launched pid=10', output)
+        self.assertLessEqual(self.elapsed, 91.25, '90 second observation plus one final process snapshot')
+        self.assertNotIn('fake-test-ticket', output)
 
     def test_crashed_client_must_not_report_success_or_stale_pid(self):
         transient = [SimpleNamespace(info={'pid': 10, 'ppid': 1, 'name': 'RobloxPlayerBeta.exe', 'create_time': 100})]

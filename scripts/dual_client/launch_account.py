@@ -249,7 +249,8 @@ def main():
     # クライアントは起動中に何度か自分を前面にする。前面になるたびに、すぐ元の窓（エージェントの画面）へ
     # 前面を戻し、クライアントの窓を一番後ろへ下げる（隠しはしない）。入室するまでの約90秒見張る。
     returned = 0
-    for _ in range(360):
+    watch_until = time.monotonic() + 90
+    while time.monotonic() < watch_until:
         time.sleep(0.25)
         processes = [entry.info for entry in psutil.process_iter(['pid', 'ppid', 'name', 'create_time'])]
         players = owned_players(processes, owned, started)
