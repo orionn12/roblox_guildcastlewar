@@ -159,6 +159,16 @@ for _, adminId in { 3898935579, 3844597244 } do
 end
 
 assert(senderLookups == 1, "引けた名前は覚えておき、2人目の管理者が開いても引き直さない")
+rt.requireInstance(rt.game.ServerScriptService.Common.OperationsService).clearUserCache(sender.UserId)
+local thirdAdmin = rt:addPlayer("Admin_9704392268", function(p)
+	p.UserId = 9704392268
+end)
+local thirdCtx = rt:createClient(thirdAdmin)
+local thirdPanel = rt:require(thirdCtx, rt.game.ReplicatedStorage.ClientCommon.OperationsPanel)
+local thirdScreen = roblox.Instance.new("ScreenGui")
+thirdScreen.Parent = thirdAdmin:FindFirstChild("PlayerGui")
+thirdPanel.inbox(thirdScreen)
+assert(senderLookups == 2, "clearUserCache 実行後は10分キャッシュが即時破棄され再取得される")
 local saved = rt.requireInstance(rt.game.ServerScriptService.Common.OperationsStore).snapshot()
 assert(saved.ok and #saved.feedback >= 2, "保存された意見を読める")
 for _, row in saved.feedback do

@@ -27,6 +27,8 @@ end
 
 if not touch then
 	local rt, player, ctx, calls = setup(false)
+	local skillBar = player:FindFirstChild("PlayerGui"):FindFirstChild("SkillBar")
+	assert(skillBar and skillBar.DisplayOrder == 4, "SkillBar DisplayOrder is 4 so LobbyUi (DisplayOrder 5) stays above it")
 	for _, keys in
 		{
 			{ E.KeyCode.One, E.KeyCode.Two, E.KeyCode.Three, E.KeyCode.Four },
