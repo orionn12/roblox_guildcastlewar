@@ -64,7 +64,7 @@ local arc = g.segments[1]
 assert(arc.piece.Size.Y.Scale < 0.014 and arc.halo.Thickness >= 4 and arc.halo.Color.R > arc.halo.Color.B, "細い芯と赤い光を重ねる")
 local size = arc.piece.Size
 gauge.update(g, 1, true, true, 0.5)
-assert(arc.piece.Size == size and arc.soft.ImageTransparency < 0.7, "満タンは輪の大きさが変わらず柔らかく輝く")
+assert(arc.piece.Size == size and arc.soft.BackgroundTransparency < 0.982, "満タンは輪の大きさが変わらず柔らかく輝く")
 local world = rt.requireInstance(rt.game.ServerScriptService.Lobby.LobbyWorld)
 for _, kind in { "private", "guild" } do
 	local reserved = world.buildRoom({ kind = kind })

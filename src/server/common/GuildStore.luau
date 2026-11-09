@@ -493,7 +493,7 @@ end
 
 export type Perm = "open" | "approve" | "report"
 
--- 役職："master" | "sub" | "member" | nil（メンバーでない）
+-- 加入担当は既存のperms.approveで保存し、旧版でも加入以外の権限が増えない。
 function GuildStore.role(g: Guild, userId: number): string?
 	local uid = tostring(userId)
 	if not g.members[uid] then
@@ -505,12 +505,15 @@ function GuildStore.role(g: Guild, userId: number): string?
 	if g.roles and g.roles[uid] == "sub" then
 		return "sub"
 	end
+	if g.perms and g.perms[uid] and g.perms[uid].approve == true then
+		return "recruiter"
+	end
 	return "member"
 end
 
 -- 権限があるか（設計書 11.1b D-1〜D-3, O-1）。
 -- 部屋（open）は全メンバーが開ける。
--- 加入承認（approve）はマスターとサブマスターのみ（個別権限付与は廃止）。
+-- 加入承認はマスター・サブマスター・加入担当だけ。
 function GuildStore.can(g: Guild, userId: number, perm: Perm): boolean
 	local role = GuildStore.role(g, userId)
 	if role == nil then
@@ -883,7 +886,7 @@ function GuildStore.kick(id: string, actorId: number, targetId: number): (boolea
 		if actorId == targetId or target == "master" then
 			return "guild.noPermission"
 		end
-		if actor == "master" or (actor == "sub" and target == "member") then
+		if actor == "master" or (actor == "sub" and (target == "member" or target == "recruiter")) then
 			removeMember(g, targetId)
 			return nil
 		end
@@ -1018,10 +1021,11 @@ function GuildStore.clearMarkImage(id: string): (boolean, string?)
 	end)
 end
 
--- メンバーに個別の権限を渡す・外す（個別権限は会社決定 11.1b D-1〜D-3 で廃止）
+-- 加入担当の任免（11/9ユーザー決定）。保存形式は従来の加入承認権限を維持。
 function GuildStore.setPerm(id: string, actorId: number, targetId: number, perm: string, value: boolean): (boolean, string?)
 	return mutate(id, function(g)
-		if not isLeader(g, actorId) or GuildStore.role(g, targetId) ~= "member" or perm ~= "approve" then
+		local targetRole = GuildStore.role(g, targetId)
+		if not isLeader(g, actorId) or (targetRole ~= "member" and targetRole ~= "recruiter") or perm ~= "approve" then
 			return "guild.noPermission"
 		end
 		local perms = g.perms or {}
@@ -1650,7 +1654,7 @@ function GuildStore.summary(g: Guild): { [string]: any }
 			report = p.report == true,
 		})
 	end
-	local order = { master = 1, sub = 2, member = 3 }
+	local order = { master = 1, sub = 2, recruiter = 3, member = 4 }
 	table.sort(members, function(a, b)
 		if a.role ~= b.role then
 			return order[a.role] < order[b.role]

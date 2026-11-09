@@ -72,8 +72,8 @@ local S: { [string]: Entry } = {
 	["guild.recruitOff"] = { ja = "募集を非公開にする", en = "Hide recruitment" },
 	["guild.recruitPlaceholder"] = { ja = "募集メッセージ（100文字まで）", en = "Recruitment message (up to 100 characters)" },
 	["guild.saved"] = { ja = "保存しました", en = "Saved" },
-	["guild.approvalGive"] = { ja = "加入承認を許可", en = "Allow join approvals" },
-	["guild.approvalRemove"] = { ja = "加入承認を解除", en = "Remove join approvals" },
+	["guild.approvalGive"] = { ja = "加入担当にする", en = "Make recruiter" },
+	["guild.approvalRemove"] = { ja = "加入担当を外す", en = "Remove recruiter" },
 	["guild.customImageOnly"] = {
 		ja = "独自画像の使用中は色・図柄を選択できません。画像番号を空にして保存すると解除します。",
 		en = "Colors and preset emblems are disabled while using a custom image. Clear the image ID and save to enable them.",
@@ -879,6 +879,7 @@ local S: { [string]: Entry } = {
 	["guild.role.master"] = { ja = "マスター", en = "Master" },
 	["guild.role.sub"] = { ja = "サブマスター", en = "Sub-master" },
 	["guild.role.member"] = { ja = "メンバー", en = "Member" },
+	["guild.role.recruiter"] = { ja = "加入担当", en = "Recruiter" },
 	["guild.perm.open"] = { ja = "部屋", en = "Room" },
 	["guild.perm.approve"] = { ja = "承認", en = "Approve" },
 	["guild.perm.report"] = { ja = "通報", en = "Report" },

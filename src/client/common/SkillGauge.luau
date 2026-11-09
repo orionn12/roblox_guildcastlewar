@@ -23,11 +23,24 @@ function Gauge.create(parent: GuiObject): any
 		bloom.ZIndex, bloom.Parent = 3, piece
 		local halo = Instance.new("UIStroke")
 		halo.Name, halo.Thickness, halo.Transparency, halo.Parent = "OuterBloom", 5, 1, bloom
-		local soft = Instance.new("ImageLabel")
+		-- 粒が並ぶ画像は使わず、薄い同心円を重ねて輪の周囲だけに色のにじみを作る。
+		local soft = Instance.new("Frame")
 		soft.Name, soft.BackgroundTransparency, soft.AnchorPoint = "SoftLight" .. i, 1, Vector2.new(0.5, 0.5)
-		soft.Image, soft.Position = "rbxasset://textures/particles/sparkles_main.dds", piece.Position
-		soft.Size, soft.ZIndex, soft.ImageTransparency, soft.Parent = UDim2.fromOffset(Tuning.SoftLightSize, Tuning.SoftLightSize), 2, 1, folder
-		segments[i] = { piece = piece, glow = glow, halo = halo, soft = soft }
+		soft.Position = piece.Position
+		soft.Size, soft.ZIndex, soft.Parent = UDim2.fromOffset(Tuning.SoftLightSize, Tuning.SoftLightSize), 2, folder
+		soft.BorderSizePixel = 0
+		local round = Instance.new("UICorner")
+		round.CornerRadius, round.Parent = UDim.new(1, 0), soft
+		local layers = { soft }
+		for layer = 1, 2 do
+			local inner = Instance.new("Frame")
+			inner.AnchorPoint, inner.BorderSizePixel, inner.ZIndex = Vector2.new(0.5, 0.5), 0, 2
+			round:Clone().Parent = inner
+			inner.Name, inner.Position = "Diffusion" .. layer, UDim2.fromScale(0.5, 0.5)
+			inner.Size, inner.Parent = UDim2.fromScale(1 - layer * 0.27, 1 - layer * 0.27), soft
+			table.insert(layers, inner)
+		end
+		segments[i] = { piece = piece, glow = glow, halo = halo, soft = soft, layers = layers }
 	end
 	local sparks = {}
 	for i = 1, 8 do
@@ -57,14 +70,18 @@ function Gauge.update(gauge: any, ratio: number, red: boolean, full: boolean, no
 			segment.piece.Size = UDim2.fromScale(0.042, if full then 0.013 else 0.009)
 			segment.piece.BackgroundColor3 = if lit then core else Color3.fromRGB(52, 51, 58)
 			segment.piece.BackgroundTransparency = if lit then 0 else 0.75
-			segment.glow.Color, segment.halo.Color, segment.soft.ImageColor3 = base, base, base
+			segment.glow.Color, segment.halo.Color = base, base
 			segment.glow.Transparency = if lit then 0.08 else 1
 			segment.halo.Thickness = if full then 6 else 4
 			local lightSize = if full then Tuning.FullSoftLightSize else Tuning.SoftLightSize
 			segment.soft.Size = UDim2.fromOffset(lightSize, lightSize)
 		end
 		segment.halo.Transparency = if not lit then 1 elseif full then 0.93 + pulse * 0.02 else 0.97
-		segment.soft.ImageTransparency = if not lit then 1 elseif full then Tuning.FullSoftTransparency + pulse * 0.07 else Tuning.SoftTransparency
+		local transparency = if not lit then 1 elseif full then Tuning.FullSoftTransparency + pulse * 0.07 else Tuning.SoftTransparency
+		for _, layer in segment.layers do
+			layer.BackgroundColor3 = base
+			layer.BackgroundTransparency = 1 - (1 - transparency) * 0.06
+		end
 	end
 	for i, spark in gauge.sparks do
 		spark.part.Visible = full

@@ -47,7 +47,11 @@ local gauge = rt:require(ctx, rep.ClientCommon.SkillGauge)
 local g = gauge.create(R.Instance.new("Frame"))
 gauge.update(g, 1, true, true, 0)
 assert(g.segments[1].piece.Size.Y.Scale < 0.03 and g.segments[1].glow.Color.R > g.segments[1].glow.Color.B, "細い赤のネオン光")
-assert(g.segments[1].soft.ImageTransparency < 0.7, "満タンは柔らかい光が強い")
+local fullTransparency = g.segments[1].soft.BackgroundTransparency
+assert(fullTransparency < 1 and not g.segments[1].soft:IsA("ImageLabel"), "白い粒の画像を使わず柔らかい色の光を出す")
+gauge.update(g, 0.5, true, false, 0)
+assert(g.segments[1].soft.BackgroundTransparency > fullTransparency, "満タンは途中より柔らかい光が強い")
+gauge.update(g, 1, true, true, 0)
 local size, color = g.segments[1].piece.Size, g.segments[1].piece.BackgroundColor3
 gauge.update(g, 1, true, true, 100)
 assert(g.segments[1].piece.Size == size and g.segments[1].piece.BackgroundColor3 == color, "no pulsing or hue cycling")

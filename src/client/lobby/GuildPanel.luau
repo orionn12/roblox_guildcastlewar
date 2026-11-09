@@ -126,13 +126,13 @@ local function renderMember(list: Instance, g: { [string]: any }, m: { [string]:
 		end
 		return
 	end
-	if m.role == "member" then
+	if m.role == "member" or m.role == "recruiter" then
 		smallButton(row, L(if m.approve then "guild.approvalRemove" else "guild.approvalGive"), T.accent2, function()
 			act({ action = "perm", perm = "approve", value = not m.approve })
 		end)
 	end
 	if myRole == "master" then
-		if m.role == "member" then
+		if m.role == "member" or m.role == "recruiter" then
 			smallButton(row, L("guild.makeSub"), T.accent2, function()
 				act({ action = "sub" })
 			end)
@@ -148,7 +148,7 @@ local function renderMember(list: Instance, g: { [string]: any }, m: { [string]:
 			end)
 		end)
 	end
-	if myRole == "master" or (myRole == "sub" and m.role == "member") then
+	if myRole == "master" or (myRole == "sub" and (m.role == "member" or m.role == "recruiter")) then
 		smallButton(row, L("guild.kick"), T.bad, function()
 			Ui.confirm({ key = "guild.kickAsk", args = { name = m.name } }, "guild.kickYes", "common.cancel", function()
 				act({ action = "kick" })
@@ -328,7 +328,7 @@ local function renderGuildDetail(list: Instance, g: { [string]: any }, nextOrder
 	for _, m in g.members or {} do
 		table.insert(memberList, m)
 	end
-	local roleOrder = { master = 1, sub = 2, member = 3 }
+	local roleOrder = { master = 1, sub = 2, recruiter = 3, member = 4 }
 	table.sort(memberList, function(a, b)
 		local aRole = roleOrder[a.role] or 3
 		local bRole = roleOrder[b.role] or 3
