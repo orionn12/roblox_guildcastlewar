@@ -388,7 +388,7 @@ function Recovery.restoreShared(storeName: string, key: string, sourceVersion: s
 			end
 			local userIds = if info and type((info :: any).GetUserIds) == "function" then info:GetUserIds() else nil
 			local metadata = if info and type((info :: any).GetMetadata) == "function" then info:GetMetadata() else nil
-			local restored = table.clone(candidate) :: any
+			local restored = if type(candidate) == "table" then table.clone(candidate) else candidate
 			return restored, userIds, metadata
 		end)
 	end)

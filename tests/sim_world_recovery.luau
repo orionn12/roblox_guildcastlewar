@@ -186,6 +186,14 @@ table.insert(fullSharedRequests, {
 })
 local batchOk, batchResults = recovery.restoreSharedBatch(fullSharedRequests)
 assert(batchOk and #batchResults == 7, "restoreSharedBatch restores all 6 pre-cutoff keys and removes 1 post-cutoff orphan key")
+-- 旧形式の名前予約はギルドIDの文字列。表形式と同じ過去版復旧の経路で戻せること。
+snapshot.GuildNames_v1["legacy reservation"] = ga.id
+rt.stores.data.GuildNames_v1["legacy reservation"] = "damaged-owner"
+sharedVersions.GuildNames_v1["legacy reservation"] = "legacy-damaged-version"
+local legacyOk, legacyWhy = recovery.restoreShared("GuildNames_v1", "legacy reservation", "before-release", "legacy-damaged-version")
+assert(legacyOk and rt.stores.data.GuildNames_v1["legacy reservation"] == ga.id, "文字列形式の名前予約を復旧: " .. tostring(legacyWhy))
+snapshot.GuildNames_v1["legacy reservation"] = nil
+rt.stores.data.GuildNames_v1["legacy reservation"] = nil
 -- Normal result delivery intentionally uses max(old, points); it cannot lower a bad rank.
 assert(guilds.addResult(ga.id, first, "already-applied"))
 assert(rt.stores.data.GuildRanking_v1[ga.id] == 9000, "normal writes cannot repair inflated rankings")
