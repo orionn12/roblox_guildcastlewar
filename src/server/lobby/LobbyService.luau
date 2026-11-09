@@ -481,6 +481,23 @@ handlers.questGiftSeen = function(player, payload)
 	return success()
 end
 
+-- 11/9 ユーザー指示：戦場から戻ったときの結果は1回だけ出す（入り直したときに、もう一度出さない）
+handlers.lastResultSeen = function(player, payload)
+	local data = PlayerStore.get(player)
+	local result = data and data.lastResult
+	if not result or typeof(payload) ~= "string" or result.matchId ~= payload then
+		return fail("common.invalid")
+	end
+	if not result.seen then
+		PlayerStore.update(player, function(d)
+			if d.lastResult and d.lastResult.matchId == payload then
+				d.lastResult.seen = true
+			end
+		end)
+	end
+	return success()
+end
+
 -- 最初の職業選び（設計書 4.10）
 handlers.chooseStarter = function(player, payload)
 	local jobId = if typeof(payload) == "string" then payload else ""

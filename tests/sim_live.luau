@@ -330,6 +330,13 @@ elseif phase == "return" then
 	local s = rt:invokeServer("LobbyRequest", alice, "getState")
 	check(s and s.ok, "getState")
 	check(s and s.profile.lastResult ~= nil, "前回の大戦の結果が届く")
+	-- 11/9 ユーザー指示：結果は1回だけ。出したら既読にして、入り直したときにもう一度出さない
+	check(s and s.profile.lastResult and not s.profile.lastResult.seen, "戻った直後の結果はまだ出していない")
+	local matchId = s and s.profile.lastResult and s.profile.lastResult.matchId
+	check(not rt:invokeServer("LobbyRequest", alice, "lastResultSeen", "other-match").ok, "別の試合IDでは既読にしない")
+	check(rt:invokeServer("LobbyRequest", alice, "lastResultSeen", matchId).ok, "結果を出したら既読にする")
+	local again = rt:invokeServer("LobbyRequest", alice, "getState")
+	check(again and again.profile.lastResult and again.profile.lastResult.seen == true, "入り直しても既読のまま（もう一度出さない）")
 	check(s and s.profile.stats.matches == 1, "戦績が引き継がれている")
 	check(s and s.profile.guild ~= nil and s.profile.guild.stats.matches == 1, "ギルドの戦績が見える")
 	local ranking = s and s.board.ranking or {}
