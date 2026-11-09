@@ -77,8 +77,8 @@ function Communication.start(lobby: boolean?)
 	end
 	local destinations: { TextChannel } = {}
 	local definitions: { { string } } = if inLobby
-		then { { "Public", "public", "全体" } }
-		else { { "Public", "public", "全体" }, { "Allies", "team", "味方" } }
+		then { { "Public", "public", "ぜんたい" } }
+		else { { "Public", "public", "ぜんたい" }, { "Allies", "team", "みかた" } }
 	local stale = channels:FindFirstChild(if inLobby then "Allies" else "")
 	if stale then
 		stale:Destroy()

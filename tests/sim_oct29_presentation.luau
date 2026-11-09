@@ -34,6 +34,13 @@ assert(
 	chat.BubbleChatConfiguration.Enabled and chat.ChannelTabsConfiguration.Enabled,
 	"吹き出しと標準タブ（体験のチャットの入口）を使用"
 )
+-- 11/9 ユーザー決定（D-14）：標準タブは名前の順に並ぶため、名前で全体→ギルド（ロビー）／全体→味方（戦場）にする
+local locale = rt.requireInstance(rep.Shared.Locale)
+for _, lang in locale.Languages do
+	local public = locale.t("chat.channel.public", nil, lang)
+	assert(public < locale.t("chat.channel.guild", nil, lang), lang .. "：タブ名の順で全体がギルドより前")
+	assert(public < locale.t("chat.channel.team", nil, lang), lang .. "：タブ名の順で全体が味方より前")
+end
 local cameraConfig = rt.requireInstance(rep.Shared.Config).Camera
 local cameraDistance = math.sqrt(cameraConfig.Height ^ 2 + cameraConfig.Back ^ 2)
 assert(
