@@ -205,6 +205,13 @@ function GuildChat.sync(player: Player, guildIds: { string })
 			if ok and source and not allowed(player.UserId, gid) then
 				-- API待機中に脱退した場合は、遅れて追加された参加者も削除する。
 				source:Destroy()
+			elseif ok and source then
+				-- 11/9：タブを 全体→ギルド の順にするため、ギルドに入れたあとで全体へ入れ直す（Communication.raisePublic）
+				local loadModule = require :: any
+				local communication = script.Parent:FindFirstChild("Communication")
+				if communication then
+					loadModule(communication).raisePublic(player)
+				end
 			end
 		end
 	end

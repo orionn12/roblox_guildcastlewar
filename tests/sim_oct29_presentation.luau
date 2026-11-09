@@ -34,13 +34,6 @@ assert(
 	chat.BubbleChatConfiguration.Enabled and chat.ChannelTabsConfiguration.Enabled,
 	"吹き出しと標準タブ（体験のチャットの入口）を使用"
 )
--- 11/9 ユーザー決定（D-14）：標準タブは名前の順に並ぶため、名前で全体→ギルド（ロビー）／全体→味方（戦場）にする
-local locale = rt.requireInstance(rep.Shared.Locale)
-for _, lang in locale.Languages do
-	local public = locale.t("chat.channel.public", nil, lang)
-	assert(public < locale.t("chat.channel.guild", nil, lang), lang .. "：タブ名の順で全体がギルドより前")
-	assert(public < locale.t("chat.channel.team", nil, lang), lang .. "：タブ名の順で全体が味方より前")
-end
 local cameraConfig = rt.requireInstance(rep.Shared.Config).Camera
 local cameraDistance = math.sqrt(cameraConfig.Height ^ 2 + cameraConfig.Back ^ 2)
 assert(
@@ -57,15 +50,14 @@ for _, mode in presentation.Order do
 	local bubble = chat.OnBubbleAdded({ TextChannel = channel })
 	assert(bubble.BackgroundColor3 == presentation.color(mode), "実際の吹き出しコールバックが配送先の色を返す")
 end
--- 11/3：ロビーの窓（LobbyUi＝5）の暗幕より下。職業選びなどの窓に重ならない
-assert(ctx.playerGui.ChatDestinationUi.DisplayOrder < 5, "会話の送り先ボタンはロビーの窓より下に描く")
--- 11/3：チャット欄が消えたあとにボタンだけ残らない（入力欄を使っている間と、その少しあとだけ出す）
+-- 11/9（D-14）：送り先のボタンは出さない。入力中（とその少しあと）だけ戦場の味方一覧を隠す判定は残す
+assert(not ctx.playerGui:FindFirstChild("ChatDestinationUi"), "送り先のボタンは出さない（標準タブで選ぶ）")
 local channels = rt:require(ctx, rt.game:GetService("ReplicatedStorage").ClientCommon.ChatChannels)
-assert(channels.rowVisible(true, true, 300, 0), "入力欄を使っている間は出す")
-assert(channels.rowVisible(true, true, 300, channels.FocusGraceSeconds - 0.5), "押す間は消さない")
-assert(not channels.rowVisible(true, true, 300, channels.FocusGraceSeconds + 1), "入力欄を離れてしばらくしたら消す")
-assert(not channels.rowVisible(true, true, 300, math.huge), "一度も使っていなければ出さない")
-assert(not channels.rowVisible(false, true, 300, 0), "チャットが閉じていれば出さない")
+assert(channels.inputActive(true, true, 300, 0), "入力欄を使っている間は入力中")
+assert(channels.inputActive(true, true, 300, channels.FocusGraceSeconds - 0.5), "離れてすぐは入力中のまま")
+assert(not channels.inputActive(true, true, 300, channels.FocusGraceSeconds + 1), "入力欄を離れてしばらくしたら入力中でない")
+assert(not channels.inputActive(true, true, 300, math.huge), "一度も使っていなければ入力中でない")
+assert(not channels.inputActive(false, true, 300, 0), "チャットが閉じていれば入力中でない")
 -- D-9（11/4）：中央の窓を開いている間だけ標準チャット欄を閉じ、最後の窓を閉じたら元に戻す
 local ui = rt:require(ctx, rep.ClientCommon.Ui)
 local starterGui = ctx.values.game:GetService("StarterGui")
@@ -98,9 +90,6 @@ assert(no, "確認の窓のいいえ")
 rt:click(no)
 assert(starterGui:GetCore("ChatActive") == true and ui.chatHoldCount() == 0, "確認を閉じたら元に戻す")
 screen:Destroy()
-local selector = ctx.playerGui.ChatDestinationUi.Destinations
-assert(selector.ChatTab_public.Position.X.Scale < selector.ChatTab_team.Position.X.Scale, "全体を左に表示")
-assert(selector.ChatTab_team.Position.X.Scale < selector.ChatTab_guild.Position.X.Scale, "ギルドを右に表示")
 local fountain = rt.workspace.Lobby:FindFirstChild("CastleFountain", true)
 assert(fountain and fountain:GetAttribute("SourceAssetId") == "1666042982", "指定の噴水をロビーに配置")
 for _, part in fountain:GetDescendants() do
@@ -111,4 +100,4 @@ for _, part in fountain:GetDescendants() do
 end
 assert(presentation.color("public") ~= presentation.color("team") and presentation.color("team") ~= presentation.color("guild"), "吹き出しの3色")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS ネオンゲージ・光粒・配送先の順序と色・指定の装飾噴水")
+print("PASS ネオンゲージ・光粒・配送先の色・入力中の判定・指定の装飾噴水")

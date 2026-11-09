@@ -20,24 +20,21 @@ function Channels.fit()
 		window.BackgroundTransparency = 0.12
 	end)
 end
--- 11/3：チャット欄は使わないと自動で消えるが、送り先ボタンだけが画面の真ん中に残っていた（実機2人で確認）。
--- 入力欄を使っている間と、そのあと少しの間（ボタンを押すと入力欄の選択が外れるため）だけ出す。
+-- 11/3：チャット欄は使わないと自動で消える。入力欄を使っている間と、そのあと少しの間を「入力中」とみなす
+-- （戦場の味方一覧が、PC・ゲーム機で左側のチャット欄に重ならないよう隠すのに使う）。
 Channels.FocusGraceSeconds = 4
--- 自分が入っているチャンネルか（11/4：ギルドに入っていない人にもギルドのボタンが出ていた。実機Bで確認）
-function Channels.joined(channel: Instance): boolean
-	if not channel:IsA("TextChannel") then
-		return false
-	end
-	local me = Players.LocalPlayer
-	for _, source in channel:GetChildren() do
-		if source:IsA("TextSource") and me and source.UserId == me.UserId then
-			return true
-		end
-	end
-	return false
-end
-function Channels.rowVisible(chatActive: boolean, windowEnabled: boolean, windowWidth: number, sinceFocused: number): boolean
+function Channels.inputActive(chatActive: boolean, windowEnabled: boolean, windowWidth: number, sinceFocused: number): boolean
 	return chatActive and windowEnabled and windowWidth > 0 and sinceFocused < Channels.FocusGraceSeconds
+end
+local composing = false
+-- いまチャットに入力中か（Hud が参照する）
+function Channels.composing(): boolean
+	return composing
+end
+local refresh: () -> () = function() end
+-- 送り先の名前と最初の送り先を付け直す
+function Channels.refresh()
+	refresh()
 end
 function Channels.start()
 	if started then
@@ -47,7 +44,6 @@ function Channels.start()
 	Channels.fit()
 	Input.LastInputTypeChanged:Connect(Channels.fit)
 	pcall(function()
-		-- 標準タブには並び順の公開APIがないため、同じTextChannelを選ぶ専用のボタンも出す（戦場・ロビーとも2つ）。
 		-- 11/8：Robloxの新しいチャット画面（0.746）は、体験のチャンネルを「友達」の横のタブとして出す。
 		-- 標準タブを止めると体験のチャットそのものが出ず、A/Bの実機で何も送れなかった。タブは止めない。
 		Chat.ChannelTabsConfiguration.Enabled = true
@@ -63,39 +59,18 @@ function Channels.start()
 			return properties
 		end
 	end)
-	-- 11/3：ロビーの窓（LobbyUi＝5）の暗幕より下に置き、職業選びなどの窓の上に重ならないようにする（実機2人で確認）。
-	local selector = Ui.screen("ChatDestinationUi", 4)
-	selector.IgnoreGuiInset = true
-	local row = Ui.frame(selector, { Name = "Destinations", Visible = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(270, 32) })
-	local buttons = {}
-	local focusedAt = -math.huge
-	local chosen = false -- 本人がボタンで送り先を選んだら、最初の送り先に戻さない
-	for index, mode in Presentation.Order do
-		local button = Ui.button(row, Locale.t("chat.channel." .. mode), function()
-			focusedAt = os.clock()
-			chosen = true
-			local folder = Chat:FindFirstChild("TextChannels")
-			if folder then
-				for _, channel in folder:GetChildren() do
-					if Channels.joined(channel) and Presentation.kind(channel) == mode then
-						Chat.ChatInputBarConfiguration.TargetTextChannel = channel
-						return
-					end
-				end
-			end
-		end, {
-			Name = "ChatTab_" .. mode,
-			Position = UDim2.fromScale((index - 1) / 3, 0),
-			Size = UDim2.new(1 / 3, -3, 1, 0),
-			TextSize = if Ui.isTouch() then 16 else 20,
-		})
-		buttons[mode] = button
+	-- 11/9 ユーザー決定（D-14）：送り先はRobloxの標準タブだけで選ぶ（ゲームのボタンは出さない）。
+	-- タブは「最後に入ったチャンネルほど前」に並ぶので、サーバーが全体へ最後に入れて 全体→ギルド／全体→味方 にする（Communication.raisePublic）。
+	local lastSet: Instance? = nil
+	local function setTarget(channel: TextChannel)
+		lastSet = channel
+		Chat.ChatInputBarConfiguration.TargetTextChannel = channel
 	end
+	local focusedAt = -math.huge
 	task.spawn(function()
-		while selector.Parent do
+		while true do
 			pcall(function()
 				local window, input = Chat.ChatWindowConfiguration, Chat.ChatInputBarConfiguration
-				local size, position = window.AbsoluteSize, input.AbsolutePosition
 				local activeOk, active = pcall(function()
 					return game:GetService("StarterGui"):GetCore("ChatActive")
 				end)
@@ -105,43 +80,7 @@ function Channels.start()
 				if focusOk and focused then
 					focusedAt = os.clock()
 				end
-				row.Visible = Channels.rowVisible(activeOk and active == true, window.Enabled, size.X, os.clock() - focusedAt)
-				-- Core chat positions include a different inset origin from our ScreenGui.
-				local origin = selector.AbsolutePosition
-				row.Position = UDim2.fromOffset(position.X - origin.X, position.Y + input.AbsoluteSize.Y + 4 - origin.Y)
-				row.Size = UDim2.fromOffset(math.max(210, size.X), if Ui.isTouch() then 30 else 36)
-			end)
-			-- ボタンの並びは窓の位置と分けて更新する（位置が取れないときも出し分けは保つ）
-			pcall(function()
-				local input = Chat.ChatInputBarConfiguration
-				local folder = Chat:FindFirstChild("TextChannels")
-				-- 11/4：戦場は全体・味方、ロビーは全体・ギルド。ある送り先のボタンだけを並べる
-				local shown: { string } = {}
-				for _, mode in Presentation.Order do
-					local available = false
-					if folder then
-						for _, channel in folder:GetChildren() do
-							available = available or (Channels.joined(channel) and Presentation.kind(channel) == mode)
-						end
-					end
-					if available then
-						table.insert(shown, mode)
-					end
-				end
-				for mode, button in buttons do
-					local index = table.find(shown, mode)
-					button.Visible = index ~= nil
-					if index then
-						button.Position = UDim2.fromScale((index - 1) / #shown, 0)
-						button.Size = UDim2.new(1 / #shown, -3, 1, 0)
-					end
-					button.Active, button.Selectable = index ~= nil, index ~= nil
-					button.TextTransparency = 0
-					button.BackgroundColor3 = Presentation.color(mode)
-					button.TextColor3 = Color3.fromRGB(24, 32, 40)
-					button.BackgroundTransparency = if Presentation.kind(input.TargetTextChannel) == mode then 0 else 0.4
-					button.Text = Locale.t("chat.channel." .. mode)
-				end
+				composing = Channels.inputActive(activeOk and active == true, window.Enabled, window.AbsoluteSize.X, os.clock() - focusedAt)
 			end)
 			task.wait(0.2)
 		end
@@ -155,7 +94,7 @@ function Channels.start()
 			for _, candidate in channel.Parent:GetChildren() do
 				if candidate ~= channel and candidate:GetAttribute("ChatDestination") == "public" then
 					if Chat.ChatInputBarConfiguration.TargetTextChannel == channel then
-						Chat.ChatInputBarConfiguration.TargetTextChannel = candidate :: TextChannel
+						setTarget(candidate :: TextChannel)
 					end
 					channel:Destroy()
 					return
@@ -171,9 +110,11 @@ function Channels.start()
 			channel.Name = Locale.t("chat.channel." .. kind)
 			local target = Chat.ChatInputBarConfiguration.TargetTextChannel
 			local unset = not target or not target.Parent or target.Name == "RBXGeneral" or target.Name == "Global"
+			-- 本人がタブで選んだ送り先（こちらが最後に設定したものと違う）は、最初の送り先に勝手に戻さない
+			local chosen = not unset and target ~= lastSet
 			-- 最初の送り先：戦場は味方、ロビーは全体（サーバーが ChatDefault で示す）
 			if (channel:GetAttribute("ChatDefault") == true and not chosen) or (kind == "public" and unset) then
-				Chat.ChatInputBarConfiguration.TargetTextChannel = channel
+				setTarget(channel)
 			end
 		end
 	end
@@ -213,6 +154,7 @@ function Channels.start()
 			end
 		end
 	end
+	refresh = relabel
 	Players.LocalPlayer:GetAttributeChangedSignal("Language"):Connect(relabel)
 	require(script.Parent.ClientSettings).Changed:Connect(relabel)
 end

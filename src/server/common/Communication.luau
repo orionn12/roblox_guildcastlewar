@@ -48,6 +48,38 @@ end
 function Communication.sync(player: Player)
 	player:SetAttribute("VoiceAllyId", Communication.allyId(player))
 end
+-- 11/9 実機A：Robloxの標準タブは「最後に入ったチャンネルほど前（友達の次）」に並ぶ（名前の順ではない）。
+-- ギルド・味方に入れたあとで全体へ入れ直し、タブを 全体→ギルド（ロビー）／全体→味方（戦場）にする（4.7・D-14）。
+local publicChannel: TextChannel? = nil
+local raising: { [number]: boolean } = {}
+local raiseAgain: { [number]: boolean } = {}
+function Communication.raisePublic(player: Player)
+	local channel = publicChannel
+	if not channel or not channel.Parent then
+		return
+	end
+	local id = player.UserId
+	if raising[id] then
+		raiseAgain[id] = true
+		return
+	end
+	raising[id] = true
+	repeat
+		raiseAgain[id] = nil
+		for _, source in channel:GetChildren() do
+			if source:IsA("TextSource") and source.UserId == id then
+				source:Destroy()
+			end
+		end
+		if player.Parent then
+			pcall(function()
+				channel:AddUserAsync(id)
+			end)
+		end
+	until not raiseAgain[id] or not player.Parent
+	raising[id] = nil
+	raiseAgain[id] = nil
+end
 -- lobby=true：ロビーのプレイス（全体・ギルドの2つ。全体はいまいる場所の全員）
 function Communication.start(lobby: boolean?)
 	if started then
@@ -77,8 +109,8 @@ function Communication.start(lobby: boolean?)
 	end
 	local destinations: { TextChannel } = {}
 	local definitions: { { string } } = if inLobby
-		then { { "Public", "public", "ぜんたい" } }
-		else { { "Public", "public", "ぜんたい" }, { "Allies", "team", "みかた" } }
+		then { { "Public", "public", "全体" } }
+		else { { "Public", "public", "全体" }, { "Allies", "team", "味方" } }
 	local stale = channels:FindFirstChild(if inLobby then "Allies" else "")
 	if stale then
 		stale:Destroy()
@@ -112,6 +144,9 @@ function Communication.start(lobby: boolean?)
 			end
 			return allowed
 		end
+		if mode == "public" then
+			publicChannel = channel
+		end
 		table.insert(destinations, channel)
 	end
 	local function join(player: Player)
@@ -119,18 +154,24 @@ function Communication.start(lobby: boolean?)
 		player:GetAttributeChangedSignal("AllyChatId"):Connect(function()
 			Communication.sync(player)
 		end)
-		for _, channel in destinations do
-			task.spawn(function()
-				if not player.Parent then
-					return
+		-- 全体以外（味方）に先に入れ、全体を最後にする（タブの順。raisePublic の説明）
+		task.spawn(function()
+			for _, channel in destinations do
+				if channel ~= publicChannel and player.Parent then
+					pcall(function()
+						channel:AddUserAsync(player.UserId)
+					end)
 				end
-				pcall(function()
-					channel:AddUserAsync(player.UserId)
-				end)
-			end)
-		end
+			end
+			if player.Parent then
+				Communication.raisePublic(player)
+			end
+		end)
 	end
 	Players.PlayerAdded:Connect(join)
+	Players.PlayerRemoving:Connect(function(player)
+		raising[player.UserId], raiseAgain[player.UserId] = nil, nil
+	end)
 	Store.Changed:Connect(Communication.sync)
 	for _, player in Players:GetPlayers() do
 		join(player)

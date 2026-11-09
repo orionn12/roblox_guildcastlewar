@@ -253,6 +253,7 @@ function Runtime.new(options)
 	end)
 	local chatCallbacks = {}
 	rt.chatCallbacks = chatCallbacks
+	rt.chatJoins = {}
 	roblox.implementProperty("TextChannel", "ShouldDeliverCallback", function(self)
 		return chatCallbacks[keyOf(self)]
 	end, function(self, fn)
@@ -270,6 +271,8 @@ function Runtime.new(options)
 		end
 		local source = roblox.Instance.new("TextSource")
 		source.Name, source.UserId, source.Parent = tostring(id), id, self
+		-- 入った順（Robloxの標準タブは最後に入ったチャンネルほど前に並ぶ。11/9 実機）
+		table.insert(rt.chatJoins, { channel = self, id = id })
 		return source, true
 	end)
 	-- イベント

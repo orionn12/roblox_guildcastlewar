@@ -38,6 +38,25 @@ local channel = guildChannel(gid)
 assert(channel ~= nil, "ギルドチャンネルが作られる")
 assert(channel.Name == "ギルド", "タブはギルドと表示し、内部IDを出さない")
 assert(channel:FindFirstChild(tostring(member.UserId)), "加入者の送受信元が作られる")
+-- 11/9（D-14）：Robloxの標準タブは最後に入ったチャンネルほど前。ギルドに入れたあとで全体へ入れ直し、全体→ギルドにする
+local lastJoin = nil
+for _, join in rt.chatJoins do
+	if join.id == member.UserId then
+		lastJoin = join.channel
+	end
+end
+assert(
+	lastJoin and lastJoin:GetAttribute("ChatDestination") == "public",
+	"ギルドに入ったあと最後に全体へ入る（タブは全体→ギルド）"
+)
+local publicChannel = lastJoin :: any
+local copies = 0
+for _, source in publicChannel:GetChildren() do
+	if source:IsA("TextSource") and source.UserId == member.UserId then
+		copies += 1
+	end
+end
+assert(copies == 1, "全体の送受信元は1つだけ")
 local deliver = callbacks[Runtime.keyOf(channel)]
 local fromMaster = { TextSource = { UserId = master.UserId } }
 assert(deliver(fromMaster, { UserId = member.UserId }), "確認済みの同じ団のメンバーには配信する")

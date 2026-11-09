@@ -15,6 +15,7 @@ local Jobs = require(Shared.Data.Jobs)
 local ScreenMath = require(Shared.ScreenMath)
 local Locale = require(Shared.Locale)
 local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("ClientCommon"):WaitForChild("Ui"))
+local ChatChannels = require(game:GetService("ReplicatedStorage"):WaitForChild("ClientCommon"):WaitForChild("ChatChannels"))
 
 local Fx = require(game:GetService("ReplicatedStorage"):WaitForChild("ClientCommon"):WaitForChild("Fx"))
 local Minimap = require(script.Parent.Minimap)
@@ -112,11 +113,9 @@ local function updateAllies()
 	if not allyFrame or not allyRows then
 		return
 	end
-	-- Core chat and its destination buttons occupy the same left-hand area on desktop/console.
-	-- Give input priority while choosing a recipient; restore the list when the buttons close.
-	local chat = Ui.playerGui():FindFirstChild("ChatDestinationUi")
-	local destinations = chat and chat:FindFirstChild("Destinations")
-	if not Ui.isTouch() and chat and chat:IsA("ScreenGui") and chat.Enabled and destinations and destinations:IsA("GuiObject") and destinations.Visible then
+	-- Core chat occupies the same left-hand area on desktop/console.
+	-- Give input priority while typing; restore the list shortly after the input closes.
+	if not Ui.isTouch() and ChatChannels.composing() then
 		allyFrame.Visible = false
 		return
 	end

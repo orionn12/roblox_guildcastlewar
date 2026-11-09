@@ -38,17 +38,27 @@ local function check(project: string, lobby: boolean)
 	channels.start()
 	rt:run(1)
 	local target = chat.ChatInputBarConfiguration.TargetTextChannel
-	local row = ctx.playerGui.ChatDestinationUi.Destinations
+	-- 11/9 ユーザー決定（D-14）：送り先はRobloxの標準タブだけ。ゲームのボタンは出さない
+	assert(not ctx.playerGui:FindFirstChild("ChatDestinationUi"), "送り先のボタンは出さない（標準タブで選ぶ）")
+	-- 標準タブは最後に入ったチャンネルほど前に並ぶので、全体に最後に入る
+	local function lastJoin(id: number): Instance?
+		local last = nil
+		for _, join in rt.chatJoins do
+			if join.id == id then
+				last = join.channel
+			end
+		end
+		return last
+	end
 	if lobby then
 		assert(public and not allies, "ロビーは全体とギルドだけ（味方はない）")
 		assert(target == public, "ロビーの最初の送り先は全体")
-		-- 11/4 実機：ギルドに入っていない人（テストB）にもギルドのボタンが出ていた
-		assert(row.ChatTab_public.Visible and not row.ChatTab_guild.Visible, "ギルドに入っていない人にはギルドのボタンを出さない")
+		assert(lastJoin(p.UserId) == public, "ロビーに入ったら全体に入る")
 		guild:AddUserAsync(p.UserId)
+		comm.raisePublic(p)
 		rt:run(0.5)
-		assert(row.ChatTab_public.Visible and row.ChatTab_guild.Visible and not row.ChatTab_team.Visible, "ロビーのボタンは全体・ギルド")
-		assert(row.ChatTab_public.Position.X.Scale < row.ChatTab_guild.Position.X.Scale, "全体を左に")
-		assert(math.abs(row.ChatTab_guild.Size.X.Scale - 0.5) < 1e-6, "2つのボタンで幅を分ける")
+		assert(lastJoin(p.UserId) == public, "ギルドのあとで全体へ入れ直す（タブは全体→ギルド）")
+		assert(chat.ChatInputBarConfiguration.TargetTextChannel == public, "全体へ入れ直しても送り先は全体のまま")
 		-- #355②・PC-05：吹き出し色（全体＝白、ギルド＝薄緑）とロビーZone別の全体チャット配送判定
 		local pubBubble = chat.OnBubbleAdded({ TextChannel = public } :: any)
 		local guildBubble = chat.OnBubbleAdded({ TextChannel = guild } :: any)
@@ -73,13 +83,20 @@ local function check(project: string, lobby: boolean)
 		assert(public and allies, "戦場は全体と味方")
 		assert((allies :: any):GetAttribute("ChatDefault") == true and (public :: any):GetAttribute("ChatDefault") == false, "戦場の既定は味方")
 		assert(target == allies, "戦場の最初の送り先は味方")
-		assert(row.ChatTab_public.Visible and row.ChatTab_team.Visible and not row.ChatTab_guild.Visible, "戦場のボタンは全体・味方")
-		assert(row.ChatTab_public.Position.X.Scale < row.ChatTab_team.Position.X.Scale, "全体を左に")
-		-- 本人が全体を選んだら、最初の送り先に戻さない
-		rt:click(row.ChatTab_public)
-		local alliesChannel = allies :: any
-		alliesChannel:SetAttribute("ChatDefault", false)
-		alliesChannel:SetAttribute("ChatDefault", true)
+		local joinedAllies, joinedPublic = 0, 0
+		for index, join in rt.chatJoins do
+			if join.id == p.UserId then
+				if join.channel == allies then
+					joinedAllies = index
+				elseif join.channel == public then
+					joinedPublic = index
+				end
+			end
+		end
+		assert(joinedAllies > 0 and joinedPublic > joinedAllies, "味方に入ってから全体に入る（タブは全体→味方）")
+		-- 本人がタブで全体を選んだら、最初の送り先（味方）に勝手に戻さない
+		chat.ChatInputBarConfiguration.TargetTextChannel = public :: any
+		channels.refresh()
 		rt:run(0.5)
 		assert(chat.ChatInputBarConfiguration.TargetTextChannel == public, "選んだ送り先を勝手に戻さない")
 		-- #355②・PC-05：戦場の吹き出し色（全体＝白、味方＝薄青）と陣営別の味方チャット配送判定

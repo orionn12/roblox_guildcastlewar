@@ -41,9 +41,9 @@ local S: { [string]: Entry } = {
 		en = "{day} (JST) / {n} players on this server\nHourly counters are player-minutes. Use Creator Analytics for retention and global concurrency.",
 	},
 	["room.recordTitle"] = { ja = "ギルド戦歴", en = "Guild record" },
-	["chat.channel.public"] = { ja = "ぜんたい", en = "All" },
+	["chat.channel.public"] = { ja = "全体", en = "Public" },
 	["lobby.operationsNotice"] = { ja = "運営からのお知らせ\n{message}", en = "Operator announcement\n{message}" },
-	["chat.channel.team"] = { ja = "みかた", en = "Allies" },
+	["chat.channel.team"] = { ja = "味方", en = "Allies" },
 	["chat.channel.guild"] = { ja = "ギルド", en = "Guild" },
 	["voice.allyOnly"] = {
 		ja = "戦場では味方だけに届きます。ロビーでは、いまいる場所（大広間・各部屋・ギルド/個別ルーム）の全員に届きます。大広間では近くの人ほど大きく聞こえ、部屋の中と戦場では距離に関係なく同じ音量です。マイクのオン・オフはRobloxメニューから変更できます。",

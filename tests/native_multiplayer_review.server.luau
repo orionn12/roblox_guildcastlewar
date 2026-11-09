@@ -36,7 +36,7 @@ local ok, result = xpcall(function()
 	end, 30, "client GUI reports missing")
 	for _, p in ps do
 		local report = reports[p.UserId]
-		assert(report.count == 3 and report.names == "ChatTab_public,ChatTab_team,ChatTab_guild", "incorrect chat buttons")
+		assert(report.noButtons == true, "chat destination buttons must not be shown (native tabs only)")
 	end
 	local config = require(game.ReplicatedStorage.Shared.Config)
 	config.Match.CountdownSeconds = 1
