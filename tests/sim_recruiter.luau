@@ -60,6 +60,13 @@ assert(guilds.get(gid).members[tostring(c.UserId)] and table.find(store.get(c).g
 allow(d, "manageMember", { guildId = gid, userId = b.UserId, action = "perm", perm = "approve", value = false })
 assert(guilds.role(guilds.get(gid), b.UserId) == "member", "サブマスターが解任")
 allow(a, "manageMember", { guildId = gid, userId = b.UserId, action = "perm", perm = "approve", value = true })
+-- 11/10 Claude：加入担当をサブマスターにして外したら一般メンバー（加入担当へ静かに戻さない）
+allow(a, "manageMember", { guildId = gid, userId = b.UserId, action = "sub" })
+assert(guilds.role(guilds.get(gid), b.UserId) == "sub", "加入担当をサブマスターに任命")
+allow(a, "manageMember", { guildId = gid, userId = b.UserId, action = "unsub" })
+assert(guilds.role(guilds.get(gid), b.UserId) == "member", "サブマスターを外したら一般メンバー")
+assert(not guilds.can(guilds.get(gid), b.UserId, "approve"), "外したあとは加入の承認もできない")
+allow(a, "manageMember", { guildId = gid, userId = b.UserId, action = "perm", perm = "approve", value = true })
 allow(d, "leaveGuild", gid)
 local last = req(a, "leaveGuild", gid)
 assert(not last.ok and last.message.key == "guild.cannotLeaveLastLeader", "加入担当は最後の役職者を代行できない")

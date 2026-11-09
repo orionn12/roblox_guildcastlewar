@@ -914,6 +914,11 @@ function GuildStore.transfer(id: string, actorId: number, targetId: number): (bo
 		g.ownerId = targetId
 		roles[tostring(targetId)] = nil
 		roles[tostring(actorId)] = "sub"
+		-- 11/10：加入担当の印（perms.approve）を残すと、あとでサブマスターから外れたときに加入担当へ静かに戻る
+		if g.perms then
+			g.perms[tostring(targetId)] = nil
+			g.perms[tostring(actorId)] = nil
+		end
 		return nil
 	end)
 end
@@ -930,6 +935,10 @@ function GuildStore.setSub(id: string, actorId: number, targetId: number, sub: b
 		end
 		local roles: any = g.roles
 		roles[tostring(targetId)] = if sub then "sub" else nil
+		-- 11/10：サブマスターの任免で加入担当の印も外す（外したあとは一般メンバー。加入担当へ静かに戻さない）
+		if g.perms then
+			g.perms[tostring(targetId)] = nil
+		end
 		return nil
 	end)
 end
