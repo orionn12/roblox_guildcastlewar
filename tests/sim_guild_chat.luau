@@ -38,20 +38,19 @@ local channel = guildChannel(gid)
 assert(channel ~= nil, "ギルドチャンネルが作られる")
 assert(channel.Name == "ギルド", "タブはギルドと表示し、内部IDを出さない")
 assert(channel:FindFirstChild(tostring(member.UserId)), "加入者の送受信元が作られる")
--- 11/9（D-14）：Robloxの標準タブは最後に入ったチャンネルほど前。ギルドに入れたあとで全体へ入れ直し、全体→ギルドにする
-local lastJoin = nil
+-- 11/9（D-14）：全体へは1回だけ入れる。途中でギルドに入っても全体から外して入れ直さない
+-- （入れ直すとそのクライアントが全体へ送れなくなった・実機A）。この場合、次に場所を移るまでタブはギルドが前になる
+local publicChannel = nil
+local publicJoins = 0
 for _, join in rt.chatJoins do
-	if join.id == member.UserId then
-		lastJoin = join.channel
+	if join.id == member.UserId and join.channel:GetAttribute("ChatDestination") == "public" then
+		publicChannel = join.channel
+		publicJoins += 1
 	end
 end
-assert(
-	lastJoin and lastJoin:GetAttribute("ChatDestination") == "public",
-	"ギルドに入ったあと最後に全体へ入る（タブは全体→ギルド）"
-)
-local publicChannel = lastJoin :: any
+assert(publicChannel and publicJoins == 1, "全体へは1回だけ入る（入れ直さない）")
 local copies = 0
-for _, source in publicChannel:GetChildren() do
+for _, source in (publicChannel :: any):GetChildren() do
 	if source:IsA("TextSource") and source.UserId == member.UserId then
 		copies += 1
 	end

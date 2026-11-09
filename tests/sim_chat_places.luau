@@ -53,12 +53,24 @@ local function check(project: string, lobby: boolean)
 	if lobby then
 		assert(public and not allies, "ロビーは全体とギルドだけ（味方はない）")
 		assert(target == public, "ロビーの最初の送り先は全体")
-		assert(lastJoin(p.UserId) == public, "ロビーに入ったら全体に入る")
+		assert(lastJoin(p.UserId) == nil, "ロビーではギルドの判定より先に全体へ入れない")
 		guild:AddUserAsync(p.UserId)
-		comm.raisePublic(p)
+		comm.joinPublic(p)
 		rt:run(0.5)
-		assert(lastJoin(p.UserId) == public, "ギルドのあとで全体へ入れ直す（タブは全体→ギルド）")
-		assert(chat.ChatInputBarConfiguration.TargetTextChannel == public, "全体へ入れ直しても送り先は全体のまま")
+		assert(lastJoin(p.UserId) == public, "ギルドのあとで全体に入る（タブは全体→ギルド）")
+		comm.joinPublic(p)
+		local joins = 0
+		for _, join in rt.chatJoins do
+			if join.id == p.UserId and join.channel == public then
+				joins += 1
+			end
+		end
+		-- 11/9 実機A：全体から外して入れ直すと、そのクライアントは全体へ送れなくなった
+		assert(joins == 1 and #(public :: any):GetChildren() == 1, "全体へは1回だけ入れ、入れ直さない")
+		assert(chat.ChatInputBarConfiguration.TargetTextChannel == public, "送り先は全体のまま")
+		local late = rt:addPlayer("NoGuildState")
+		rt:run(comm.PublicJoinFallbackSeconds + 1)
+		assert(lastJoin(late.UserId) == public, "ギルドの判定が来なくても、しばらくしたら全体に入る")
 		-- #355②・PC-05：吹き出し色（全体＝白、ギルド＝薄緑）とロビーZone別の全体チャット配送判定
 		local pubBubble = chat.OnBubbleAdded({ TextChannel = public } :: any)
 		local guildBubble = chat.OnBubbleAdded({ TextChannel = guild } :: any)
