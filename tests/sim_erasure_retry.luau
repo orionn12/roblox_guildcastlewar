@@ -170,6 +170,16 @@ assert(guilds.allianceAccept(solo.id, uid, guild.id))
 assert(guilds.get(guild.id, true).allianceId ~= nil, "解散前は相手ギルドと同盟関係にある")
 assert(guilds.allianceInvite(solo.id, uid, former.id), "解散予定ギルドから別ギルドへ同盟招待を送信")
 assert(guilds.get(former.id, true).allianceInvites[solo.id] ~= nil, "解散前は相手ギルドに同盟招待が届いている")
+assert(guilds.allianceInvite(guild.id, owner.UserId, former.id))
+local originalRead = guilds.read
+guilds.read = function(id, fresh)
+	if id == former.id and rt.stores.data.Guilds_v1["g_" .. solo.id].dissolved then
+		return nil, false
+	end
+	return originalRead(id, fresh)
+end
+assert(not guilds.eraseUserEverywhere(uid), "report interrupted cleanup after the last member was erased")
+guilds.read = originalRead
 assert(guilds.eraseUserEverywhere(uid))
 local dissolved = guilds.get(solo.id, true)
 assert(dissolved.dissolved and dissolved.ownerId == 0, "最終メンバーの削除では元マスターIDも消す")
@@ -192,6 +202,21 @@ assert(
 	"解散したギルドが送信していた未承認の同盟招待も相手ギルドから自動消去"
 )
 assert(guilds.eraseUser(solo.id, uid), "解散後も再試行できる")
+assert(guilds.get(former.id, true).allianceInvites[guild.id] ~= nil, "retain invitations from an active guild")
+local concurrentOk, concurrent = guilds.create(uid, target.Name, "ConcurrentErase", 1)
+assert(concurrentOk, "prepare concurrent-membership fixture")
+assert(guilds.allianceInvite(concurrent.id, uid, former.id))
+local originalEraseUser = guilds.eraseUser
+guilds.eraseUser = function(id, userId)
+	if id == concurrent.id then
+		assert(guilds.join(id, uid + 100000, "ConcurrentMember"))
+	end
+	return originalEraseUser(id, userId)
+end
+assert(guilds.eraseUserEverywhere(uid))
+guilds.eraseUser = originalEraseUser
+assert(not guilds.get(concurrent.id, true).dissolved, "a new member keeps the guild active")
+assert(guilds.get(former.id, true).allianceInvites[concurrent.id] ~= nil, "do not use a stale last-member count to remove invitations")
 assert(guilds.eraseUser("MISSING", uid), "既にないギルドも再試行の妨げにしない")
 -- A stopped server's unfinished claim is resumed through the full administrator
 -- workflow, so related cleanup is not accidentally bypassed.

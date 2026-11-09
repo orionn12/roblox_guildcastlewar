@@ -796,7 +796,6 @@ function GuildStore.eraseUserEverywhere(userId: number): boolean
 			return false
 		end
 		if g then
-			local wasLastMember = not g.dissolved and g.members[uid] ~= nil and g.memberCount <= 1
 			local found = g.ownerId == userId
 				or g.members[uid] ~= nil
 				or (g.pending and g.pending[uid] ~= nil)
@@ -808,10 +807,18 @@ function GuildStore.eraseUserEverywhere(userId: number): boolean
 					break
 				end
 			end
-			if found and not GuildStore.eraseUser(id, userId) then
-				return false
+			if found then
+				if not GuildStore.eraseUser(id, userId) then
+					return false
+				end
+				g, readOk = GuildStore.read(id, true)
+				if not readOk then
+					return false
+				end
 			end
-			if wasLastMember or (g.dissolved and g.ownerId == userId) then
+			-- Erasure clears the owner's ID before this cleanup. Recover these
+			-- tombstones on retries; a pre-erasure member count may be stale.
+			if g and g.dissolved and g.ownerId == 0 then
 				dissolvedIds[id] = true
 			end
 		end
