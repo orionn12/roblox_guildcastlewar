@@ -445,6 +445,8 @@ local function renderGuildDetail(list: Instance, g: { [string]: any }, nextOrder
 		local symLayout = Instance.new("UIGridLayout")
 		symLayout.CellSize = UDim2.new(0, 44, 0, 36)
 		symLayout.CellPadding = UDim2.new(0, 4, 0, 4)
+		-- 11/10：既定の名前順だと「1, 10, 100, 101…」に並んでいた（実機A）。番号順にする
+		symLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		symLayout.Parent = symGrid
 
 		local symbolButtons: { [number]: TextButton } = {}
@@ -485,6 +487,7 @@ local function renderGuildDetail(list: Instance, g: { [string]: any }, nextOrder
 				TextSize = 18,
 			})
 			btn.Name = `SymbolBtn_{i}`
+			btn.LayoutOrder = i
 			require(Shared.GuildMarkVisual).apply(btn, i)
 			local strk = Ui.stroke(btn, T.accent, 1.5)
 			strk.Transparency = if isSelected then 0 else 0.8

@@ -103,6 +103,10 @@ for _, child in screen:GetDescendants() do
 	if child:IsA("TextButton") and string.sub(child.Name, 1, 10) == "SymbolBtn_" then
 		count += 1
 		assert(not child.Selectable and not child.Active, "custom image disables preset selection")
+		-- 11/10：名前順（1, 10, 100…）でなく番号順に並べる
+		assert(child.LayoutOrder == tonumber(string.sub(child.Name, 11)), "紋章は番号順に並ぶ")
+		local layout = child.Parent:FindFirstChildOfClass("UIGridLayout")
+		assert(layout and layout.SortOrder == require("@lune/roblox").Enum.SortOrder.LayoutOrder, "紋章の一覧は番号順で並べる")
 	end
 end
 assert(count == rt.requireInstance(rep.Shared.Config).Guild.MarkSymbols and count == 240, "全240紋章を表示し、独自画像の間は選択不可")

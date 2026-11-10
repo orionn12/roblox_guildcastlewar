@@ -59,6 +59,10 @@ local seen = {}
 check(#progression.MarkSymbols == 240)
 for _, definition in progression.MarkSymbols do
 	check(not seen[definition.icon], "emblems are distinct")
+	-- 11/10 実機A/B：Robloxの文字にない絵文字は「□」になる。見つかったものを使わない
+	for _, missing in { "🪶", "♜", "♞", "🦬", "🦫", "🦤", "🦭", "🪼", "🪸", "🪷", "✦" } do
+		check(not string.find(definition.icon, missing, 1, true), "emblem uses a glyph Roblox can render")
+	end
 	seen[definition.icon] = true
 	check(definition.level == 1)
 end
