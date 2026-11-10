@@ -20,7 +20,7 @@ local GiftCelebration = require(script.GiftCelebration)
 local CameraController = require(game:GetService("ReplicatedStorage"):WaitForChild("BattleClientModules").CameraController)
 
 local State = require(script.State)
-local BoardPanel = require(script.BoardPanel)
+local Sortie = require(script.Sortie)
 local LoadoutPanel = require(script.LoadoutPanel)
 local GachaPanel = require(script.GachaPanel)
 local ExchangePanel = require(script.ExchangePanel)
@@ -56,7 +56,7 @@ local player = Players.LocalPlayer
 
 local OPENERS: { [string]: (ScreenGui) -> () } = {
 	feedback = require(ClientCommon.OperationsPanel).feedback,
-	board = BoardPanel.open,
+	board = Sortie.start,
 	loadout = LoadoutPanel.open,
 	gacha = GachaPanel.open,
 	exchange = ExchangePanel.open,

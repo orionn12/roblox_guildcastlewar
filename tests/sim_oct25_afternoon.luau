@@ -33,7 +33,8 @@ local activity = {
 	activeSeconds = 900,
 	matchDurationSeconds = 900,
 }
-for _, c in { { false, false, false, 300 }, { true, false, false, 450 }, { false, true, false, 360 }, { true, true, false, 540 }, { true, true, true, 648 } } do
+-- #370: guild membership adds no multiplier; Plus/Premium and daily still stack.
+for _, c in { { false, false, false, 300 }, { true, false, false, 300 }, { false, true, false, 360 }, { true, true, false, 360 }, { true, true, true, 432 } } do
 	activity.guild, activity.premium, activity.dailyBattle = c[1], c[2], c[3]
 	local amount, lines = progression.money(activity)
 	assert(amount == c[4], "倍率は重複し上限300は倍率前: " .. amount)

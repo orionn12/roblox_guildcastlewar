@@ -2,6 +2,7 @@
 -- 試合の開始条件と途中参加のルール（設計書 4.11）。
 
 local Config = require("./Config")
+local AutoMatch = require("./AutoMatch")
 
 export type FlagInfo = {
 	guildId: string,
@@ -37,7 +38,7 @@ function MatchRules.selectFlags(flags: { FlagInfo }): { FlagInfo }
 	local selected = {}
 	local total = 0
 	for _, f in sorted do
-		if f.players > 0 and total + f.players <= Config.Server.MaxPlayers then
+		if f.players > 0 and total + f.players <= Config.Server.NewTeamJoinLimit then
 			table.insert(selected, f)
 			total += f.players
 		end
@@ -45,40 +46,27 @@ function MatchRules.selectFlags(flags: { FlagInfo }): { FlagInfo }
 	return selected
 end
 
-export type BattleInfo = {
-	remainingSeconds: number,
-	totalPlayers: number,
-	flags: { [string]: number }, -- guildId -> 人数
-	open: { [string]: boolean }?, -- guildId -> ギルド外（傭兵）を受け入れるか。nil ならすべて受け入れる
-}
+export type BattleInfo = AutoMatch.Battle
 
 -- 途中参加できるか。guildId が nil なら傭兵（ギルド外を受け入れているフラッグのうち、最少人数のフラッグに入る）
 -- 戻り値：参加できるか、入るフラッグ（新しいフラッグとして入るときは guildId そのもの）、理由（翻訳表のキー）
 function MatchRules.canJoin(battle: BattleInfo, guildId: string?): (boolean, string?, string?)
-	if battle.remainingSeconds < Config.Match.JoinCutoffSeconds then
+	if battle.remainingSeconds <= 0 or (battle.remainingSeconds <= Config.Match.JoinCutoffSeconds and (guildId == nil or battle.flags[guildId] == nil)) then
 		return false, nil, "join.cutoff"
 	end
 	if battle.totalPlayers >= Config.Server.MaxPlayers then
 		return false, nil, "join.full"
 	end
 	if guildId == nil then
-		local best: string? = nil
-		local bestCount = math.huge
-		for g, n in battle.flags do
-			local cap = MatchRules.maxPerFlag(g)
-			local open = battle.open == nil or battle.open[g] ~= false
-			if open and n < cap and (n < bestCount or (n == bestCount and best ~= nil and g < best)) then
-				best, bestCount = g, n
-			end
-		end
-		if best == nil then
-			return false, nil, "join.noFlag"
-		end
-		return true, best, nil
+		local choice, why = AutoMatch.choose(battle, nil)
+		return choice ~= nil, if choice then choice.guildId else nil, why
 	end
 	local mine = battle.flags[guildId]
 	if mine == nil then
-		if battle.totalPlayers > Config.Server.NewTeamJoinLimit then
+		if battle.autoClosed then
+			return false, nil, "join.cutoff"
+		end
+		if battle.totalPlayers >= Config.Server.NewTeamJoinLimit then
 			return false, nil, "join.newTeamClosed"
 		end
 		return true, guildId, nil
@@ -90,19 +78,17 @@ function MatchRules.canJoin(battle: BattleInfo, guildId: string?): (boolean, str
 	return true, guildId, nil
 end
 
--- 臨時ギルド A〜E（設計書 4.11）のチームID。部屋ごとに 5 つ
-MatchRules.TempLetters = { "A", "B", "C", "D", "E" }
+-- 臨時陣営はA/Bの2つ（設計書4.8）。
+MatchRules.TempLetters = { "A", "B" }
 function MatchRules.tempTeamId(letter: string): string
 	return "tmp_" .. letter
 end
 function MatchRules.tempLetterOf(teamId: string): string?
-	local letter = string.match(teamId, "^tmp_([A-E])$")
+	local letter = string.match(teamId, "^tmp_([AB])$")
 	return letter
 end
 
--- 傭兵（無所属）が、部屋と参加先を選んで入れるか（設計書 4.11）。target は部屋の中のチームID
---  ・傭兵を受け入れているギルドに加わる、または臨時ギルド A〜E に入る
---  ・40人を超えた部屋では、新しい臨時ギルドは作れない（すでにある臨時ギルド・受け入れのギルドには入れる）
+-- 旧サーバー発行券の互換用。公開Remoteから参加先を指定する経路は廃止。
 function MatchRules.canJoinAs(battle: BattleInfo, target: string): (boolean, string?)
 	if battle.remainingSeconds < Config.Match.JoinCutoffSeconds then
 		return false, "join.cutoff"

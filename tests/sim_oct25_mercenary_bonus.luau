@@ -42,7 +42,7 @@ for _ = 1, 10 do
 end
 assert(match.setRemaining(1), "試合終了")
 rt:run(3)
-for _, pair in { { member, true }, { merc, true }, { temp, false } } do
+for _, pair in { { member, false }, { merc, false }, { temp, false } } do
 	local result = store.get(pair[1]).lastResult
 	assert(result, "結果を保存")
 	local found = false
@@ -57,8 +57,8 @@ local memberResult = store.get(member).lastResult
 local mercResult = store.get(merc).lastResult
 local tempResult = store.get(temp).lastResult
 assert(
-	memberResult.money == mercResult.money and memberResult.money > tempResult.money,
-	"正規ギルド所属メンバーと傭兵は同額（×1.5）で、臨時ギルド（×1）より多い（#363⑦・PC-08）"
+	memberResult.money == mercResult.money and memberResult.money == tempResult.money,
+	"正規メンバー・傭兵・臨時はすべて1倍（#370）。永続ギルドの戦績区別は維持"
 )
 assert(
 	rt.stores.data.Guilds_v1["g_" .. guild.id].stats.matches == 1
@@ -67,4 +67,4 @@ assert(
 	"正規ギルドの戦績・ランキングは記録され、臨時ギルドはGuilds_v1やランキングに残らない（#363⑦）"
 )
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS established guild member and mercenary get x1.5; temporary guild gets x1")
+print("PASS all affiliations get x1; only actual guild membership contributes persistent guild statistics")

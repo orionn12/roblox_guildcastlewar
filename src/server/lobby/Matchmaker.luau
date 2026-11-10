@@ -3,7 +3,7 @@
 -- ・フラッグ（募集）は MemoryStore で全ロビーが共有する
 -- ・フラッグを立てられるのは「フラッグを立てる」権限のある人（マスター・サブリーダーは全権）
 -- ・参加範囲：open（傭兵も可）／members（ギルドのメンバーだけ）
--- ・通常チーム20人、臨時チーム10人。サーバー上限50人。
+-- ・通常・臨時チームとも20人。サーバー上限50人。
 -- ・開始条件がそろったらカウントダウン。開始の判断は UpdateAsync のロックを取れた 1 か所だけ
 -- ・テレポートは各ロビーが自分のプレイヤーの分だけ行う
 -- ・進行中の大戦は戦場サーバーが書く状況を読み、途中参加に使う
@@ -17,6 +17,7 @@ local HttpService = game:GetService("HttpService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local MatchRules = require(Shared.MatchRules)
+local AutoMatch = require(Shared.AutoMatch)
 local Progression = require(Shared.Progression)
 
 local Common = game:GetService("ServerScriptService"):WaitForChild("Common")
@@ -35,6 +36,7 @@ export type Message = { key: string, args: { [string]: any }? }
 
 local myFlag: { [Player]: string } = {} -- このロビーのプレイヤーが参加しているフラッグ
 local teleported: { [number]: boolean } = {}
+local outgoingBattle: { [Player]: string } = {}
 local flagsCache: { MatchBridge.Flag } = {}
 local battlesCache: { MatchBridge.Battle } = {}
 local countdownAt: number? = nil
@@ -304,7 +306,13 @@ function Matchmaker.resumeParty(player: Player): (boolean, string?)
 		for _, battle in MatchBridge.listBattles() do
 			if battle.privateServerId == departed.privateServerId then
 				seen = true
-				local allowedFollow, _, reason = MatchRules.canJoin(battle, departed.guildId)
+				local allowedFollow, _, reason = MatchRules.canJoin({
+					remainingSeconds = battle.remainingSeconds,
+					totalPlayers = battle.totalPlayers,
+					flags = battle.flags,
+					open = battle.open,
+					autoClosed = battle.autoClosed,
+				}, departed.guildId)
 				canFollow, why = allowedFollow, reason
 				break
 			end
@@ -502,43 +510,74 @@ function Matchmaker.joinBattle(player: Player, privateServerId: string): (boolea
 	return true, nil, nil
 end
 
--- 出撃（設計書 4.11）：選択中のギルドがいる戦場へ → いなければ40人以下の戦場に新しいチームとして → 戦場がなければ部屋を開く。
--- 無所属は部屋と参加先を選ぶので、ここでは "sortie.chooseRoom" を返す（戦場がひとつもなければ臨時の部屋を開く）
+-- 出撃（設計書4.8）：既存の自陣営へ合流し、それ以外は最古の自動受付中の戦場へ。
+-- 無所属の陣営もサーバーが決める。参加できる戦場がなければ新規出撃の名簿へ。
 -- 戻り値：成功したか、メッセージのキー
 function Matchmaker.sortie(player: Player): (boolean, string?)
 	local data = PlayerStore.get(player)
 	if not data then
 		return false, "common.loading"
 	end
-	local inGuild = data.guildId ~= ""
-	if not inGuild then
-		if #battlesCache > 0 then
-			return false, "sortie.chooseRoom"
-		end
-		local ok, why = Matchmaker.joinFlag(player, nil)
-		return ok, if ok then "sortie.newRoom" else why
-	end
 	local own = ownIdentity(player)
-	-- 1) 選択中のギルドがすでにいる戦場
-	for _, b in battlesCache do
-		if b.flags[own.id] ~= nil then
-			local ok, why = Matchmaker.joinBattle(player, b.privateServerId)
-			return ok, if ok then "sortie.joining" else why
+	local inGuild = data.guildId ~= ""
+	local battles = MatchBridge.listBattles()
+	-- 更新前の戦場にも作成時刻は対戦名簿にある。定期通知の時刻で古さを並べない。
+	for _, b in battles do
+		if not b.createdAt then
+			local metadata = MatchBridge.getMatch(b.privateServerId)
+			if metadata then
+				b.createdAt = metadata.createdAt
+			end
 		end
 	end
-	-- 2) 新しいチームとして入れる戦場（人が多い方を優先：にぎやかな方へ）
-	local best: MatchBridge.Battle? = nil
-	for _, b in battlesCache do
-		local ok = MatchRules.canJoin({ remainingSeconds = b.remainingSeconds, totalPlayers = b.totalPlayers, flags = b.flags, open = b.open }, own.id)
-		if ok and (best == nil or b.totalPlayers > (best :: MatchBridge.Battle).totalPlayers) then
-			best = b
+	table.sort(battles, function(a, b)
+		local ta, tb = a.createdAt or a.updatedAt, b.createdAt or b.updatedAt
+		return if ta ~= tb then ta < tb else a.privateServerId < b.privateServerId
+	end)
+	local function enter(b: MatchBridge.Battle): (boolean, string?)
+		local reserved, choice = MatchBridge.reserveBattle(b.privateServerId, player.UserId, if inGuild then own.id else nil, own.scope == "open")
+		if not reserved or not choice then
+			return false, "join.full"
+		end
+		Matchmaker.leaveFlag(player)
+		local temp = choice.temporary
+		MatchBridge.setTicket(player.UserId, {
+			privateServerId = b.privateServerId,
+			guildId = if inGuild then own.id else choice.guildId,
+			guildName = if inGuild then own.name elseif temp then (MatchRules.tempLetterOf(choice.guildId) or "A") else (b.names[choice.guildId] or "?"),
+			color = own.color,
+			mercenary = not inGuild,
+			automatic = true,
+			temporary = temp,
+			open = own.scope == "open",
+		})
+		outgoingBattle[player] = b.privateServerId
+		if not Travel.toBattle({ player }, b.accessCode) then
+			MatchBridge.releaseBattle(b.privateServerId, player.UserId)
+			outgoingBattle[player] = nil
+			return false, "battle.teleportFailed"
+		end
+		return true, "sortie.joining"
+	end
+	if inGuild then
+		for _, b in battles do
+			if b.flags[own.id] ~= nil then
+				return enter(b)
+			end
 		end
 	end
-	if best then
-		local ok, why = Matchmaker.joinBattle(player, best.privateServerId)
-		return ok, if ok then "sortie.joining" else why
+	for _, b in battles do
+		local remaining = b.remainingSeconds - math.max(0, os.time() - b.updatedAt)
+		if not b.autoClosed and remaining > Config.Match.JoinCutoffSeconds and b.totalPlayers < Config.Server.NewTeamJoinLimit then
+			local ok, why = enter(b)
+			if ok then
+				return ok, why
+			end
+			if why == "battle.teleportFailed" then
+				return false, why
+			end
+		end
 	end
-	-- 3) 入れる戦場がない：部屋を開く（すぐに戦場ができる。設計書 4.11「最初の1人は無条件で入れる」）
 	local ok, why = Matchmaker.joinFlag(player, nil)
 	return ok, if ok then "sortie.newRoom" else why
 end
@@ -614,6 +653,33 @@ local function launch(flags: { MatchBridge.Flag })
 		warn("[Matchmaker] ReserveServer 失敗:", accessCode)
 		return
 	end
+	-- Freeze each source roster atomically before planning capacity. UpdateAsync may retry;
+	-- its callback must never append to the external match roster or increment counters.
+	local frozen: { [string]: MatchBridge.Flag } = {}
+	for _, sel in selected do
+		local f = MatchBridge.updateFlag(sel.guildId, function(old)
+			if not old or old.status ~= "recruiting" then
+				return nil
+			end
+			old.status = "allocating"
+			old.privateServerId = privateServerId :: string
+			old.allocateUntil = os.time() + 60
+			return old
+		end)
+		if f then
+			frozen[sel.guildId] = f
+		end
+	end
+	local function unfreeze(gid: string)
+		MatchBridge.updateFlag(gid, function(old)
+			if not old or old.status ~= "allocating" or old.privateServerId ~= privateServerId then
+				return nil
+			end
+			old.status, old.privateServerId, old.allocateUntil = "recruiting", nil, nil
+			return old
+		end)
+	end
+	byId = frozen
 	local info: MatchBridge.MatchInfo = {
 		matchId = HttpService:GenerateGUID(false),
 		accessCode = accessCode :: string,
@@ -623,17 +689,96 @@ local function launch(flags: { MatchBridge.Flag })
 		members = {},
 		mercenaries = {},
 	}
+	local sourceTargets: { [string]: string } = {}
+	local counts: { [string]: number } = {}
+	local open: { [string]: boolean } = {}
+	local total = 0
+	local accepted = {}
 	for _, sel in selected do
 		local f = byId[sel.guildId]
-		info.flags[f.guildId] = { name = f.name, color = f.color, temporary = f.temporary == true, open = isOpen(f) }
-		for uid, m in f.members do
-			info.members[uid] = f.guildId
-			-- ギルド未所属のプレイヤー（臨時フラッグを含む）は傭兵扱い：ギルドの貢献度は入らない
-			if m.merc or f.temporary then
-				info.mercenaries[uid] = true
+		if not f then
+			continue
+		end
+		local choice = AutoMatch.choose({
+			remainingSeconds = Config.Match.DurationSeconds,
+			totalPlayers = total,
+			flags = counts,
+			open = open,
+		}, if f.temporary then nil else f.guildId, isOpen(f), nil, count(f.members))
+		if choice then
+			if choice.replaces then
+				local old = choice.replaces
+				counts[choice.guildId] = (counts[choice.guildId] or 0) + (counts[old] or 0)
+				counts[old], open[old], info.flags[old] = nil, nil, nil
+				for uid, gid in info.members do
+					if gid == old then
+						info.members[uid] = choice.guildId
+					end
+				end
+				for source, gid in sourceTargets do
+					if gid == old then
+						sourceTargets[source] = choice.guildId
+					end
+				end
 			end
+			local gid = choice.guildId
+			sourceTargets[f.guildId] = gid
+			counts[gid] = (counts[gid] or 0) + count(f.members)
+			if not f.temporary then
+				open[gid] = isOpen(f)
+			elseif open[gid] == nil then
+				open[gid] = true
+			end
+			if not info.flags[gid] then
+				info.flags[gid] = {
+					name = if choice.temporary then (MatchRules.tempLetterOf(gid) or "A") else f.name,
+					color = f.color,
+					temporary = choice.temporary,
+					open = open[gid],
+				}
+			end
+			for uid, member in f.members do
+				info.members[uid] = gid
+				if member.merc or f.temporary then
+					info.mercenaries[uid] = true
+				end
+			end
+			total += count(f.members)
+			table.insert(accepted, sel)
 		end
 	end
+	selected = accepted
+	for gid in frozen do
+		if not sourceTargets[gid] then
+			unfreeze(gid)
+		end
+	end
+	if total == 0 then
+		return
+	end
+	local pending: any = {}
+	local zeroCounts: { [string]: number } = {}
+	local names: { [string]: string } = {}
+	for gid, f in info.flags do
+		zeroCounts[gid], names[gid] = 0, f.name
+	end
+	for uid, gid in info.members do
+		pending[uid] = { guildId = gid, at = os.time(), open = open[gid] }
+	end
+	MatchBridge.setMatch(privateServerId :: string, info)
+	MatchBridge.publishBattle({
+		privateServerId = privateServerId :: string,
+		matchId = info.matchId,
+		accessCode = accessCode :: string,
+		remainingSeconds = Config.Match.DurationSeconds,
+		totalPlayers = 0,
+		flags = zeroCounts,
+		names = names,
+		open = open,
+		updatedAt = os.time(),
+		createdAt = info.createdAt,
+		pending = pending,
+	})
 	MatchBridge.setMatch(privateServerId :: string, info)
 	-- フラッグに入ってから出撃するまでの待ち時間（設計書 11.10 O-2）
 	for _, sel in selected do
@@ -648,20 +793,12 @@ local function launch(flags: { MatchBridge.Flag })
 			end
 		end
 	end
-	for gid in info.flags do
+	for gid, targetId in sourceTargets do
 		local launched = MatchBridge.updateFlag(gid, function(old: MatchBridge.Flag?): MatchBridge.Flag?
-			if not old then
+			if not old or old.status ~= "allocating" or old.privateServerId ~= privateServerId then
 				return nil
 			end
-			-- 開始の判断のあとで参加した人も対戦情報に入れる
-			for uid, m in old.members do
-				if info.members[uid] == nil then
-					info.members[uid] = gid
-					if m.merc then
-						info.mercenaries[uid] = true
-					end
-				end
-			end
+			old.allocateUntil = nil
 			old.status = "launching"
 			old.accessCode = accessCode :: string
 			old.privateServerId = privateServerId :: string
@@ -672,11 +809,11 @@ local function launch(flags: { MatchBridge.Flag })
 				MatchBridge.setPartyBattle(key, {
 					privateServerId = privateServerId :: string,
 					accessCode = accessCode :: string,
-					guildId = gid,
-					guildName = launched.name,
-					color = launched.color,
-					temporary = launched.temporary,
-					open = isOpen(launched),
+					guildId = targetId,
+					guildName = info.flags[targetId].name,
+					color = info.flags[targetId].color,
+					temporary = info.flags[targetId].temporary,
+					open = info.flags[targetId].open,
 					mercenary = false,
 				})
 			end
@@ -685,7 +822,7 @@ local function launch(flags: { MatchBridge.Flag })
 	MatchBridge.setMatch(privateServerId :: string, info)
 	MatchBridge.clearCountdown()
 	task.delay(25, function()
-		for gid in info.flags do
+		for gid in sourceTargets do
 			MatchBridge.updateFlag(gid, function(old: MatchBridge.Flag?): MatchBridge.Flag?
 				if old and old.status == "launching" and old.privateServerId == privateServerId then
 					old.members = {}
@@ -715,6 +852,9 @@ local function poll()
 				local p = present[uid]
 				if m.lobby == game.JobId and p and not teleported[p.UserId] then
 					teleported[p.UserId] = true
+					if f.privateServerId then
+						outgoingBattle[p] = f.privateServerId
+					end
 					-- 移動に失敗したときに備えて、しばらくしたら再参加できるようにする
 					task.delay(60, function()
 						teleported[p.UserId] = nil
@@ -727,6 +867,15 @@ local function poll()
 			if #group > 0 then
 				task.spawn(Travel.toBattle, group, f.accessCode)
 			end
+		elseif f.status == "allocating" and (f.allocateUntil or 0) <= os.time() then
+			-- A worker that failed mid-allocation cannot leave this queue frozen indefinitely.
+			MatchBridge.updateFlag(f.guildId, function(old)
+				if not old or old.status ~= "allocating" or (old.allocateUntil or 0) > os.time() then
+					return nil
+				end
+				old.status, old.privateServerId, old.allocateUntil = "recruiting", nil, nil
+				return old
+			end)
 		elseif f.status == "recruiting" then
 			processRecruitQueue(f)
 			-- いなくなったメンバーを外し、期限を延ばす
@@ -937,6 +1086,11 @@ function Matchmaker.start()
 		if placeId ~= Config.BattlePlaceId then
 			return
 		end
+		local target = outgoingBattle[player]
+		if target then
+			MatchBridge.releaseBattle(target, player.UserId)
+			outgoingBattle[player] = nil
+		end
 		teleported[player.UserId], myFlag[player] = nil, nil
 		local gid = player:GetAttribute("Flag")
 		player:SetAttribute("Flag", nil)
@@ -960,6 +1114,7 @@ function Matchmaker.start()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)
+		outgoingBattle[p] = nil -- Successful departures retain their reservation until acknowledged.
 		friendCache[p] = nil
 		if myFlag[p] then
 			local gid = myFlag[p]

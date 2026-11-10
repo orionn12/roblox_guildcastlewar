@@ -27,7 +27,7 @@ Config.Products = {
 
 Config.Server = {
 	MaxPlayers = 50,
-	NewTeamJoinLimit = 40, -- 40人超では既存チームへの補充だけ許可
+	NewTeamJoinLimit = 40, -- 自動割り振りは40人で停止。既存ギルド/友達は50人まで。
 }
 
 Config.Match = {
@@ -51,12 +51,12 @@ Config.Match = {
 	MinFlags = 1,
 	MinTotalPlayers = 1,
 	LobbyCountdownSeconds = 0, -- 出撃要求から直ちに割り当てる（会社 Q-9）。募集の秒読みなし
-	JoinCutoffSeconds = 5 * 60, -- 残りがこれを切ったら途中参加の締め切り
-	HoldToWinSeconds = 10 * 60, -- 城主が象徴を壊されずにこれだけ守ったら、その時点で勝ち
+	JoinCutoffSeconds = 5 * 60, -- 残りがこれ以下で新規の自動割り振りを締め切る。
+	HoldToWinSeconds = 0, -- 11/10：制圧による早期終了は廃止。時間切れのみ。
 	AbsenceRulesInTest = false, -- 旧設定の互換用。残り1陣営での即勝利は廃止。
 	RoomSecondsInTest = 20, -- 練習試合で雑談ルームを見せる時間
 	MaxPerTeam = 20, -- ギルド・同盟全体の1試合定員
-	MaxPerTemporaryTeam = 10,
+	MaxPerTemporaryTeam = 20,
 }
 
 -- 象徴（設計書 4.5）
@@ -225,7 +225,8 @@ Config.Money = {
 	DailyBattleRate = 0.2, -- 毎日の初出撃は 2 割増し（設計書 6・P-1）
 	DailyWinRate = 0.2, -- 毎日の初勝利は 2 割増し（設計書 6・P-1）
 	PremiumRate = 1.2, -- 会社Q-33。Premium会員のお金のみ。
-	GuildRate = 1.5, -- 正規ギルド・同盟へメンバー／傭兵として参加すると1.5倍。臨時ギルドは1倍。
+	GuildRate = 1, -- 11/10：所属による倍率差はなくす。
+	OccupationGoldPerSecond = 0.1, -- 個人の行動時間と重なる制圧1分につき6。20分で最大120、会員/日替わりは別。
 }
 
 -- 運営のチャットコマンド（/resetmark など）を使える人の UserId。会社が決めて入れる（空なら Studio の中だけで使える）

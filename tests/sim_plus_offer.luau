@@ -18,7 +18,7 @@ state.profile = rt:invokeServer("LobbyRequest", player, "getState").profile
 state.board = {}
 local ui = rt:require(ctx, rep.ClientCommon.Ui)
 local screen = ui.screen("PlusOfferTest")
-rt:require(ctx, client.BoardPanel).open(screen)
+rt:require(ctx, client.JournalPanel).open(screen, "quests")
 local locale = rt:require(ctx, rep.Shared.Locale)
 for _, child in screen:GetDescendants() do
 	if child:IsA("TextLabel") then

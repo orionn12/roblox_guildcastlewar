@@ -445,14 +445,14 @@ test("MatchRules: 途中参加", function()
 	eq(merc, "C", "傭兵は最少のフラッグへ")
 	local _, newFlag = MatchRules.canJoin(b, "D")
 	eq(newFlag, "D", "新しいフラッグ")
-	ok(not MatchRules.canJoin({ remainingSeconds = 200, totalPlayers = 2, flags = { A = 1 } }, "A"), "締め切り")
+	ok(MatchRules.canJoin({ remainingSeconds = 200, totalPlayers = 2, flags = { A = 1 } }, "A"), "既存ギルドは残り5分未満も合流可")
 	ok(not MatchRules.canJoin({ remainingSeconds = 900, totalPlayers = 40, flags = { A = 20, B = 20 } }, "A"), "満員")
 end)
 
-test("MatchRules: 40人超の新規チーム制限と50人の境界", function()
+test("MatchRules: 40人で自動受付停止・既存陣営は50人まで", function()
 	local b = { remainingSeconds = 900, totalPlayers = 40, flags = { A = 19, B = 20, tmp_A = 1 } }
-	ok(MatchRules.canJoin(b, "NEW"), "40人ちょうどなら新規ギルド可")
-	ok(MatchRules.canJoin(b, "tmp_B"), "40人ちょうどなら新規臨時チーム可")
+	ok(not MatchRules.canJoin(b, "NEW"), "40人ちょうどで自動の新規ギルドを停止")
+	ok(not MatchRules.canJoin(b, "tmp_B"), "40人ちょうどで新規臨時も停止")
 	b.totalPlayers = 41
 	b.flags.tmp_A = 2
 	local good, _, why = MatchRules.canJoin(b, "NEW")
@@ -460,11 +460,12 @@ test("MatchRules: 40人超の新規チーム制限と50人の境界", function()
 	ok(not MatchRules.canJoin(b, "tmp_B"), "新規臨時チームも不可")
 	ok(MatchRules.canJoin(b, "A"), "既存19人ギルドへの補充可")
 	b.totalPlayers = 49
-	b.flags.tmp_A = 10
+	b.flags.B = 10
+	b.flags.tmp_A = 20
 	ok(MatchRules.canJoin(b, "A"), "49人でも既存19人ギルドへの補充可")
-	ok(not MatchRules.canJoin(b, "tmp_A"), "臨時チーム10人は満員")
+	ok(not MatchRules.canJoin(b, "tmp_A"), "臨時チーム20人は満員")
 	local _, merc = MatchRules.canJoin(b, nil)
-	eq(merc, "A", "満員臨時チームを傭兵候補から除外")
+	eq(merc, nil, "40人を超えたら新しい傭兵は割り振らない")
 	b.totalPlayers = 50
 	b.flags.A = 20
 	local full, _, reason = MatchRules.canJoin(b, "A")
@@ -486,9 +487,9 @@ test("象徴：採用職の初期攻撃が有効で人数による倍率が有�
 	end
 end)
 
-test("MatchRules: 通常チーム20人・臨時10人、傭兵は受け入れチームへ", function()
+test("MatchRules: 全チーム20人、傭兵は受け入れチームへ", function()
 	eq(MatchRules.maxPerFlag(), 20)
-	eq(MatchRules.maxPerFlag("tmp_A"), 10)
+	eq(MatchRules.maxPerFlag("tmp_A"), 20)
 	local cap = MatchRules.maxPerFlag()
 	local b = { remainingSeconds = 900, totalPlayers = cap + 2, flags = { A = cap, B = 2 } }
 	local good, _, why = MatchRules.canJoin(b, "A")
@@ -624,34 +625,31 @@ test("Progression: レベルとメンバー上限", function()
 	eq(Progression.levelFromXp(10 ^ 9), Config.Guild.MaxLevel)
 end)
 
-test(
-	"Progression: ギルドで出撃は1.5倍、毎日の初出撃・初勝利はそれぞれ2割増し、10分死守は時間の割合100%（#105）",
-	function()
-		local base = { damageDealt = 0, damageTaken = 0, support = 0, moved = 50, kills = 0, assists = 0, captures = 0, won = true }
-		local plain = Progression.money(base)
-		eq(plain, 200, "臨時ギルドで勝ち（活躍なし）は 200")
-		local guild = table.clone(base)
-		guild.guild = true
-		eq(Progression.money(guild), 300, "ギルドで出撃すると 1.5 倍")
-		local daily = table.clone(guild)
-		daily.dailyBattle = true
-		daily.dailyWin = true
-		local total, lines = Progression.money(daily)
-		eq(total, 420, "初出撃・初勝利はそれぞれ 2 割増し（300 + 60 + 60）")
-		local sum = 0
-		for _, l in lines do
-			sum += l.amount
-		end
-		eq(sum, total, "内訳の合計が受け取る額と一致する")
-		local short = table.clone(base)
-		short.activeSeconds = 300
-		short.matchDurationSeconds = 1200
-		eq(Progression.money(short), 50, "行動した時間が 5 分なら 4 分の 1")
-		local held = table.clone(short)
-		held.fullTime = true
-		eq(Progression.money(held), 200, "10 分死守（戦闘あり）は時間の割合を 100% として計算")
+test("Progression: 所属倍率1倍・日替わり2割増し・10分制圧の時間補正廃止（#370）", function()
+	local base = { damageDealt = 0, damageTaken = 0, support = 0, moved = 50, kills = 0, assists = 0, captures = 0, won = true }
+	local plain = Progression.money(base)
+	eq(plain, 200, "臨時ギルドで勝ち（活躍なし）は 200")
+	local guild = table.clone(base)
+	guild.guild = true
+	eq(Progression.money(guild), 200, "所属による倍率差はない")
+	local daily = table.clone(guild)
+	daily.dailyBattle = true
+	daily.dailyWin = true
+	local total, lines = Progression.money(daily)
+	eq(total, 280, "初出撃・初勝利はそれぞれ2割増し（200 + 40 + 40）")
+	local sum = 0
+	for _, l in lines do
+		sum += l.amount
 	end
-)
+	eq(sum, total, "内訳の合計が受け取る額と一致する")
+	local short = table.clone(base)
+	short.activeSeconds = 300
+	short.matchDurationSeconds = 1200
+	eq(Progression.money(short), 50, "行動した時間が 5 分なら 4 分の 1")
+	local held = table.clone(short)
+	held.fullTime = true
+	eq(Progression.money(held), 50, "廃止済みの10分制圧指定でも時間を水増ししない")
+end)
 
 test("Progression: お金は活躍度と勝敗で0〜3回分（放置は0、普通1、勝利または活躍2、勝利かつ活躍3）", function()
 	local idle = Progression.money({ damageDealt = 0, damageTaken = 0, support = 0, moved = 0, kills = 0, assists = 0, captures = 0 })
@@ -687,7 +685,7 @@ test("Scoring: 城主が 10 分守り切ったら勝ち、壊されたら数え�
 	Scoring.capture(s, "A", 100)
 	Scoring.tick(s, 300)
 	ok(not Scoring.holdWon(s, 100 + Config.Match.HoldToWinSeconds - 1))
-	ok(Scoring.holdWon(s, 100 + Config.Match.HoldToWinSeconds))
+	ok(not Scoring.holdWon(s, 1e6), "長く制圧しても早期終了しない")
 	Scoring.capture(s, "B", 500)
 	eq(Scoring.heldFor(s, 560), 60)
 end)

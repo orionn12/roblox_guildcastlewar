@@ -74,13 +74,11 @@ net.func("LobbyRequest").OnServerInvoke = function(_, action)
 	return { ok = succeeds }
 end
 local screen = ui.screen("DepartureTimingTest")
-rt:require(ctx, rt.game.StarterPlayer.StarterPlayerScripts.LobbyClient.BoardPanel).open(screen)
-local depart = screen:FindFirstChild("SortieButton", true)
-assert(depart, "departure button exists")
-rt:click(depart)
+local sortie = rt:require(ctx, rt.game.StarterPlayer.StarterPlayerScripts.LobbyClient.Sortie)
+sortie.start(screen)
 assert(calls == 1 and not travel.visible(), "failed departure dismisses the hint")
 succeeds = true
-rt:click(depart)
+sortie.start(screen)
 local hint = player.PlayerGui:FindFirstChild("TravelHint")
 assert(calls == 2 and hint, "successful request retains its hint")
 net.event("TravelScreen"):FireClient(player, true)

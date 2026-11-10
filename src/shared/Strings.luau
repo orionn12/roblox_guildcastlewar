@@ -246,20 +246,20 @@ local S: { [string]: Entry } = {
 	["travel.stage3"] = { ja = "チャージ", en = "Charge" },
 	["travel.stage4"] = { ja = "チャージ満タン", en = "Full Charge" },
 	["travel.symbol"] = {
-		ja = "象徴を壊して守備兵団から城を奪おう！ 10分守るか、時間切れで城主なら勝利。守備兵団が守り切ると敗北",
-		en = "Capture the symbol from the Castle Guard! Hold for 10 minutes or own it when time expires. If the Guard holds it, you lose.",
+		ja = "象徴を壊して守備兵団から城を奪おう！ 時間切れのときの城主が勝利。制圧中はお金にボーナス",
+		en = "Capture the symbol from the Castle Guard! Own it when time expires to win. Earn a bonus while holding the castle.",
 	},
 	["travel.siege"] = {
 		ja = "象徴の部屋に攻め込むだけで、象徴は少しずつ削れていく。人数が多くても削れる速さは同じ。1人でも約3分で割れるが、みんなで攻撃したほうがずっと早い",
 		en = "Entering the Keepheart room as an attacker slowly wears it down, at the same speed no matter how many are there. One player can break it in about 3 minutes, but attacking together is much faster.",
 	},
 	["travel.guild"] = {
-		ja = "臨時ギルドより、ギルドで正規メンバー、傭兵として参加するほうが、もらえるお金が{guild}倍",
-		en = "Join an established guild as a member or mercenary instead of a temporary guild to earn {guild}x money.",
+		ja = "出撃先は自動で決まる。ギルドを選ばない人は、受入陣営のうち人数が少ない側へ",
+		en = "Deployment is automatic. Without a selected guild, join a smaller team that accepts mercenaries.",
 	},
 	["travel.member"] = {
-		ja = "Roblox Plus/Premium の会員は、もらえるお金が{member}倍。ギルドでの出撃と合わせると{both}倍",
-		en = "Roblox Plus/Premium members earn {member}x money. Combine guild deployment for {both}x.",
+		ja = "Roblox Plus/Premium の会員は、もらえるお金が{member}倍。所属による倍率の違いはない",
+		en = "Roblox Plus/Premium members earn {member}x money, regardless of team affiliation.",
 	},
 	["common.loading"] = { ja = "データを読み込み中です", en = "Loading your data..." },
 	["common.loadingShort"] = { ja = "読み込み中…", en = "Loading..." },
@@ -270,7 +270,7 @@ local S: { [string]: Entry } = {
 	["common.back"] = { ja = "戻る", en = "Back" },
 
 	-- 施設とロビー ---------------------------------------------------------
-	["facility.board"] = { ja = "掲示板", en = "Notice Board" },
+	["facility.board"] = { ja = "出撃", en = "Deploy" },
 	["facility.loadout"] = { ja = "セット", en = "Equipment sets" },
 	["facility.gacha"] = { ja = "ガチャ", en = "Gacha" },
 	["facility.exchange"] = { ja = "ポイント交換所", en = "Point Exchange" },
@@ -430,8 +430,8 @@ local S: { [string]: Entry } = {
 		en = "Fight for the Keepheart deep inside the castle.",
 	},
 	["tutorial.steps"] = {
-		ja = "① 北の端にある出撃門、または画面の「出撃」から戦場へ向かいます。\n② 所属ギルドがあればその戦場へ、無所属は参加先を選びます。\n③ 城の奥の象徴「キープハート」を砕いたギルドが城主です。象徴は攻撃するほか、象徴の部屋に攻め込むと少しずつ削れます（人数に関係なく同じ速さ）。時間切れのときの城主、または10分守り切った城主の勝ちです。",
-		en = "1. Head to the battlefield through the deployment gate at the north end, or use Deploy on screen.\n2. Join your guild's battlefield, or choose a team if you have no guild.\n3. The guild that breaks the Keepheart deep inside the castle becomes the owner. Besides attacking it, entering its room as an attacker slowly wears it down (same speed regardless of numbers). The owner at time up, or an owner who holds for 10 minutes, wins.",
+		ja = "① 北の端にある出撃門、または画面の「出撃」から戦場へ向かいます。\n② ギルドが戦っていれば同じ戦場へ。それ以外は自動で割り振られます。\n③ 城の奥の象徴「キープハート」を砕いたギルドが城主です。象徴は攻撃するほか、象徴の部屋に攻め込むと少しずつ削れます（人数に関係なく同じ速さ）。時間切れのときの城主が勝ち、制圧している間はお金が増えます。",
+		en = "1. Head to the battlefield through the deployment gate at the north end, or use Deploy on screen.\n2. Join your guild's battlefield, or be assigned automatically if you have no guild.\n3. The guild that breaks the Keepheart deep inside the castle becomes the owner. Besides attacking it, entering its room as an attacker slowly wears it down (same speed regardless of numbers). The owner at time up wins. Earn extra money while holding the castle.",
 	},
 	["tutorial.gift"] = {
 		ja = "このまま戦場へ参加できます。",
@@ -446,7 +446,7 @@ local S: { [string]: Entry } = {
 	["gift.accept"] = { ja = "プレゼントを受け取る", en = "Accept gift" },
 	["gacha.scrollUp"] = { ja = "↑ 上へ", en = "↑ Scroll up" },
 	["gacha.scrollDown"] = { ja = "↓ 下へ", en = "↓ Scroll down" },
-	["tutorial.start"] = { ja = "戦場への参加先を選ぶ", en = "Choose a battle team" },
+	["tutorial.start"] = { ja = "出撃する", en = "Deploy" },
 
 	-- 掲示板 --------------------------------------------------------------
 	["board.myFlag"] = { ja = "あなたの部屋", en = "Your room" },
@@ -491,8 +491,8 @@ local S: { [string]: Entry } = {
 	["board.dailyBattleClaimed"] = { ja = "✓ 初出撃ボーナス 受取済み", en = "✓ First battle bonus claimed" },
 	["board.dailyWinAvailable"] = { ja = "初勝利ボーナス（お金2割増し）受取可能！", en = "First win bonus (+20% gold) available!" },
 	["board.guildBonus"] = {
-		ja = "ギルド・同盟へ正規メンバー、傭兵として参加すると、お金が1.5倍。臨時ギルドは1倍",
-		en = "Join an established guild or alliance as a member or mercenary for x1.5 money. Temporary guilds get x1.",
+		ja = "所属によるお金の倍率は同じ。城を制圧している間はボーナス",
+		en = "All teams have the same money rate. Hold the castle to earn an occupation bonus.",
 	},
 	["board.dailyWinClaimed"] = { ja = "✓ 初勝利ボーナス 受取済み", en = "✓ First win bonus claimed" },
 	["board.battles"] = { ja = "進行中の大戦（途中参加）", en = "Battles in progress (join midway)" },
@@ -507,11 +507,11 @@ local S: { [string]: Entry } = {
 	["flag.tempName"] = { ja = "{name}の臨時部屋", en = "{name}'s room" },
 	["flag.tempGuild"] = { ja = "臨時ギルド{letter}", en = "Temporary Guild {letter}" },
 	["sortie.chooseRoom"] = {
-		ja = "無所属のときは、掲示板で部屋と参加先（傭兵を受け入れるギルド・臨時ギルドA〜E）を選んでください",
-		en = "Without a guild, choose a battle and a side (a guild accepting mercenaries, or Temporary Guild A-E) on the board.",
+		ja = "出撃先の戦場と陣営は自動で割り振られます",
+		en = "Your battlefield and side are assigned automatically.",
 	},
 	["sortie.joining"] = { ja = "戦場へ向かいます", en = "Heading to the battle." },
-	["sortie.newRoom"] = { ja = "入れる戦場がないので、新しい部屋を開きました", en = "No battle to join, so a new room was opened." },
+	["sortie.newRoom"] = { ja = "新しい戦場を用意しています", en = "Preparing a new battle." },
 	["join.membersOnly"] = { ja = "そのギルドは傭兵を受け入れていません", en = "That guild doesn't accept mercenaries." },
 	["board.sortie"] = { ja = "⚔ 出撃する", en = "⚔ Deploy" },
 	["board.teamCount"] = { ja = "{name}（{n}/{cap}）", en = "{name} ({n}/{cap})" },
@@ -1198,6 +1198,7 @@ local S: { [string]: Entry } = {
 	["lastResult.flag"] = { ja = "あなたの部屋：{name}", en = "Your room: {name}" },
 	["money.standard"] = { ja = "参戦報酬", en = "Battle reward" },
 	["money.active"] = { ja = "活躍報酬", en = "Active contribution" },
+	["money.occupation"] = { ja = "城の制圧時間", en = "Castle occupation time" },
 	["money.ownerContribution"] = { ja = "城主中の貢献", en = "Contribution while holding the castle" },
 	["money.win"] = { ja = "勝利ボーナス", en = "Victory bonus" },
 	["money.dailyBattle"] = { ja = "初出撃ボーナス（2割増し）", en = "Daily battle bonus (+20%)" },
@@ -1212,7 +1213,7 @@ local S: { [string]: Entry } = {
 	["quest.completed"] = { ja = "報酬受取済み", en = "Reward received" },
 	["quest.reward"] = { ja = "報酬：お金{amount}", en = "Reward: {amount} gold" },
 	["money.quests"] = { ja = "クエスト達成", en = "Quest rewards" },
-	["money.guild"] = { ja = "ギルドで出撃（1.5倍）", en = "Fought as a guild (x1.5)" },
+	["money.guild"] = { ja = "所属による加算（なし）", en = "Team bonus (none)" },
 	["money.practice"] = { ja = "練習試合のためお金なし", en = "No gold in practice matches" },
 	["symbol.danger50"] = { ja = "⚠️ 象徴が攻撃されています！残り体力50%", en = "⚠️ The keepheart is under attack! 50% HP left" },
 	["symbol.danger20"] = {

@@ -1,6 +1,6 @@
 --!strict
 -- 攻城戦の得点（戦功ポイント）と勝者の決定（設計書 4.5）。
---  勝者：時間切れの時点の城選択中のギルド。または、象徴を壊されずに 10 分守り続けた城主（その時点で勝ち）
+--  勝者：時間切れの時点の城選択中のギルド。制圧による早期終了はない
 --        延長戦はなし。城主が一度も出なければ引き分け
 --  戦功：城主である間 1 秒ごとに 1 点、象徴を壊すと 100 点、撃破 1 回で 5 点
 
@@ -70,9 +70,9 @@ function Scoring.heldFor(s: State, now: number): number
 	return math.max(0, now - s.heldSince)
 end
 
--- 10 分守り切ったか
-function Scoring.holdWon(s: State, now: number): boolean
-	return s.owner ~= nil and Scoring.heldFor(s, now) >= Config.Match.HoldToWinSeconds
+-- 旧呼出元の互換用。制圧時間で終了しない。
+function Scoring.holdWon(_s: State, _now: number): boolean
+	return false
 end
 
 function Scoring.kill(s: State, guildId: string)

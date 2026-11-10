@@ -15,6 +15,13 @@ for _, p in { a, b, c } do
 end
 local function req(player, action, payload)
 	rt:run(2.1) -- 連打制限の間隔をあける
+	-- #370: explicit queue membership below is a server fixture, not a public selector.
+	if action == "joinFlag" then
+		local maker = rt.requireInstance(rt.game.ServerScriptService.Lobby.Matchmaker)
+		local gid = if type(payload) == "table" then payload.guildId else payload
+		local allowed, reason = maker.joinFlag(player, gid)
+		return { ok = allowed, message = if reason then { key = reason } else nil }
+	end
 	local result = rt:invokeServer("LobbyRequest", player, action, payload)
 	assert(result, action .. " returned nothing")
 	return result

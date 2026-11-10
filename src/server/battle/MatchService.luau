@@ -22,6 +22,7 @@ local Progression = require(Shared.Progression)
 local Quests = require(Shared.Quests)
 local ActivityClock = require(Shared.ActivityClock)
 local MatchRules = require(Shared.MatchRules)
+local AutoMatch = require(Shared.AutoMatch)
 local Loadout = require(Shared.Loadout)
 local Settings = require(Shared.Settings)
 local Net = require(Shared.Net)
@@ -69,6 +70,7 @@ type PlayerInfo = {
 	ownerContributionScore: number?,
 	lastContributionScore: number?,
 	leftRecorded: boolean?,
+	occupationSeconds: number?,
 	paidMoney: number, -- この試合ですでに渡したお金
 	loggedMoney: boolean?, -- この試合のお金を数字の記録に送ったか
 	paidStats: { kills: number, assists: number, damage: number, captures: number, support: number }, -- 保存済みの戦績
@@ -551,6 +553,70 @@ end
 -- 参加者の受け入れ ---------------------------------------------------
 
 local testSide = 0
+local admissionOwner: Player? = nil
+local automaticClosed = false
+
+local function mergeTemporary(oldId: string, target: GuildInfo)
+	local old = guilds[oldId]
+	if not old then
+		return
+	end
+	Scoring.tick(scoring, now())
+	for _, metric in { scoring.points, scoring.holdSeconds, scoring.captures, scoring.kills } do
+		metric[target.id] = (metric[target.id] or 0) + (metric[oldId] or 0)
+		metric[oldId] = nil
+	end
+	if scoring.owner == oldId then
+		scoring.owner = target.id
+	end
+	target.index = old.index
+	local oldIndex = table.find(guildOrder, oldId)
+	local targetIndex = table.find(guildOrder, target.id)
+	if targetIndex then
+		table.remove(guildOrder, targetIndex)
+	end
+	if oldIndex then
+		guildOrder[oldIndex] = target.id
+	end
+	guilds[oldId], humanTeamsSeen[oldId] = nil, nil
+	for _, p in Players:GetPlayers() do
+		local member = playerInfo[p.UserId]
+		if member and member.guildId == oldId then
+			member.guildId, member.mercenary, member.realGuildId = target.id, true, nil
+			p.Team = target.team
+			p:SetAttribute("GuildId", target.id)
+			p:SetAttribute("GuildName", target.name)
+			local allyId = currentMatchId() .. ":" .. target.id
+			p:SetAttribute("AllyChatId", allyId)
+			PlayerStore.update(p, function(d)
+				d.lastBattleTeam = { id = allyId }
+			end)
+			CombatService.removePlaceablesOfPlayer(p)
+			local entity = CombatService.entityOf(p)
+			if entity then
+				entity.guildId = target.id
+			end
+			if p.Character then
+				for _, child in p.Character:GetChildren() do
+					if child.Name == "GuildTag" or child.Name == "SideOutline" then
+						child:Destroy()
+					end
+				end
+				MatchService.decorate(p.Character, target.id, nil, member.job)
+			end
+		end
+	end
+	old.team:Destroy()
+	if matchInfo then
+		matchInfo.flags[oldId] = nil
+		for uid, id in matchInfo.members do
+			if id == oldId then
+				matchInfo.members[uid], matchInfo.mercenaries[uid] = target.id, true
+			end
+		end
+	end
+	updateFlags()
+end
 
 local function resolveGuild(player: Player): (string?, string?, Color3?, boolean, boolean)
 	-- 戻り値：guildId, name, color, mercenary, temporary
@@ -579,9 +645,22 @@ local function resolveGuild(player: Player): (string?, string?, Color3?, boolean
 	end
 	local info = matchInfo
 	local uid = tostring(player.UserId)
+	if phase ~= "running" and phase ~= "waiting" and phase ~= "countdown" then
+		return nil, nil, nil, false, false
+	end
 	if info and info.members[uid] then
 		local gid = info.members[uid]
 		local f = info.flags[gid]
+		local others = 0
+		for _, p in Players:GetPlayers() do
+			local admitted = playerInfo[p.UserId]
+			if p ~= player and admitted and admitted.guildId == gid then
+				others += 1
+			end
+		end
+		if not f or others >= Config.Match.MaxPerTeam or #Players:GetPlayers() > Config.Server.MaxPlayers then
+			return nil, nil, nil, false, false
+		end
 		return gid, f.name, rgb(f.color), info.mercenaries[uid] == true, string.sub(gid, 1, 4) == "tmp_"
 	end
 	-- 途中参加の参加券
@@ -603,9 +682,29 @@ local function resolveGuild(player: Player): (string?, string?, Color3?, boolean
 			flags = counts,
 			open = open,
 		}
+		if phase ~= "running" and phase ~= "waiting" and phase ~= "countdown" then
+			return nil, nil, nil, false, false
+		end
+		local choice: AutoMatch.Choice? = nil
 		local ok, flag = MatchRules.canJoin(battleInfo, if ticket.mercenary then nil else ticket.guildId)
+		if ticket.automatic then
+			if total >= Config.Server.NewTeamJoinLimit or battleInfo.remainingSeconds <= Config.Match.JoinCutoffSeconds then
+				automaticClosed = true
+			end
+			local reserved = MatchBridge.hasBattleReservation(game.PrivateServerId, player.UserId)
+			local automaticInfo: AutoMatch.Battle = {
+				remainingSeconds = battleInfo.remainingSeconds,
+				totalPlayers = total,
+				flags = counts,
+				open = open,
+				autoClosed = automaticClosed,
+				reserved = reserved,
+			}
+			choice = AutoMatch.choose(automaticInfo, if ticket.mercenary then nil else ticket.guildId, ticket.open)
+			ok, flag = choice ~= nil, if choice then choice.guildId else nil
+		end
 		-- 傭兵が参加先（受け入れのギルド・臨時ギルドA〜E）を選んで来たときは、その参加先に入れる（設計書 4.11）
-		if ticket.mercenary and ticket.chosen and ticket.guildId ~= "" then
+		if not ticket.automatic and ticket.mercenary and ticket.chosen and ticket.guildId ~= "" then
 			local chosenOk = if ticket.requeue then MatchRules.canJoin(battleInfo, ticket.guildId) else MatchRules.canJoinAs(battleInfo, ticket.guildId)
 			ok, flag = chosenOk, if chosenOk then ticket.guildId else nil
 		end
@@ -623,7 +722,12 @@ local function resolveGuild(player: Player): (string?, string?, Color3?, boolean
 			if existing then
 				return flag, existing.name, existing.color, ticket.mercenary, existing.temporary
 			end
-			local g = ensureGuild(flag, ticket.guildName, rgb(ticket.color), ticket.temporary == true or string.sub(flag, 1, 4) == "tmp_")
+			local temp = string.sub(flag, 1, 4) == "tmp_"
+			local name = if temp then (MatchRules.tempLetterOf(flag) or ticket.guildName) else ticket.guildName
+			local g = ensureGuild(flag, name, rgb(ticket.color), temp)
+			if choice and choice.replaces then
+				mergeTemporary(choice.replaces, g)
+			end
 			g.open = ticket.open ~= false
 			return flag, g.name, g.color, ticket.mercenary, g.temporary
 		end
@@ -653,8 +757,13 @@ local function onPlayerAdded(player: Player)
 	if not data then
 		return
 	end
+	while admissionOwner do
+		task.wait()
+	end
+	admissionOwner = player
 	local guildId, name, color, mercenary, temporary = resolveGuild(player)
 	if not guildId or not name or not color then
+		admissionOwner = nil
 		notifyEvent:FireClient(player, { key = "notify.cannotJoinBattle" }, "error")
 		task.wait(2)
 		if not Travel.toLobby({ player }) then
@@ -712,6 +821,15 @@ local function onPlayerAdded(player: Player)
 		actives = lo.actives,
 		passives = lo.passives,
 	}
+	admissionOwner = nil
+	if matchInfo and not isTest then
+		matchInfo.flags[guildId] = { name = name, color = { color.R * 255, color.G * 255, color.B * 255 }, temporary = temporary, open = g.open }
+		matchInfo.members[tostring(player.UserId)] = guildId
+		if mercenary then
+			matchInfo.mercenaries[tostring(player.UserId)] = true
+		end
+		task.spawn(MatchBridge.setMatch, game.PrivateServerId, matchInfo)
+	end
 	require(Common.Statistics).add("deployed." .. jobId)
 	player.CharacterAdded:Connect(function(c)
 		onCharacterAdded(player, c)
@@ -720,6 +838,20 @@ local function onPlayerAdded(player: Player)
 	broadcast()
 	if phase ~= "ended" then
 		spawnPlayer(player)
+	end
+end
+
+local unsafeOnPlayerAdded = onPlayerAdded
+onPlayerAdded = function(player: Player)
+	local ok, err = pcall(unsafeOnPlayerAdded, player)
+	if admissionOwner == player then
+		admissionOwner = nil
+	end
+	if not ok then
+		warn("[MatchService] Admission failed:", err)
+		if player.Parent then
+			Travel.toLobby({ player })
+		end
 	end
 end
 
@@ -951,7 +1083,7 @@ local function activityOf(
 	}
 end
 
--- 10/27会社変更：正規ギルドへ傭兵として参加した場合も1.5倍。臨時ギルドだけ1倍。
+-- 所属の情報は互換のため渡すが、#370では全陣営の所属倍率は1倍。
 local function fightsAsGuild(info: PlayerInfo): boolean
 	local g = guilds[info.guildId]
 	return g ~= nil and not g.temporary
@@ -969,6 +1101,7 @@ local function sampleActivity(player: Player)
 	end
 	trackOwnerContribution(info)
 	local entity = CombatService.entityOf(player)
+	local beforeSeconds = info.activity.seconds
 	ActivityClock.step(
 		info.activity,
 		now(),
@@ -976,6 +1109,9 @@ local function sampleActivity(player: Player)
 		phase == "running" and ((entity ~= nil and entity.alive) or respawnPending[player] == true),
 		Config.Money.ActivityGraceSeconds
 	)
+	if phase == "running" and scoring.owner == info.guildId and scoring.owner ~= Defenders.GuildId then
+		info.occupationSeconds = (info.occupationSeconds or 0) + math.max(0, info.activity.seconds - beforeSeconds)
+	end
 end
 
 -- 行動時間と城主中の貢献で確定した額だけを差額払いする。
@@ -988,6 +1124,7 @@ local function creditMoney(player: Player, won: boolean?, active: boolean?, dail
 	sampleActivity(player)
 	local activity = activityOf(info.contribution, won == true, info.activity.seconds, active == true, dailyBattle, dailyWin, fightsAsGuild(info), fullTime)
 	activity.ownerContributionScore = info.ownerContributionScore or 0
+	activity.occupationSeconds = info.occupationSeconds or 0
 	local data = PlayerStore.get(player)
 	if data then
 		activity.dailyBattle = data.lastMatchDay ~= Progression.dayNumber(os.time())
@@ -1050,16 +1187,6 @@ end
 
 -- 戦績が届いた実績を達成にして、本人に知らせる（設計書 11.4 E-3）
 -- 試合の中で起きた戦闘の量（与えた・受けたダメージの合計）。増えたら「戦闘あり」（#106）
-local lastCombatAt = 0 -- 最後に戦闘（HPの減り・象徴や設置物への攻撃）があった時刻（#106・#105）
-
-local function combatTotal(): number
-	local total = 0
-	for _, info in playerInfo do
-		local c = info.contribution
-		total += (c.damage or 0) + (c.symbolDamage or 0) + (c.structureDamage or 0) + (c.damageTaken or 0)
-	end
-	return total
-end
 
 local function finishMatch(reason: string)
 	local aggregate = require(Common.Statistics)
@@ -1096,7 +1223,7 @@ local function finishMatch(reason: string)
 		winner = winner,
 		winnerName = if winner and guilds[winner] then guilds[winner].name else nil,
 		ranking = ranking,
-		reason = reason, -- "time"（時間切れ）/ "hold"（10 分守り切った）/ "forfeit"（不戦勝。G-7）
+		reason = reason, -- 新しい試合は "time"（時間切れ）。旧結果の翻訳キーは互換のため維持。
 		matchId = currentMatchId(),
 	}
 	lastResultSummary = summary
@@ -1217,10 +1344,11 @@ local function finishMatch(reason: string)
 			end
 
 			-- 10 分死守のボーナス：城主として 10 分守り切って勝ち、その間に戦闘があった（#105）
-			local fullTime = won and reason == "hold" and lastCombatAt >= scoring.heldSince
+			local fullTime = false
 			creditMoney(player, won, active, isDailyBattle, isDailyWin, fullTime)
 			local activity = activityOf(c, won, info.activity.seconds, active, isDailyBattle, isDailyWin, fightsAsGuild(info), fullTime)
 			activity.ownerContributionScore = info.ownerContributionScore or 0
+			activity.occupationSeconds = info.occupationSeconds or 0
 			activity.premium = Progression.hasRewardMembership(player)
 			local total, lines = Progression.money(activity)
 			if not rewardsEnabled then
@@ -1496,6 +1624,7 @@ end
 -- 試合の準備 ---------------------------------------------------------
 
 local function setupMatch(seed: number)
+	automaticClosed = false
 	for _, player in Players:GetPlayers() do
 		player:SetAttribute("SocialRoom", false)
 	end
@@ -1543,6 +1672,9 @@ local function setStartGate(closed: boolean)
 end
 
 local function publishBattle()
+	if #Players:GetPlayers() >= Config.Server.NewTeamJoinLimit or (phase == "running" and phaseEndsAt - now() <= Config.Match.JoinCutoffSeconds) then
+		automaticClosed = true
+	end
 	if isTest or not matchInfo then
 		return
 	end
@@ -1554,9 +1686,18 @@ local function publishBattle()
 		names[id] = g.name
 		open[id] = g.open
 	end
+	local present: { [string]: boolean } = {}
+	for uid in playerInfo do
+		if Players:GetPlayerByUserId(uid) then
+			present[tostring(uid)] = true
+		end
+	end
 	MatchBridge.publishBattle({
 		privateServerId = game.PrivateServerId,
 		matchId = matchInfo.matchId,
+		createdAt = matchInfo.createdAt,
+		autoClosed = automaticClosed,
+		present = present,
 		accessCode = matchInfo.accessCode,
 		remainingSeconds = if phase == "running" then math.max(0, phaseEndsAt - now()) else Config.Match.DurationSeconds,
 		totalPlayers = #Players:GetPlayers(),
@@ -1628,8 +1769,6 @@ local function runLoop()
 		local lastPublish = 0
 		local lastCredit = now()
 		local reason = "time"
-		lastCombatAt = now()
-		local lastCombatTotal = combatTotal()
 		local lastErode = now()
 		while now() < phaseEndsAt and phaseIs("running") and generation == matchSerial do
 			local t = now()
@@ -1639,15 +1778,6 @@ local function runLoop()
 				sampleActivity(p)
 			end
 			Scoring.tick(scoring, t)
-			local total = combatTotal()
-			if total > lastCombatTotal then
-				lastCombatTotal, lastCombatAt = total, t
-			end
-			-- 城主が 10 分守り切ったら、その時点で勝ち（延長戦はなし）
-			if Scoring.holdWon(scoring, t) then
-				reason = "hold"
-				break
-			end
 			if t - lastBroadcast >= 1 then
 				lastBroadcast = t
 				broadcast()
@@ -1777,6 +1907,7 @@ function MatchService.start()
 						false
 					)
 					activity.ownerContributionScore = info.ownerContributionScore or 0
+					activity.occupationSeconds = info.occupationSeconds or 0
 					activity.premium = Progression.hasRewardMembership(p)
 					local _, lines = Progression.money(activity)
 					info.leftRecorded = true
@@ -1950,6 +2081,7 @@ function MatchService.restartFromLobby(): boolean
 		if info then
 			info.contribution = CombatService.newContribution()
 			info.paidMoney = 0
+			info.occupationSeconds = 0
 			info.loggedMoney = nil
 			info.leftRecorded = nil
 			info.ownerContributionScore = 0

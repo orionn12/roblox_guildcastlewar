@@ -76,19 +76,19 @@ do
 	end
 	check(ui ~= nil and findText(ui, "ようこそ") ~= nil, "ロビー: 初回の案内が出ていない")
 	-- 初回案内からそのまま戦場の参加先へ進む。
-	local start = ui and findText(ui, "戦場への参加先を選ぶ")
+	local start = ui and ui:FindFirstChild("TutorialDeploy", true)
 	check(start ~= nil, "ロビー: 初回案内に戦場への導線がある")
 	if start then
 		rt:click(start)
 		rt:run(1)
 	end
-	check(ui and ui:FindFirstChild("SortieButton", true) ~= nil, "ロビー: 初回案内の後に出撃できる掲示板が開く")
+	check(bob:GetAttribute("Flag") ~= nil and not ui:FindFirstChild("SortieButton", true), "ロビー: 初回案内から直接出撃を申し込む")
 
 	-- 施設を順に開いて、中のボタンを片っ端から押す（閉じるボタン以外）
 	local prompt = roblox.Instance.new("ProximityPrompt")
 	local clicked = 0
 	for round = 1, 2 do
-		for _, opens in { "board", "loadout", "gacha", "exchange", "guild", "profile" } do
+		for _, opens in { "loadout", "gacha", "exchange", "guild", "profile" } do
 			prompt:SetAttribute("Opens", opens)
 			ctx.prompt:Fire(prompt)
 			rt:run(1)
@@ -179,7 +179,7 @@ do
 	bp:SetAttribute("Opens", "board")
 	ctx.prompt:Fire(bp)
 	rt:run(1)
-	check(ui ~= nil and ui:FindFirstChild("SortieButton", true) ~= nil, "ロビー: 無所属にも出撃ボタンがある")
+	check(ui ~= nil and not ui:FindFirstChild("SortieButton", true), "ロビー: 出撃で選択窓を開かない")
 	check(
 		ui ~= nil and findText(ui, "出撃まで あと") == nil and findText(ui, "部屋を開く") == nil,
 		"ロビー: 旧募集待ちと秒読みを撤去"
@@ -238,25 +238,16 @@ do
 	-- C-52: デイリーボーナス受取可能表示の検証
 	do
 		local bp = roblox.Instance.new("ProximityPrompt")
-		bp:SetAttribute("Opens", "board")
+		bp:SetAttribute("Opens", "quests")
 		ctx.prompt:Fire(bp)
 		rt:run(1)
-		check(findText(ui, "🎁 ボーナス") ~= nil, "ロビー: 掲示板にボーナス枠がない")
-		check(findText(ui, "初出撃ボーナス") ~= nil, "ロビー: 掲示板に初出撃ボーナスの案内がない")
-		check(findText(ui, "🎁") ~= nil, "ロビー: 下部バーまたは掲示板にデイリーボーナスのギフトアイコンがない")
+		check(findText(ui, "🎁 ボーナス") ~= nil, "ロビー: クエスト画面にボーナス枠がない")
+		check(findText(ui, "初出撃ボーナス") ~= nil, "ロビー: クエスト画面に初出撃ボーナスの案内がない")
+		check(findText(ui, "🎁") ~= nil, "ロビー: 下部バーまたはクエスト画面にデイリーボーナスのギフトアイコンがない")
 	end
 	-- C-56: 掲示板の手動更新ボタンの検証
 	do
-		local refreshBtn = ui and findText(ui, "🔄 最新情報に更新")
-		check(refreshBtn ~= nil, "ロビー: 掲示板に最新情報に更新ボタンがない")
-		if refreshBtn then
-			rt:click(refreshBtn)
-			rt:run(0.1)
-			check(findText(ui, "更新中…") ~= nil, "ロビー: 更新ボタン押下時に更新中表示にならない")
-			rt:run(1.1)
-			check(findText(ui, "🔄 最新情報に更新") ~= nil, "ロビー: クールダウン後に更新ボタン表示に戻らない")
-		end
-
+		-- #370: the removed battlefield board has no manual refresh.
 		-- ギルド募集掲示板の更新ボタン検証
 		local gp = roblox.Instance.new("ProximityPrompt")
 		gp:SetAttribute("Opens", "guild")
@@ -541,10 +532,10 @@ do
 			)
 		end
 		local p2 = roblox.Instance.new("ProximityPrompt")
-		p2:SetAttribute("Opens", "board")
+		p2:SetAttribute("Opens", "quests")
 		ctx.prompt:Fire(p2)
 		rt:run(1)
-		check(findText(ui, "Board") ~= nil or findText(ui, "Flags") ~= nil, "ロビー: 言語を English にしても英語にならない")
+		check(findText(ui, "Quests") ~= nil and findText(ui, "Bonuses") ~= nil, "ロビー: 言語を English にしても英語にならない")
 		-- 日本語に戻す（後の確認のため）
 		local gear2 = topUi and topUi:FindFirstChild("SettingsButton", true)
 		if gear2 then
@@ -577,12 +568,7 @@ do
 		bp2:SetAttribute("Opens", "board")
 		ctx.prompt:Fire(bp2)
 		rt:run(1)
-		local open = ui and ui:FindFirstChild("SortieButton", true)
-		check(open ~= nil, "ロビー: 出撃ボタンがない")
-		if open then
-			rt:click(open)
-			rt:run(1)
-		end
+		check(ui and not ui:FindFirstChild("SortieButton", true), "ロビー: 入口から直接出撃する")
 		local confirmGui = ctx.playerGui:FindFirstChild("Confirm")
 		local yes = confirmGui and confirmGui:FindFirstChild("ConfirmYes", true)
 		check(yes == nil, "ロビー: 撤去した敵対確認が再表示されない")

@@ -10,6 +10,8 @@
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local RunService = game:GetService("RunService")
 
+local Config = require(game.ReplicatedStorage.Shared.Config)
+local AutoMatch = require(game.ReplicatedStorage.Shared.AutoMatch)
 local MatchBridge = {}
 
 export type Member = { lobby: string, name: string, at: number, merc: boolean? }
@@ -27,7 +29,8 @@ export type Flag = {
 	level: number?, -- ギルドレベル（掲示板に称号とレベルを出す）
 	temporary: boolean?, -- ギルド未所属の臨時フラッグ（name は持ち主の表示名）
 	scope: string?, -- 参加範囲 "open"（傭兵も可）| "members"
-	status: "recruiting" | "launching",
+	status: "recruiting" | "allocating" | "launching",
+	allocateUntil: number?,
 	accessCode: string?,
 	privateServerId: string?,
 	updatedAt: number,
@@ -59,6 +62,10 @@ export type Battle = {
 	open: { [string]: boolean }?, -- 傭兵を受け入れるフラッグ
 	owner: string?,
 	updatedAt: number,
+	createdAt: number?,
+	autoClosed: boolean?,
+	present: { [string]: boolean }?,
+	pending: { [string]: { guildId: string, at: number, replaces: string?, open: boolean? } }?,
 }
 
 export type Ticket = {
@@ -67,6 +74,7 @@ export type Ticket = {
 	guildName: string,
 	color: { number },
 	mercenary: boolean,
+	automatic: boolean?, -- Re-evaluate allocation against actual battle occupants on arrival.
 	chosen: boolean?, -- 傭兵が参加先を選んだ（設計書 4.11）。戦場側で、その参加先に入れる
 	temporary: boolean?,
 	open: boolean?,
@@ -211,7 +219,7 @@ end
 
 local FLAG_TTL = 90
 local MATCH_TTL = 60 * 60
-local BATTLE_TTL = 30
+local BATTLE_TTL = 60
 local TICKET_TTL = 120
 
 -- フラッグ -----------------------------------------------------------
@@ -347,8 +355,113 @@ end
 
 function MatchBridge.publishBattle(b: Battle)
 	call(BATTLES, function(m)
-		return m:SetAsync(b.privateServerId, b, BATTLE_TTL)
+		return m:UpdateAsync(b.privateServerId, function(old: any): any
+			local nextBattle: any = table.clone(b)
+			nextBattle.present = nil -- Acknowledgements are transient, not stored user records.
+			nextBattle.flags = table.clone(b.flags)
+			nextBattle.open = table.clone(b.open or {})
+			nextBattle.pending = {}
+			for uid, entry in (if old then old.pending or {} else b.pending or {}) :: any do
+				if entry.replaces and not (b.present and b.present[uid]) and os.time() - entry.at < TICKET_TTL then
+					local n = nextBattle.flags[entry.replaces]
+					if n then
+						nextBattle.flags[entry.guildId] = (nextBattle.flags[entry.guildId] or 0) + n
+						nextBattle.flags[entry.replaces] = nil
+					end
+				end
+			end
+			for uid, entry in (if old then old.pending or {} else b.pending or {}) :: any do
+				if not (b.present and b.present[uid]) and os.time() - entry.at < TICKET_TTL then
+					nextBattle.pending[uid] = entry
+					nextBattle.open[entry.guildId] = entry.open ~= false
+					nextBattle.totalPlayers += 1
+					nextBattle.flags[entry.guildId] = (nextBattle.flags[entry.guildId] or 0) + 1
+				end
+			end
+			nextBattle.autoClosed = b.autoClosed == true
+				or (old and old.autoClosed == true)
+				or nextBattle.totalPlayers >= Config.Server.NewTeamJoinLimit
+				or b.remainingSeconds <= Config.Match.JoinCutoffSeconds
+			return nextBattle
+		end, BATTLE_TTL)
 	end)
+end
+
+-- Reserve capacity atomically across lobbies. Expired or failed teleports release their slot.
+function MatchBridge.reserveBattle(privateServerId: string, userId: number, guildId: string?, open: boolean?): (Battle?, any)
+	local choice: any = nil
+	local ok, result = call(BATTLES, function(m)
+		return m:UpdateAsync(privateServerId, function(old: any): any
+			choice = nil
+			if not old then
+				return nil
+			end
+			local b: any = table.clone(old)
+			b.flags, b.pending = table.clone(old.flags), table.clone(old.pending or {})
+			b.open = table.clone(old.open or {})
+			for uid, entry in b.pending do
+				if os.time() - entry.at >= TICKET_TTL or uid == tostring(userId) then
+					b.pending[uid] = nil
+					b.flags[entry.guildId] = math.max(0, (b.flags[entry.guildId] or 0) - 1)
+					b.totalPlayers = math.max(0, b.totalPlayers - 1)
+				end
+			end
+			b.remainingSeconds = old.remainingSeconds - math.max(0, os.time() - old.updatedAt)
+			choice = AutoMatch.choose(
+				{ remainingSeconds = b.remainingSeconds, totalPlayers = b.totalPlayers, flags = b.flags, open = b.open, autoClosed = b.autoClosed },
+				guildId,
+				open
+			)
+			if not choice then
+				return nil
+			end
+			if choice.replaces then
+				b.flags[choice.guildId] = (b.flags[choice.guildId] or 0) + (b.flags[choice.replaces] or 0)
+				b.flags[choice.replaces] = nil
+				for uid, entry in b.pending do
+					if entry.guildId == choice.replaces then
+						local moved = table.clone(entry)
+						moved.guildId = choice.guildId
+						b.pending[uid] = moved
+					end
+				end
+			end
+			b.flags[choice.guildId] = (b.flags[choice.guildId] or 0) + 1
+			b.totalPlayers += 1
+			b.autoClosed = b.autoClosed == true or b.totalPlayers >= Config.Server.NewTeamJoinLimit or b.remainingSeconds <= Config.Match.JoinCutoffSeconds
+			b.open[choice.guildId] = if guildId then open ~= false else true
+			b.pending[tostring(userId)] = { guildId = choice.guildId, at = os.time(), replaces = choice.replaces, open = b.open[choice.guildId] }
+			b.updatedAt = os.time()
+			return b
+		end, BATTLE_TTL)
+	end)
+	return if ok then result else nil, choice
+end
+
+function MatchBridge.hasBattleReservation(privateServerId: string, userId: number): boolean
+	local ok, entry = call(BATTLES, function(m)
+		local battle = m:GetAsync(privateServerId)
+		return battle and battle.pending and battle.pending[tostring(userId)]
+	end)
+	return ok and entry ~= nil and os.time() - entry.at < TICKET_TTL
+end
+
+function MatchBridge.releaseBattle(privateServerId: string, userId: number): boolean
+	local ok = call(BATTLES, function(m)
+		return m:UpdateAsync(privateServerId, function(old: any): any
+			local entry = old and old.pending and old.pending[tostring(userId)]
+			if not entry then
+				return nil
+			end
+			local b: any = table.clone(old)
+			b.flags, b.pending = table.clone(old.flags), table.clone(old.pending)
+			b.pending[tostring(userId)] = nil
+			b.flags[entry.guildId] = math.max(0, (b.flags[entry.guildId] or 0) - 1)
+			b.totalPlayers = math.max(0, b.totalPlayers - 1)
+			return b
+		end, BATTLE_TTL)
+	end)
+	return ok
 end
 
 function MatchBridge.removeBattle(privateServerId: string)
@@ -361,17 +474,25 @@ function MatchBridge.removeBattle(privateServerId: string)
 	end)
 end
 
-function MatchBridge.listBattles(): { Battle }
+function MatchBridge.listBattles(): ({ Battle }, boolean)
 	local ok, items = call(BATTLES, function(m)
-		return m:GetRangeAsync(Enum.SortDirection.Ascending, 50)
-	end)
-	local list = {}
-	if ok and items then
-		for _, item in items :: any do
-			table.insert(list, item.value)
+		local rows = {}
+		local lower: any = nil
+		while true do
+			local page = m:GetRangeAsync(Enum.SortDirection.Ascending, 200, lower)
+			for _, row in page do
+				table.insert(rows, row.value)
+			end
+			if #page < 200 then
+				break
+			end
+			local last = page[#page]
+			assert(not lower or lower.key ~= last.key, "battle listing cursor did not advance")
+			lower = { key = last.key }
 		end
-	end
-	return list
+		return rows
+	end)
+	return if ok and items then items else {}, ok
 end
 
 -- 途中参加の参加券 ---------------------------------------------------
@@ -412,6 +533,16 @@ end
 function MatchBridge.eraseUser(userId: number, guildIds: { string }?): boolean
 	local uid = tostring(userId)
 	local ok = true
+	local battles, readOk = MatchBridge.listBattles()
+	if not readOk then
+		ok = false
+	else
+		for _, battle in battles do
+			if battle.pending and battle.pending[uid] and not MatchBridge.releaseBattle(battle.privateServerId, userId) then
+				ok = false
+			end
+		end
+	end
 	if not call(TICKETS, function(m)
 		m:RemoveAsync(uid)
 		return true

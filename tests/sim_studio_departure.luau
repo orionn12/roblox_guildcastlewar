@@ -15,14 +15,6 @@ rt:runClientScript(ctx, "StarterPlayerScripts.LobbyClient")
 rt:run(2)
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 local ui = ctx.playerGui:FindFirstChild("LobbyUi")
-local function button(text)
-	for _, d in ui:GetDescendants() do
-		if d:IsA("TextButton") and string.find(d.Text, text, 1, true) then
-			return d
-		end
-	end
-	return nil
-end
 local mage
 for _, d in ui:GetDescendants() do
 	if d:IsA("TextLabel") and string.find(d.Text, "マジシャン", 1, true) and d.Parent:IsA("TextButton") then
@@ -33,19 +25,17 @@ end
 assert(mage, "初期職の選択肢がある")
 rt:click(mage)
 rt:run(3)
-local tutorial = button("戦場への参加先を選ぶ")
+local tutorial = ui:FindFirstChild("TutorialDeploy", true)
 if tutorial then
-	rt:click(tutorial)
-	rt:run(2)
+	local uiCommon = rt:require(ctx, rt.game.ReplicatedStorage.ClientCommon.Ui)
+	uiCommon.closePanels(ui)
 end
 local prompt = roblox.Instance.new("ProximityPrompt")
 prompt:SetAttribute("Opens", "board")
 ctx.prompt:Fire(prompt)
 rt:run(1)
-local deploy = ui:FindFirstChild("SortieButton", true)
-assert(deploy, "掲示板に出撃ボタンがある")
+assert(not ui:FindFirstChild("SortieButton", true), "入口から直接出撃し、選択窓を開かない")
 print("Studio departure: starting the preview")
-rt:click(deploy)
 rt:run(17)
 print("Studio departure: preview scene ready")
 assert(p:GetAttribute("StudioBattle") == true and rt.workspace:GetAttribute("StudioBattle") == true, "1人で戦場へ移行")

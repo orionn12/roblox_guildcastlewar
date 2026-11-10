@@ -36,9 +36,11 @@ for _, d in ui:GetDescendants() do
 end
 activate(mage)
 activate(ui:FindFirstChild("GiftAccept", true))
-local tutorial = ui:FindFirstChild("TutorialDeploy", true)
-activate(tutorial)
-assert(service.SelectedObject and service.SelectedObject:IsDescendantOf(ui:FindFirstChild("Window", true)), "次の掲示板に選択を移す")
+assert(ui:FindFirstChild("TutorialDeploy", true), "初回案内の出撃入口がある")
+local commonUi = rt:require(ctx, common.Ui)
+commonUi.closePanels(ui)
+activate(ui:FindFirstChild("Bar_profile", true))
+assert(service.SelectedObject and service.SelectedObject:IsDescendantOf(ui:FindFirstChild("Window", true)), "開いたプロフィールに選択を移す")
 local beforeReveal = service.SelectedObject
 local closed = 0
 local reveal = rt:require(ctx, rt.game.StarterPlayer.StarterPlayerScripts.LobbyClient.GachaReveal)
@@ -58,7 +60,8 @@ for _, prompt in rt.workspace.Lobby:GetDescendants() do
 		assert(prompt.GamepadKeyCode == roblox.Enum.KeyCode.ButtonX, "施設はX/四角で開く")
 	end
 end
-activate(ui:FindFirstChild("SortieButton", true))
+commonUi.closePanels(ui)
+activate(ui:FindFirstChild("Bar_board", true))
 rt:run(18)
 assert(
 	p:GetAttribute("StudioBattle") == true and ctx.playerGui:FindFirstChild("Hud"),
@@ -122,7 +125,6 @@ local equipment = net.func("EquipmentRequest").OnServerInvoke(p, "getState")
 assert(equipment.ok and equipment.profile.loadout.actives[1] == "staff_wind", "Room UI saves the selected skill to its slot")
 back()
 activate(ui:FindFirstChild("Bar_board", true))
-activate(ui:FindFirstChild("SortieButton", true))
 rt:run(18)
 assert(p:GetAttribute("StudioBattle") and not ui.Enabled, "ロビーから出撃して次の試合へ")
 assert(not nav.blocked(), "装備編集が次の戦場の入力を塞がない")

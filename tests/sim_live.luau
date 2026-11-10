@@ -76,7 +76,7 @@ if phase == "lobby" then
 	check(req(alice, "raiseFlag").ok, "Alice がフラッグ")
 	check(req(bob, "raiseFlag").ok, "Bob がフラッグ")
 	check(req(carol, "raiseFlag").ok, "Carol がフラッグ")
-	check(req(dave, "joinFlag", blueId).ok, "Dave（未所属）が青に傭兵参加")
+	check(req(dave, "sortie").ok, "Dave（未所属）が自動割り振りで出撃")
 
 	-- カウントダウン（30 秒）→ 出撃
 	rt:run(45)

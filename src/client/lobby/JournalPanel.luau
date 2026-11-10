@@ -16,6 +16,29 @@ function Journal.open(screen: ScreenGui, kind: string)
 	local function render()
 		Ui.clear(list)
 		if kind == "quests" then
+			local profile = State.getProfile()
+			Ui.text(list, Locale.t("board.dailyBonusTitle"), { Font = Ui.Theme.bold, TextColor3 = Ui.Theme.accent })
+			Ui.text(
+				list,
+				Locale.t(if profile.dailyBattleAvailable ~= false then "board.dailyBattleAvailable" else "board.dailyBattleClaimed"),
+				{ TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y }
+			)
+			Ui.text(list, Locale.t("board.plusBonus"), { Name = "PlusBonusNote", TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y })
+			local ok, tenFoot = pcall(function()
+				return game:GetService("GuiService"):IsTenFootInterface()
+			end)
+			if profile.hasRobloxPlus then
+				Ui.text(list, Locale.t("board.plusSubscribed"))
+			elseif ok and not tenFoot and not game:GetService("UserInputService").VREnabled then
+				Ui.button(list, Locale.t("board.plusJoin"), function()
+					local success = pcall(function()
+						(game:GetService("MarketplaceService") :: any):PromptRobloxSubscriptionPurchase(game:GetService("Players").LocalPlayer)
+					end)
+					if not success then
+						Ui.toast("board.plusUnavailable", "info")
+					end
+				end, { Name = "RobloxPlusJoin" })
+			end
 			for _, quest in State.getProfile().quests or {} do
 				Ui.text(
 					list,

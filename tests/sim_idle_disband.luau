@@ -29,7 +29,7 @@ rt:run(1)
 rt:run(14)
 assert(match.getPhase() == "running", `combat resets the no-combat timer ({match.getPhase()})`)
 
--- No idle warning or idle disband; Castle Guard wins after holding for ten minutes.
+-- No idle warning or idle disband; the last owner wins only at the time limit.
 rt:run(40)
 assert(match.getPhase() == "running", "no-combat timer never ends the match")
 for _, e in rt:remoteFired("Feed") do
@@ -38,12 +38,15 @@ for _, e in rt:remoteFired("Feed") do
 end
 config.Match.HoldToWinSeconds = 80
 rt:run(20)
+assert(match.getPhase() == "running", "the obsolete hold threshold cannot end a match")
+assert(match.setRemaining(1), "advance to the time limit")
+rt:run(2)
 local result
 for _, e in rt:remoteFired("Feed") do
 	if e.to == alice and e.args[1].t == "result" then
 		result = e.args[1]
 	end
 end
-assert(result and not result.won and result.reason == "hold", "guard hold gives humans a defeat")
+assert(result and not result.won and result.reason == "time", "guard ownership at the time limit gives humans a defeat")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS no idle disband; Castle Guard hold ends in defeat")
+print("PASS no idle disband or hold victory; Castle Guard wins at the time limit")

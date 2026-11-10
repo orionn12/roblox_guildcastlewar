@@ -71,14 +71,16 @@ assert(a.root.CFrame.Position.Z > 0, "previous owner is teleported to start area
 rt:run(1.1)
 assert(match.getPhase() == "running", "recapture resets the hold-to-win clock")
 rt:run(3)
-assert(match.getPhase() == "ended" or match.getPhase() == "rooms", "continuous hold finishes match early")
+assert(match.getPhase() == "running", "continuous occupation does not end the match")
+assert(match.setRemaining(1), "finish at a time deadline")
+rt:run(2)
 local result
 for _, event in rt:remoteFired("Feed") do
 	if event.to == bob and event.args[1].t == "result" then
 		result = event.args[1]
 	end
 end
-assert(result and result.won and result.reason == "hold", "defender receives hold victory result")
+assert(result and result.won and result.reason == "time", "last owner receives the time-expiration victory")
 local stateSummary = nil
 for _, event in rt:remoteFired("BattleState") do
 	local st = event.args[1]

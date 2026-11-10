@@ -30,6 +30,13 @@ end
 local STORE_ACTIONS = rt.requireInstance(rt.game:GetService("ServerScriptService"):FindFirstChild("Lobby"):FindFirstChild("LobbyService")).StoreActions
 local function req(p, action, payload)
 	rt:run(if STORE_ACTIONS[action] then 2.1 else 0.3) -- 1 人あたりの回数制限に掛からない間隔
+	-- #370: explicit queue membership below is a server fixture, not a public selector.
+	if action == "joinFlag" then
+		local maker = rt.requireInstance(rt.game.ServerScriptService.Lobby.Matchmaker)
+		local gid = if type(payload) == "table" then payload.guildId else payload
+		local allowed, reason = maker.joinFlag(p, gid)
+		return { ok = allowed, message = if reason then { key = reason } else nil }
+	end
 	local r = rt:invokeServer("LobbyRequest", p, action, payload)
 	return r or { ok = false, message = { key = "none" } }
 end

@@ -15,7 +15,7 @@ state.profile = profile
 state.board = {}
 local ui = rt:require(ctx, rep.ClientCommon.Ui)
 local screen = ui.screen("QuestView")
-rt:require(ctx, starter.BoardPanel).open(screen)
+rt:require(ctx, starter.JournalPanel).open(screen, "quests")
 local row = screen:FindFirstChild("Quest_daily_match", true)
 assert(row and row.Text:find("0/1", 1, true), "正しい部品に未達成の値")
 profile.quests[1].progress, profile.quests[1].completed = 1, true

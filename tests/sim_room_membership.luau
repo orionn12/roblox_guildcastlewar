@@ -8,6 +8,13 @@ local a, b = rt:addPlayer("Master"), rt:addPlayer("Member")
 rt:run(2)
 local function req(p, action, payload)
 	rt:run(2.1)
+	-- #370: explicit queue membership below is a server fixture, not a public selector.
+	if action == "joinFlag" then
+		local maker = rt.requireInstance(rt.game.ServerScriptService.Lobby.Matchmaker)
+		local gid = if type(payload) == "table" then payload.guildId else payload
+		local allowed, reason = maker.joinFlag(p, gid)
+		return { ok = allowed, message = if reason then { key = reason } else nil }
+	end
 	return rt:invokeServer("LobbyRequest", p, action, payload)
 end
 assert(req(a, "chooseStarter", "warrior").ok, "starter A")

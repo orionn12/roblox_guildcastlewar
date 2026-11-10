@@ -256,9 +256,10 @@ export type Activity = {
 	matchDurationSeconds: number?, -- 試合の規定時間（秒）
 	dailyBattle: boolean?, -- 毎日の初出撃（2 割増し。設計書 6・P-1）
 	dailyWin: boolean?, -- 毎日の初勝利（2 割増し。設計書 6・P-1）
-	guild: boolean?, -- ギルドとして出撃した（1.5 倍。臨時ギルドは false。設計書 6・#105）
+	occupationSeconds: number?, -- 行動時間と重なる城主の保持時間。
+	guild: boolean?, -- ギルドとして出撃した（互換用。所属による倍率差はない。設計書 6・#105）
 	premium: boolean?, -- Roblox側の会員情報からサーバーだけが設定
-	fullTime: boolean?, -- 10 分死守のボーナス：時間の割合を 100% にする（設計書 6・#105）
+	fullTime: boolean?, -- 互換用。10分制圧の補正は廃止（設計書 6・#105）
 }
 
 export type MoneyLine = { key: string, amount: number }
@@ -311,9 +312,6 @@ function Progression.money(a: Activity): (number, { MoneyLine })
 	local matchDuration = a.matchDurationSeconds or Config.Match.DurationSeconds
 	local played = math.min(matchDuration, a.activeSeconds or a.playedSeconds or matchDuration)
 	local timeRatio = if matchDuration > 0 then math.clamp(played / matchDuration, 0, 1) else 0
-	if a.fullTime and not earnedMode then
-		timeRatio = 1 -- 10 分死守（敵がいて実際に戦闘があった）：時間の割合を 100% として計算
-	end
 
 	local raw = basePulls * M.PullGold * timeRatio
 	local total = math.floor(raw)
@@ -333,7 +331,12 @@ function Progression.money(a: Activity): (number, { MoneyLine })
 			total += extra
 		end
 	end
-	-- ギルドとして出撃すると 1.5 倍（臨時ギルドは 1 倍）
+	local occupation = math.floor(math.max(0, a.occupationSeconds or 0) * M.OccupationGoldPerSecond)
+	if occupation > 0 then
+		table.insert(lines, { key = "money.occupation", amount = occupation })
+		total += occupation
+	end
+	-- 所属による倍率は全員1倍。
 	local base = total
 	if a.guild and M.GuildRate > 1 then
 		local extra = math.floor(base * (M.GuildRate - 1))

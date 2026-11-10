@@ -1434,6 +1434,15 @@ handlers.enterEntrance = function(player, payload)
 	return if ok then success(nil, "flag.joined") else fail(why, args)
 end
 
+-- Old callers cannot bypass automatic allocation.
+handlers.raiseFlag = handlers.sortie
+handlers.joinFlag = handlers.sortie
+handlers.joinBattle = handlers.sortie
+handlers.joinBattleAs = function(_player, _payload)
+	return fail("common.invalid")
+end
+handlers.enterEntrance = handlers.sortie
+
 -- 起動 -----------------------------------------------------------------
 
 function LobbyService.start()
