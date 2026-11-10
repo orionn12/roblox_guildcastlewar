@@ -47,5 +47,25 @@ for _, rows in { result.board, result.ranking } do
 		end
 	end
 end
+-- 11/11 Claude（A/B実機v155/v156）：ロビーの結果画面で臨時ギルドが「A」とだけ出ていた。戦場の画面と同じ「臨時ギルドA」にする
+local ctx = rt:createClient(a)
+local panel = rt:require(ctx, rt.game:GetService("ReplicatedStorage").ClientCommon.MatchResultPanel)
+local screen = roblox.Instance.new("ScreenGui")
+screen.Parent = ctx.playerGui
+panel.open(screen, {
+	won = false,
+	winnerName = "A",
+	ranking = { { id = "tmp_A", name = "A", temporary = true, points = 30 }, { id = "G1", name = "テスト用", temporary = false, points = 0 } },
+})
+local texts = {}
+for _, item in screen:GetDescendants() do
+	if item:IsA("TextLabel") then
+		table.insert(texts, item.Text)
+	end
+end
+local joined = table.concat(texts, "\n")
+assert(string.find(joined, "臨時ギルドA", 1, true), "結果画面の順位・城主は臨時ギルドAと出す\n" .. joined)
+assert(not string.find(joined, "臨時ギルドテスト用", 1, true) and string.find(joined, "テスト用", 1, true), "通常のギルド名はそのまま")
+screen:Destroy()
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS post-match lobby revival, no combat and distinct public/allied text")
+print("PASS post-match lobby revival, no combat, distinct public/allied text and temporary names in the lobby result")
