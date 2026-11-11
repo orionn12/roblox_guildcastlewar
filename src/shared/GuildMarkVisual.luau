@@ -1,7 +1,9 @@
 --!strict
 -- Keep the original emblem and add a unique heraldic border without font/asset dependencies.
+local Progression = require("./Progression")
 local Visual = {}
 function Visual.apply(label: TextLabel | TextButton, id: number)
+	id = Progression.canonicalSymbol(id)
 	local old = label:FindFirstChild("Heraldry")
 	if old then
 		old:Destroy()

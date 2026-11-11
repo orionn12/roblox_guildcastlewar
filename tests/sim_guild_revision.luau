@@ -57,8 +57,12 @@ local progression = rt.requireInstance(rt.game.ReplicatedStorage.Shared.Progress
 check(progression.memberCap(1) == 50 and progression.memberCap(10) == 50)
 local seen = {}
 check(#progression.MarkSymbols == 240)
-for _, definition in progression.MarkSymbols do
-	check(not seen[definition.icon], "emblems are distinct")
+for id, definition in progression.MarkSymbols do
+	if id <= 120 then
+		check(not seen[definition.icon], "選べる120個のマークは重複しない")
+	else
+		check(definition.icon == progression.MarkSymbols[id - 120].icon, "旧番号は同じ絵の飾りなしへ表示")
+	end
 	-- 11/10 実機A/B：Robloxの文字にない絵文字は「□」になる。見つかったものを使わない
 	for _, missing in { "🪶", "♜", "♞", "🦬", "🦫", "🦤", "🦭", "🪼", "🪸", "🪷", "✦" } do
 		check(not string.find(definition.icon, missing, 1, true), "emblem uses a glyph Roblox can render")

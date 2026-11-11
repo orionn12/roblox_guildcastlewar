@@ -54,6 +54,7 @@ rt:click(player.PlayerGui:FindFirstChild("ConfirmYes", true))
 rt:run(0.3)
 assert(creates == 1 and screen:FindFirstChild("GiftCelebration", true), "yes creates once and shows celebration")
 assert(screen:FindFirstChild("GiftAmount", true).Text == "", "guild celebration does not promise money")
+assert(screen:FindFirstChild("GuildCrest", true) and not screen:FindFirstChild("GiftChest", true), "ギルド作成は宝箱でなく旗の絵")
 ui.closePanels(screen)
 local guild = {
 	id = "ABCDEF",
@@ -81,7 +82,9 @@ assert(
 	"discussion and recruitment have separate fields"
 )
 local actions = screen:FindFirstChild("GuildMemberActions", true)
-assert(actions, "member action row is rendered for other guild members")
+assert(actions and not actions.Visible, "一覧の操作は初期状態では閉じる")
+rt:click(screen:FindFirstChild("GuildMemberToggle_999002", true))
+assert(actions.Visible, "そのメンバーを選んだときだけ操作を表示")
 local actionButtons = 0
 for _, child in actions:GetChildren() do
 	if child:IsA("TextButton") then
@@ -109,6 +112,45 @@ for _, child in screen:GetDescendants() do
 		assert(layout and layout.SortOrder == require("@lune/roblox").Enum.SortOrder.LayoutOrder, "紋章の一覧は番号順で並べる")
 	end
 end
-assert(count == rt.requireInstance(rep.Shared.Config).Guild.MarkSymbols and count == 240, "全240紋章を表示し、独自画像の間は選択不可")
+assert(
+	count == rt.requireInstance(rep.Shared.Config).Guild.MarkSymbols and count == 120,
+	"飾りなし120紋章だけを表示し、独自画像の間は選択不可"
+)
+local progression = rt.requireInstance(rep.Shared.Progression)
+for i = 1, 120 do
+	assert(progression.MarkSymbols[i + 120].icon == progression.MarkSymbols[i].icon, "既存の飾り付き番号は同じ絵の飾りなしで表示")
+end
+for _, role in { "master", "sub", "recruiter", "member" } do
+	guild.myRole, guild.canPromote = role, false
+	guild.members = { { userId = player.UserId, name = "Viewer", role = role } }
+	for i, targetRole in { "master", "sub", "recruiter", "member" } do
+		if role ~= targetRole or role == "member" then
+			table.insert(guild.members, { userId = 9000 + i, name = targetRole, role = targetRole })
+		end
+	end
+	ui.closePanels(screen)
+	panel.open(screen)
+	rt:run(0.1)
+	for i, targetRole in { "master", "sub", "recruiter", "member" } do
+		local toggle = screen:FindFirstChild("GuildMemberToggle_" .. (9000 + i), true)
+		local allowed = role == "master" and targetRole ~= "master" or role == "sub" and (targetRole == "recruiter" or targetRole == "member")
+		assert((toggle ~= nil) == allowed, role .. "→" .. targetRole .. " 権限外の開閉ボタンも出さない")
+		if toggle then
+			rt:click(toggle)
+			local row = toggle.Parent:FindFirstChild("GuildMemberActions")
+			assert(row.Visible, "操作の対象者だけを開く")
+			for _, button in row:GetChildren() do
+				if button:IsA("TextButton") and role == "sub" then
+					assert(
+						button.Text ~= "サブマスターにする" and button.Text ~= "マスターを譲る",
+						"サブマスターの権限外操作は出さない"
+					)
+				end
+			end
+			rt:click(toggle)
+			assert(not row.Visible, "閉じると一覧の情報表示に戻る")
+		end
+	end
+end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS guild UI: separate tabs, confirmation/cancel, celebration, discussion/recruitment, custom-image preset disabling")

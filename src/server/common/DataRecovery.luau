@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Progression = require(ReplicatedStorage.Shared.Progression)
 local PlayerStore = require(script.Parent.PlayerStore)
+local MigrationBackup = require(ReplicatedStorage.Shared.MigrationBackup)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Recovery = {}
 
 local function online(userId: number): boolean
@@ -38,6 +40,24 @@ function Recovery.inspect(userId: number, version: string): (any?, string?)
 		return nil, "read-failed"
 	end
 	return PlayerStore.prepareRecovery(value)
+end
+
+-- 移行直前の写しを保守担当が読み出す。自動復旧・Remote公開はしない。
+function Recovery.inspectMigrationBackup(userId: number, targetFormat: string): (any?, string?)
+	if not validId(userId) or targetFormat == "" then
+		return nil, "invalid-request"
+	end
+	local ok, value = pcall(function()
+		return DataStores:GetDataStore("PlayerData_v1"):GetAsync("u_" .. userId)
+	end)
+	if not ok then
+		return nil, "read-failed"
+	end
+	if type(value) ~= "table" or value.erasing ~= nil then
+		return nil, "unavailable"
+	end
+	local raw = MigrationBackup.read(value, targetFormat, os.time(), Config.MigrationBackupRetentionSeconds)
+	return raw, if raw then nil else "unavailable"
 end
 
 local function sameReceipts(a: any, b: any): boolean
@@ -91,6 +111,8 @@ function Recovery.restore(userId: number, sourceVersion: string, expectedVersion
 			end
 			-- 所属は共有ギルドと別保存なので巻き戻さず、現在の関係を保持する。
 			local restored = table.clone(candidate) :: any
+			-- 復旧でも、現在保存されている期限内の移行前の写しを消さない。
+			restored.migrationBackups = MigrationBackup.retain(current, os.time(), Config.MigrationBackupRetentionSeconds).migrationBackups
 			for _, field in { "guildId", "guildIds", "pendingGuild", "pendingGuilds" } do
 				restored[field] = current[field]
 			end
@@ -109,7 +131,7 @@ export type Request = { userId: number, sourceVersion: string, expectedVersion: 
 export type Plan = { requests: { Request }, blocked: { { userId: number, reason: string } } }
 
 -- 書き込まずに、事故前時刻を使って全プロフィールの復旧計画を作る。
--- スナップショットの代替ではない。版の保持期限を過ぎたキー/購入差分は自動修復しない。
+-- 版の保持期限を過ぎたキー/購入差分は自動修復しない。
 function Recovery.planAt(cutoffMillis: number): (Plan?, string?)
 	if cutoffMillis <= 0 or cutoffMillis > os.time() * 1000 or cutoffMillis ~= math.floor(cutoffMillis) then
 		return nil, "invalid-time"

@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local Loadout = require(Shared.Loadout)
 local Jobs = require(Shared.Data.Jobs)
 local SystemProfile = require(Shared.SystemProfile)
+local MigrationBackup = require(Shared.MigrationBackup)
 local Catalog = require(Shared.SystemCatalog)
 local LegacyArmors = require(Shared.Data.Armors)
 local Settings = require(Shared.Settings)
@@ -255,6 +256,8 @@ local function loadFromStore(userId: number): (Data?, string?)
 					lockedByOther = true
 					return nil -- 書き込まない
 				end
+				-- ロック確保と移行前の写しを同じUpdateAsyncで保存してから移行する。
+				data = MigrationBackup.prepare(data, DATA_VERSION, SystemProfile.EquipmentVersion, now(), Config.MigrationBackupRetentionSeconds)
 				data.lock = { jobId = game.JobId, at = now() }
 				return data
 			end)
@@ -304,7 +307,7 @@ local function saveToStore(userId: number, data: Data, release: boolean): boolea
 					-- ほかのサーバーがロックを持っている：上書きしない
 					return nil
 				end
-				local copy = table.clone(data) :: any
+				local copy = MigrationBackup.retain(data, now(), Config.MigrationBackupRetentionSeconds) :: any
 				copy.lock = if release then nil else { jobId = game.JobId, at = now() }
 				return copy
 			end)

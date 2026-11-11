@@ -247,7 +247,7 @@ Config.Guild = {
 	ResultQueueWarnAgeSeconds = 3600,
 	WeekOffsetHours = 9, -- 週間ランキングの区切り：月曜 0 時（日本時間）。設計書 11.5 D-6 の仮決定
 	MasterInactivityDays = 30, -- マスター不在でサブマスター昇格できる日数（設計書 11.1b D-1〜D-3）
-	MarkSymbols = 240, -- 既存120候補を倍増。既存IDは維持。
+	MarkSymbols = 120, -- 飾り付きの旧121〜240は選択から外す。保存済み番号の表示は互換維持。
 	MarkBgs = 8, -- ギルドマーク背景パターンの数
 	MarkColors = 10, -- ギルドマーク色パレットの数
 	MaxGuildsPerPlayer = 3, -- 1人が所属できるギルドの上限（設計書 11.1b）
@@ -373,5 +373,7 @@ Config.CompanyCombat = {
 	SelfElementReduction = 0.2,
 	SelfStatusResist = 0.1,
 }
+
+Config.MigrationBackupRetentionSeconds = 30 * 24 * 60 * 60 -- 移行前の写しは30日間保持。
 
 return Config

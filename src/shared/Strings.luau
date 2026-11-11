@@ -875,6 +875,8 @@ local S: { [string]: Entry } = {
 	["guild.requests"] = { ja = "加入の申請（{n}件）", en = "Applications ({n})" },
 	["guild.approve"] = { ja = "承認", en = "Accept" },
 	["guild.reject"] = { ja = "却下", en = "Decline" },
+	["guild.actionsOpen"] = { ja = "操作を開く ▾", en = "Show actions ▾" },
+	["guild.actionsClose"] = { ja = "操作を閉じる ▴", en = "Hide actions ▴" },
 	["guild.members"] = { ja = "メンバー", en = "Members" },
 	["guild.role.master"] = { ja = "マスター", en = "Master" },
 	["guild.role.sub"] = { ja = "サブマスター", en = "Sub-master" },

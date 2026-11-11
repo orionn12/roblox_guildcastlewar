@@ -6,7 +6,7 @@ local Illustration = require(ReplicatedStorage.ClientCommon.Illustration)
 local Sfx = require(ReplicatedStorage.ClientCommon.Sfx)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 local Gift = {}
-type Options = { title: string, message: string, amount: number, detail: string?, accept: () -> boolean, closed: (boolean) -> () }
+type Options = { illustration: string?, title: string, message: string, amount: number, detail: string?, accept: () -> boolean, closed: (boolean) -> () }
 function Gift.open(screen: ScreenGui, options: Options)
 	local accepted, busy = false, false
 	local win, body, close = Ui.panel(screen, options.title, function()
@@ -47,15 +47,16 @@ function Gift.open(screen: ScreenGui, options: Options)
 		return v
 	end
 	label("GiftMessage", options.message, 0.02, 0.17, 32, Color3.fromRGB(255, 237, 187))
-	local chest = Illustration.add(body, "gacha", gold)
-	chest.Name, chest.Size, chest.ZIndex = "GiftChest", UDim2.fromScale(0.48, 0.4), 15
+	local isChest = options.illustration == nil or options.illustration == "gacha"
+	local chest = Illustration.add(body, options.illustration or "gacha", gold)
+	chest.Name, chest.Size, chest.ZIndex = if isChest then "GiftChest" else "GuildCrest", UDim2.fromScale(0.48, 0.4), 15
 	chest.Position = UDim2.fromScale(0.26, 0.18)
 	local camera = chest:FindFirstChildOfClass("Camera")
 	if camera then
 		camera.FieldOfView = 24
 	end
 	for _, part in chest:GetChildren() do
-		if part:IsA("BasePart") and part.Size.X > 3.3 then
+		if isChest and part:IsA("BasePart") and part.Size.X > 3.3 then
 			TweenService:Create(
 				part,
 				TweenInfo.new(0.8, Enum.EasingStyle.Back, Enum.EasingDirection.Out),

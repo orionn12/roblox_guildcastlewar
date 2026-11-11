@@ -31,6 +31,7 @@ end
 
 local currentTab: "myGuilds" | "board" | "joinCreate" | "create" = "myGuilds"
 local selectedGuildIndex: number = 1
+local expandedMembers: { [string]: boolean } = {}
 
 local function textBox(parent: Instance, placeholder: string, order: number): TextBox
 	local b = Instance.new("TextBox")
@@ -110,8 +111,30 @@ local function renderMember(list: Instance, g: { [string]: any }, m: { [string]:
 	if not leader then
 		return
 	end
-	-- Keep each member action readable instead of squeezing several role labels into one short row.
-	local row = Ui.frame(box, { Name = "GuildMemberActions", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 })
+	-- 操作できる相手だけ開閉を付け、一覧の初期表示は情報だけにする。
+	local manageable = (m.role == "master" and myRole == "sub" and g.canPromote)
+		or (m.role ~= "master" and (myRole == "master" or m.role == "member" or m.role == "recruiter"))
+	if not manageable then
+		return
+	end
+	local memberKey = g.id .. ":" .. tostring(m.userId)
+	local toggle: TextButton? = nil
+	local row: Frame
+	toggle = Ui.button(box, L(if expandedMembers[memberKey] then "guild.actionsClose" else "guild.actionsOpen"), function()
+		local opened = not expandedMembers[memberKey]
+		expandedMembers[memberKey] = opened
+		row.Visible = opened
+		if toggle then
+			toggle.Text = L(if opened then "guild.actionsClose" else "guild.actionsOpen")
+		end
+	end, { Name = "GuildMemberToggle_" .. tostring(m.userId), Size = UDim2.new(1, 0, 0, 44), TextSize = 16 })
+	row = Ui.frame(box, {
+		Visible = expandedMembers[memberKey] == true,
+		Name = "GuildMemberActions",
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+	})
 	Ui.list(row, 6)
 	local function act(payload: { [string]: any })
 		payload.userId = m.userId
@@ -378,7 +401,7 @@ local function renderGuildDetail(list: Instance, g: { [string]: any }, nextOrder
 	if g.myRole == "master" then
 		section(list, L("guild.markTitle"), nextOrder())
 		local currentMark = g.mark or { symbol = 1, bg = 1, color = g.colorIndex or 1 }
-		local selectedSymbol = currentMark.symbol
+		local selectedSymbol = Progression.canonicalSymbol(currentMark.symbol)
 		local selectedBg = currentMark.bg
 		local colorDef = Progression.FlagColors[g.colorIndex or 1]
 		local gColor = if colorDef then Ui.rgb(colorDef.rgb) else T.accent
@@ -938,6 +961,7 @@ local function renderJoinCreate(list: Instance, nextOrder: () -> number, profile
 				currentTab = "myGuilds"
 				require(script.Parent.GiftCelebration).open(screen, {
 					title = L("guild.celebrate"),
+					illustration = "guild",
 					message = L("guild.celebrate"),
 					detail = name,
 					amount = 0,

@@ -33,7 +33,7 @@ for i = 1, 16 do
 end
 local shared = rt.game.ReplicatedStorage.Shared
 local progression = rt.requireInstance(shared.Progression)
-assert(rt.requireInstance(shared.Config).Guild.MarkSymbols == 240 and #progression.MarkSymbols == 240, "all doubled emblem choices exist")
+assert(rt.requireInstance(shared.Config).Guild.MarkSymbols == 120 and #progression.MarkSymbols == 240, "120 plain choices retain legacy emblem IDs")
 local symbols = {}
 for id = 1, 240 do
 	local label = R.Instance.new("TextLabel")
@@ -42,8 +42,12 @@ for id = 1, 240 do
 	for _, rune in label.Heraldry:GetChildren() do
 		key ..= tostring(rune.Size.X.Scale)
 	end
-	assert(not symbols[key], "font-independent border stays distinct for every mark")
-	symbols[key] = true
+	if id <= 120 then
+		assert(not symbols[key], "選べる120個の紋章は番号ごとの縁取りを維持")
+		symbols[key] = id
+	else
+		assert(symbols[key] == id - 120, "既存の飾り付き番号は縁取りも飾りなしと同じに表示")
+	end
 end
 local world = rt.requireInstance(rt.game.ServerScriptService.Lobby.LobbyWorld)
 world.setRankBanners({ { name = "Gold <Guild>", color = { 200, 60, 60 }, symbol = 1, points = 100 } })

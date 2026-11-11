@@ -12,12 +12,19 @@ rt:run(1)
 local rep = rt.game.ReplicatedStorage
 local progression = rt.requireInstance(rep.Shared.Progression)
 local config = rt.requireInstance(rep.Shared.Config)
-assert(#progression.MarkSymbols == 240 and config.Guild.MarkSymbols == 240, "240 available emblems")
+assert(#progression.MarkSymbols == 240 and config.Guild.MarkSymbols == 120, "120 choices with 240 legacy IDs")
 local seen = {}
 for id, def in progression.MarkSymbols do
-	assert(not seen[def.icon], "distinct emblem " .. id)
-	seen[def.icon] = true
-	assert(progression.symbolUnlocked(id, 1), "all emblems are available from level one")
+	if id <= 120 then
+		assert(not seen[def.icon], "distinct selectable emblem " .. id)
+		seen[def.icon] = true
+		assert(progression.symbolUnlocked(id, 1), "飾りなしは最初から選べる")
+	else
+		assert(
+			def.icon == progression.MarkSymbols[id - 120].icon and not progression.symbolUnlocked(id, 1),
+			"旧番号は同じ絵へ表示し、新しい選択は許可しない"
+		)
+	end
 end
 local guilds = rt.requireInstance(rt.game.ServerScriptService.Common.GuildStore)
 local ok, guild = guilds.create(100, "Master", "Leader Guard", 1)
