@@ -64,7 +64,8 @@ function Gift.open(screen: ScreenGui, options: Options)
 			):Play()
 		end
 	end
-	for i = 1, 9 do
+	-- 金貨は宝箱から飛び出す演出。旗（ギルド作成）では絵の上に浮いて見えるので出さない
+	for i = 1, if isChest then 9 else 0 do
 		local coin = Instance.new("Part")
 		coin.Name, coin.Anchored, coin.CanCollide = "GiftCoin", true, false
 		coin.Shape, coin.Material, coin.Color = Enum.PartType.Cylinder, Enum.Material.Metal, gold
@@ -102,7 +103,8 @@ function Gift.open(screen: ScreenGui, options: Options)
 			{ Position = UDim2.fromScale(((i * 7) % 19) / 19, 0.8), Rotation = i * 61, BackgroundTransparency = 1 }
 		):Play()
 	end
-	Ui.button(body, Locale.t("gift.accept"), function()
+	-- 何も受け取らないお祝い（ギルド作成）では「プレゼントを受け取る」と書かない
+	Ui.button(body, Locale.t(if isChest then "gift.accept" else "gift.done"), function()
 		if busy then
 			return
 		end

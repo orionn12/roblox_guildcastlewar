@@ -55,6 +55,9 @@ rt:run(0.3)
 assert(creates == 1 and screen:FindFirstChild("GiftCelebration", true), "yes creates once and shows celebration")
 assert(screen:FindFirstChild("GiftAmount", true).Text == "", "guild celebration does not promise money")
 assert(screen:FindFirstChild("GuildCrest", true) and not screen:FindFirstChild("GiftChest", true), "ギルド作成は宝箱でなく旗の絵")
+-- 11/12 Claude（A/B実機v160）：旗の上に宝箱用の金貨が浮き、ボタンが「プレゼントを受け取る」のままだった
+assert(not screen:FindFirstChild("GiftCoin", true), "旗の絵に宝箱用の金貨を重ねない")
+assert(screen:FindFirstChild("GiftAccept", true).Text == "OK", "何も受け取らないお祝いでプレゼントと書かない")
 ui.closePanels(screen)
 local guild = {
 	id = "ABCDEF",

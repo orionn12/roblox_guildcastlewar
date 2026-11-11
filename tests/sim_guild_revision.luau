@@ -70,5 +70,14 @@ for id, definition in progression.MarkSymbols do
 	seen[definition.icon] = true
 	check(definition.level == 1)
 end
+-- 11/12 Claude（A/B実機v160）：メンバー操作の開閉「▾」が「□」になった（11/3の招待と同じ）。画面の文言に字体にない記号を使わない
+local strings = rt.requireInstance(rt.game.ReplicatedStorage.Shared.Strings)
+for key, entry in strings do
+	for _, text in { entry.ja or "", entry.en or "" } do
+		for _, missing in { "▾", "▴", "✦" } do
+			check(not string.find(text, missing, 1, true), "文言 " .. key .. " に字体にない記号 " .. missing)
+		end
+	end
+end
 check(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS guild revision: fifty members, recruitment privacy, discussion, application messages, delegated approval, custom image, 120 emblems")
