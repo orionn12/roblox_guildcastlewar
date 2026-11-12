@@ -6,7 +6,7 @@ local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local Panel = {}
 function Panel.open(screen: ScreenGui)
-	local _, body = Ui.panel(screen, Locale.t("profile.messageTitle"))
+	local _, body = Ui.panel(screen, Locale.t("profile.myMessage"))
 	local list = Ui.scroll(body)
 	Ui.list(list, 10)
 	Ui.text(list, Locale.t("profile.messageHint"), { Size = UDim2.new(1, 0, 0, 60), LayoutOrder = 1, TextSize = 14 })

@@ -23,6 +23,9 @@ end
 rt:require(ctx, rep.ClientCommon.SettingsPanel).open(screen)
 local entry = screen:FindFirstChild("SettingsProfileMessage", true)
 assert(entry, "ギルド未所属でもメニュー内の設定から書ける")
+-- 11/13 Claude（A実機v162）：意見・要望のボタン（SettingsFeedback）と同じ「メッセージ」が2つ並んでいた
+local feedback = screen:FindFirstChild("SettingsFeedback", true)
+assert(feedback and entry.Text ~= feedback.Text, "自分のメッセージ欄と意見・要望のボタンを見分けられる名前にする")
 rt:click(entry)
 local box = screen:FindFirstChild("ProfileMessageInput", true)
 assert(box and box.Text == "前のメッセージ", "保存済み本文を編集できる")

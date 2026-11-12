@@ -7,6 +7,8 @@ type Entry = { ja: string, en: string }
 
 local S: { [string]: Entry } = {
 	["profile.messageTitle"] = { ja = "メッセージ", en = "Profile message" },
+	-- 11/13 Claude（A実機v162）：設定に「メッセージ」（意見・要望）と同じ名前のボタンが2つ並んだ
+	["profile.myMessage"] = { ja = "自分のメッセージ欄", en = "My profile message" },
 	["profile.messageHint"] = {
 		ja = "近況などを50文字まで。ギルドの仲間に表示されます。空欄で保存すると消せます。",
 		en = "Up to 50 characters, visible to your guildmates. Save an empty message to remove it.",
