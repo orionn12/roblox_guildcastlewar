@@ -13,6 +13,8 @@ function Chat.kind(channel: Instance?): string?
 	return if mode == "public" or mode == "team" then mode else nil
 end
 function Chat.color(kind: string?): Color3
-	return if kind == "team" then Color3.fromRGB(216, 235, 255) elseif kind == "guild" then Color3.fromRGB(221, 248, 222) else Color3.new(1, 1, 1)
+	-- 11/13 実機A/B：画面の暖色の補正（WorldWarmth）で、薄い青が灰色・薄い緑が黄色っぽく見え、全体の白と見分けにくかった。
+	-- 補正のあとでも青・緑に見えるよう、少しだけ色を濃くする（どちらも「薄い」色のまま）。
+	return if kind == "team" then Color3.fromRGB(186, 216, 255) elseif kind == "guild" then Color3.fromRGB(196, 242, 196) else Color3.new(1, 1, 1)
 end
 return Chat

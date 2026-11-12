@@ -75,7 +75,10 @@ local function check(project: string, lobby: boolean)
 		local pubBubble = chat.OnBubbleAdded({ TextChannel = public } :: any)
 		local guildBubble = chat.OnBubbleAdded({ TextChannel = guild } :: any)
 		assert(pubBubble.BackgroundColor3 == R.Color3.new(1, 1, 1), "ロビー全体チャットの吹き出し背景は白")
-		assert(guildBubble.BackgroundColor3 == R.Color3.fromRGB(221, 248, 222), "ロビーギルドチャットの吹き出し背景は薄緑")
+		assert(
+			guildBubble.BackgroundColor3 == R.Color3.fromRGB(196, 242, 196),
+			"ロビーギルドチャットの吹き出し背景は薄緑（11/13 暖色の補正のあとでも緑に見える濃さ）"
+		)
 		assert(pubBubble.TextColor3 == R.Color3.fromRGB(24, 32, 40) and pubBubble.BackgroundTransparency == 0.04, "吹き出しの文字色と透過率")
 		local pSame = rt:addPlayer("SameZone")
 		local pOther = rt:addPlayer("OtherZone")
@@ -95,6 +98,18 @@ local function check(project: string, lobby: boolean)
 		assert(public and allies, "戦場は全体と味方")
 		assert((allies :: any):GetAttribute("ChatDefault") == true and (public :: any):GetAttribute("ChatDefault") == false, "戦場の既定は味方")
 		assert(target == allies, "戦場の最初の送り先は味方")
+		-- 11/13 実機A/B：味方の直後に全体へ入れるとタブが「味方→全体」になることがあった。間をあけて全体を最後にする
+		local function joinedPublicNow()
+			for _, join in rt.chatJoins do
+				if join.id == p.UserId and join.channel == public then
+					return true
+				end
+			end
+			return false
+		end
+		assert(comm.PublicJoinDelaySeconds >= 1 and not joinedPublicNow(), "味方の直後には全体へ入れず、間をあける")
+		rt:run(comm.PublicJoinDelaySeconds + 0.5)
+		assert(joinedPublicNow(), "間のあとで全体に入る")
 		local joinedAllies, joinedPublic = 0, 0
 		for index, join in rt.chatJoins do
 			if join.id == p.UserId then
@@ -115,7 +130,12 @@ local function check(project: string, lobby: boolean)
 		local pubBubble = chat.OnBubbleAdded({ TextChannel = public } :: any)
 		local teamBubble = chat.OnBubbleAdded({ TextChannel = allies } :: any)
 		assert(pubBubble.BackgroundColor3 == R.Color3.new(1, 1, 1), "戦場全体チャットの吹き出し背景は白")
-		assert(teamBubble.BackgroundColor3 == R.Color3.fromRGB(216, 235, 255), "戦場味方チャットの吹き出し背景は薄青")
+		assert(
+			teamBubble.BackgroundColor3 == R.Color3.fromRGB(186, 216, 255),
+			"戦場味方チャットの吹き出し背景は薄青（11/13 暖色の補正のあとでも青に見える濃さ）"
+		)
+		-- 11/13 実機A/B：吹き出しが頭上の旗に重なって文字が隠れた
+		assert(chat.BubbleChatConfiguration.VerticalStudsOffset >= 3, "吹き出しは頭上の旗より上に出す")
 		local pAlly = rt:addPlayer("AllyPlayer")
 		local pEnemy = rt:addPlayer("EnemyPlayer")
 		p:SetAttribute("AllyChatId", "G1")

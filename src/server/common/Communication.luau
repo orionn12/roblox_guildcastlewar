@@ -68,6 +68,8 @@ function Communication.joinPublic(player: Player)
 end
 -- ロビーでギルドの判定が来ないときも、この秒数のあとには全体に入れる
 Communication.PublicJoinFallbackSeconds = 15
+-- 戦場で、味方に入れてから全体に入れるまでの間（タブを 全体→味方 にする）
+Communication.PublicJoinDelaySeconds = 2
 -- lobby=true：ロビーのプレイス（全体・ギルドの2つ。全体はいまいる場所の全員）
 function Communication.start(lobby: boolean?)
 	if started then
@@ -155,7 +157,9 @@ function Communication.start(lobby: boolean?)
 				-- ロビーは GuildChat.sync がギルドに入れたあとで全体に入れる。来なければ一定時間後に入れる
 				task.delay(Communication.PublicJoinFallbackSeconds, Communication.joinPublic, player)
 			else
-				Communication.joinPublic(player)
+				-- 11/13 実機A/B（戦場v160）：味方の直後に全体へ入れると、タブが「味方→全体」になることがあった
+				-- （ほぼ同時だと最後に入った順が保証されない）。少し間をあけて全体を最後にする。
+				task.delay(Communication.PublicJoinDelaySeconds, Communication.joinPublic, player)
 			end
 		end)
 	end

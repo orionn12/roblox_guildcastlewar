@@ -163,6 +163,8 @@ Config.Communication = {
 	-- カメラは自分から約48（Config.Camera）。画面の端（自分から65）の人でもカメラから約100なので、それまで文字を出す。
 	BubbleMinimizeDistance = 100,
 	BubbleMaxDistance = 110,
+	-- 11/13 実機A/B：吹き出しが頭上の旗（戦場）・名前（ロビー）に重なって文字が隠れた。その上に出す（スタッド）
+	BubbleVerticalOffset = 3.5,
 }
 
 -- 募集スキル（設計書 4.12）

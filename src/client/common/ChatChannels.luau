@@ -51,6 +51,7 @@ function Channels.start()
 		-- 11/8：見下ろしのカメラはキャラクターから約48離れ、標準の縮む距離（40）を超えて吹き出しが常に「…」だった。
 		Chat.BubbleChatConfiguration.MinimizeDistance = Config.Communication.BubbleMinimizeDistance
 		Chat.BubbleChatConfiguration.MaxDistance = Config.Communication.BubbleMaxDistance
+		Chat.BubbleChatConfiguration.VerticalStudsOffset = Config.Communication.BubbleVerticalOffset
 		Chat.OnBubbleAdded = function(message: TextChatMessage)
 			local properties = Instance.new("BubbleChatMessageProperties")
 			properties.BackgroundColor3 = Presentation.color(Presentation.kind(message.TextChannel))
