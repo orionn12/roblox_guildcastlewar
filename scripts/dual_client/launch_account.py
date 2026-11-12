@@ -57,6 +57,20 @@ def owned_players(processes, owned, started):
             and (info.get('name') or '').lower() == 'robloxplayerbeta.exe'}
 
 
+def handoff_player(processes, owned, started, before):
+    """11/13 Claude：更新後のクライアントがエクスプローラーから起動し直され、子孫として追えないことがあった
+    （起動失敗と表示され、消音もされなかった）。自分の起動したクライアントが全部いなくなったときだけ、
+    起動前になかった新しいクライアントが1つだけあれば引き継ぐ。2つ以上なら、どれか分からないので引き継がない。"""
+    candidates = [info['pid'] for info in processes
+                  if (info.get('name') or '').lower() == 'robloxplayerbeta.exe'
+                  and (info.get('create_time') or 0) >= started
+                  and info.get('pid') not in before and info.get('pid') not in owned]
+    if len(candidates) != 1:
+        return None
+    owned.add(candidates[0])
+    return candidates[0]
+
+
 class Credential(ctypes.Structure):
     _fields_ = [("Flags", wintypes.DWORD), ("Type", wintypes.DWORD), ("TargetName", wintypes.LPWSTR),
                 ("Comment", wintypes.LPWSTR), ("LastWritten", wintypes.FILETIME),
@@ -231,6 +245,7 @@ def main():
     # 前面にしない起動（SW_SHOWNOACTIVATE）はクライアントが応答なしになったので使わない。
     # 11/4：管理者権限のまま起動するとクライアントがマイクを開かず、ボイスが送れなかった（PC-06）。通常の権限で起動する
     started = time.time() - 1
+    before = _player_pids()
     proc = launch_unelevated(url)
     url = None
     owned, monitored = {proc.pid}, set()
@@ -255,6 +270,11 @@ def main():
         time.sleep(0.25)
         processes = [entry.info for entry in psutil.process_iter(['pid', 'ppid', 'name', 'create_time'])]
         players = owned_players(processes, owned, started)
+        if not players:
+            handed = handoff_player(processes, owned, started, before)
+            if handed:
+                print(f"{label}: updated client relaunched outside the launcher; took over pid={handed}", flush=True)
+                players = {handed}
         for candidate in players:
             quiet_player(candidate)
         if players:
@@ -271,6 +291,11 @@ def main():
     print(f"{label}: returned the foreground {returned} time(s)", flush=True)
     processes = [entry.info for entry in psutil.process_iter(['pid', 'ppid', 'name', 'create_time'])]
     players = owned_players(processes, owned, started)
+    if not players:
+        handed = handoff_player(processes, owned, started, before)
+        players = {handed} if handed else set()
+        if handed:
+            quiet_player(handed)
     if not players:
         print(f"{label}: client exited during startup; no live owned player (launch failed)", flush=True)
         return 4

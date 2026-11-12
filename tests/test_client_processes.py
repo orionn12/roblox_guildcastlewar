@@ -16,6 +16,8 @@ if os.name == 'nt':
 
 @unittest.skipUnless(os.name == 'nt', 'Windowsの実機起動用処理')
 class OwnedPlayersTests(unittest.TestCase):
+    before = ()
+
     def launch_with_process_snapshots(self, snapshots, poll_seconds=0):
         context = MagicMock()
         context.request.post.return_value.headers = {'rbx-authentication-ticket': 'fake-test-ticket'}
@@ -34,6 +36,7 @@ class OwnedPlayersTests(unittest.TestCase):
             stack.enter_context(patch.object(launch_account, 'sync_playwright'))
             stack.enter_context(patch.object(launch_account, 'open_session', return_value=(context, None)))
             stack.enter_context(patch.object(launch_account, 'launch_unelevated', return_value=SimpleNamespace(pid=10)))
+            stack.enter_context(patch.object(launch_account, '_player_pids', return_value=set(self.before)))
             quiet = stack.enter_context(patch.object(launch_account.subprocess, 'Popen', return_value=SimpleNamespace(pid=999)))
             stack.enter_context(patch.object(launch_account.ctypes, 'WinDLL', return_value=user))
             stack.enter_context(patch.object(launch_account.time, 'sleep', side_effect=sleep))
@@ -70,6 +73,33 @@ class OwnedPlayersTests(unittest.TestCase):
         self.assertIn('client launched pid=20', output)
         self.assertEqual([call.args[0][-1] for call in self.quiet_calls], ['10', '20'], '起動直後と更新後の実PIDを既定で消音する')
         self.assertNotIn('fake-test-ticket', output)
+
+    def test_update_relaunched_by_explorer_is_taken_over_and_muted(self):
+        # 11/13 Claude：A実機で、更新後のクライアントの親がエクスプローラーになり「起動失敗」と出て消音されなかった
+        first = [SimpleNamespace(info={'pid': 10, 'ppid': 1, 'name': 'RobloxPlayerBeta.exe', 'create_time': 100})]
+        relaunched = [SimpleNamespace(info={'pid': 77, 'ppid': 2424, 'name': 'RobloxPlayerBeta.exe', 'create_time': 105})]
+        self.before = (55,)
+        try:
+            result, output = self.launch_with_process_snapshots([first] * 20 + [relaunched] * 341)
+        finally:
+            self.before = ()
+        self.assertEqual(result, 0)
+        self.assertIn('client launched pid=77', output)
+        self.assertEqual([call.args[0][-1] for call in self.quiet_calls], ['10', '77'], '起動し直された実クライアントも消音する')
+
+    def test_ambiguous_or_preexisting_clients_are_not_taken_over(self):
+        relaunched = [
+            SimpleNamespace(info={'pid': 77, 'ppid': 2424, 'name': 'RobloxPlayerBeta.exe', 'create_time': 105}),
+            SimpleNamespace(info={'pid': 78, 'ppid': 2424, 'name': 'RobloxPlayerBeta.exe', 'create_time': 106}),
+        ]
+        result, output = self.launch_with_process_snapshots([relaunched] * 361)
+        self.assertEqual(result, 4, '新しいクライアントが2つあればどちらか分からないので引き継がない')
+        self.assertEqual([call.args[0][-1] for call in self.quiet_calls], ['10'])
+        owned = {10}
+        rows = [{'pid': 55, 'ppid': 2424, 'name': 'RobloxPlayerBeta.exe', 'create_time': 105}]
+        self.assertIsNone(launch_account.handoff_player(rows, owned, 100, {55}), '起動前からあったクライアントは引き継がない')
+        rows = [{'pid': 56, 'ppid': 2424, 'name': 'RobloxPlayerBeta.exe', 'create_time': 90}]
+        self.assertIsNone(launch_account.handoff_player(rows, owned, 100, set()), '起動より前に作られたものは引き継がない')
 
     def test_installer_descendant_and_unrelated_client(self):
         owned = {10}
