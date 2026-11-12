@@ -34,6 +34,7 @@ class OwnedPlayersTests(unittest.TestCase):
             stack.enter_context(patch.object(launch_account, 'sync_playwright'))
             stack.enter_context(patch.object(launch_account, 'open_session', return_value=(context, None)))
             stack.enter_context(patch.object(launch_account, 'launch_unelevated', return_value=SimpleNamespace(pid=10)))
+            quiet = stack.enter_context(patch.object(launch_account.subprocess, 'Popen', return_value=SimpleNamespace(pid=999)))
             stack.enter_context(patch.object(launch_account.ctypes, 'WinDLL', return_value=user))
             stack.enter_context(patch.object(launch_account.time, 'sleep', side_effect=sleep))
             stack.enter_context(patch.object(launch_account.time, 'monotonic', side_effect=lambda: elapsed[0]))
@@ -42,6 +43,7 @@ class OwnedPlayersTests(unittest.TestCase):
             stack.enter_context(patch.object(sys, 'argv', ['launch_account.py', 'B']))
             stack.enter_context(redirect_stdout(output))
             result = launch_account.main()
+        self.quiet_calls = quiet.call_args_list
         self.elapsed = elapsed[0]
         return result, output.getvalue()
 
@@ -66,6 +68,7 @@ class OwnedPlayersTests(unittest.TestCase):
         result, output = self.launch_with_process_snapshots([descendant] * 361)
         self.assertEqual(result, 0)
         self.assertIn('client launched pid=20', output)
+        self.assertEqual([call.args[0][-1] for call in self.quiet_calls], ['10', '20'], '起動直後と更新後の実PIDを既定で消音する')
         self.assertNotIn('fake-test-ticket', output)
 
     def test_installer_descendant_and_unrelated_client(self):

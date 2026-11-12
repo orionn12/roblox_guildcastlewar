@@ -197,7 +197,7 @@ def open_session(p, label, headless=True):
 def main():
     global PLAYER
     PLAYER = installed_player()
-    args = [arg for arg in sys.argv[1:] if arg != "--quiet"]
+    args = [arg for arg in sys.argv[1:] if arg not in {"--quiet", "--audio-test"}]
     label = args[0]
     place = int(args[1]) if len(args) > 1 else LOBBY
     with sync_playwright() as p:
@@ -237,7 +237,8 @@ def main():
     actual_pid = proc.pid
 
     def quiet_player(pid):
-        if "--quiet" not in sys.argv or pid in monitored:
+        # 通常の開発検査は常に消音する。実音声検査を明示した場合だけ音を有効にする。
+        if "--audio-test" in sys.argv or pid in monitored:
             return
         helper = os.path.join(os.path.dirname(__file__), "quiet_client.py")
         quiet = subprocess.Popen([sys.executable, helper, str(pid)],
