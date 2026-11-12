@@ -65,49 +65,96 @@ rt:run(18)
 assert(finished and failed and not failed.ok and data.statusMessage == "#### me", "保存障害では公開中の本文を変えない")
 failSave = false
 assert(request("").ok and data.statusMessage == "", "空欄で削除できる")
+-- 11/13 Claude：作者がいないときはギルドの記録の本文（書いたときに通したもの）を見せる（D-19ユーザー決定）
+local guilds = rt.requireInstance(common.GuildStore)
+local presence = rt.requireInstance(common.GuildPresence)
+rt.requireInstance(common.ProfileMirror).start()
+local created, guild = guilds.create(900001, "Leader", "Message Guild", 1)
+assert(created, "試験用ギルド")
+local gid = (guild :: any).id
+assert(guilds.join(gid, p.UserId, "MessageAuthor"))
+store.update(p, function(d)
+	d.guildIds = { gid }
+	d.guildId = gid
+end)
 assert(request("今日は夜9時ごろ来ます").ok, "上限内の本文を保存")
+rt:run(1)
+assert(guilds.get(gid, true).profileMessages[tostring(p.UserId)] == "今日は夜9時ごろ来ます", "書いた本文をギルドの記録へ写す")
+presence.start(store.get, store.Changed)
+rt:run(2)
+assert(rt.stores.data["GuildSeen_v1_" .. gid][tostring(p.UserId)] % 2 == 1, "在席中はオンラインの印")
 assert(store.release(p))
 rt:removePlayer(p)
-store.publicProfile(p.UserId)
 rt:run(1)
-local offline = store.publicProfile(p.UserId)
+local seenValue = rt.stores.data["GuildSeen_v1_" .. gid][tostring(p.UserId)]
+assert(seenValue % 2 == 0 and seenValue > 0, "退出でオフラインと時刻を書く")
+local reads = 0
+local function view()
+	return store.publicProfile(p.UserId, guilds.get(gid, true))
+end
+view()
+rt:run(1)
+local offline = view()
 assert(
 	not offline.online and offline.lastSeenAt > 0 and offline.message == "今日は夜9時ごろ来ます",
-	"退出後の最終接続時刻と保存済み本文"
+	"作者がいなくても、ギルドの記録の本文と最後のログインを見せる"
 )
 assert(ds:GetAsync("u_" .. p.UserId).migrationBackups["10:1"], "通常保存でも移行前の写しを保持")
+-- 作者がいないときはフィルターを呼ばない（呼ぶと失敗する。公式・11/13 A実機）
+rt.services.TextService.FilterStringAsync = function()
+	error("The sender must be connected to the current server")
+end
+local getAsync = ds.GetAsync
+function ds.GetAsync(self, key, ...)
+	if key == "u_" .. p.UserId then
+		reads += 1
+	end
+	return getAsync(self, key, ...)
+end
+for _ = 1, 20 do
+	rt:run(30)
+	assert(view().message == "今日は夜9時ごろ来ます", "作者不在でフィルターが使えなくても保存済みの本文を出す")
+end
+assert(reads == 0, "一覧の表示で他人の保存データを読まない（E-32②）")
+ds.GetAsync = getAsync
+-- 作者が戻ると通し直し、結果を保存とギルドの記録へ反映する
+local rejoined = rt:addPlayer("ReturningAuthor")
+local rejoinKey = "u_" .. rejoined.UserId
+rt.stores.data.PlayerData_v1[rejoinKey] =
+	{ version = 10, equipmentVersion = 1, gold = { free = 55, paid = 0 }, statusMessage = "保存済み", guildIds = { gid }, guildId = gid }
+assert(guilds.join(gid, rejoined.UserId, "ReturningAuthor"))
 rt.services.TextService.FilterStringAsync = function(_, _, author)
-	assert(author == p.UserId, "読み出しでも保存した作者のIDを使う")
+	assert(author == rejoined.UserId, "通し直しも作者本人のIDで")
 	return {
 		GetNonChatStringForBroadcastAsync = function()
 			return "再検査済み"
 		end,
 	}
 end
-rt:run(31)
-store.publicProfile(p.UserId)
-rt:run(1)
-assert(store.publicProfile(p.UserId).message == "再検査済み", "保存済み本文は読み出し時に再フィルターする")
-rt.services.TextService.FilterStringAsync = function()
-	error("filter unavailable on retrieval")
-end
-rt:run(31)
-store.publicProfile(p.UserId)
-rt:run(1)
-assert(store.publicProfile(p.UserId).message == "", "読み出しのフィルター障害では本文を出さない")
-assert(ds:GetAsync("u_" .. p.UserId).statusMessage == "今日は夜9時ごろ来ます", "表示失敗で保存した本文を消さない")
-local rejoined = rt:addPlayer("ReturningAuthor")
-local rejoinKey = "u_" .. rejoined.UserId
-rt.stores.data.PlayerData_v1[rejoinKey] = { version = 10, equipmentVersion = 1, gold = { free = 55, paid = 0 }, statusMessage = "保存済み" }
 local reloaded = store.load(rejoined)
-assert(reloaded and reloaded.statusMessage == "保存済み", "再接続時のフィルター障害でも永続本文を保持")
+rt:run(1)
+assert(reloaded and reloaded.statusMessage == "再検査済み", "ログインで通し直した結果を保存する")
 assert(
-	store.publicProfile(rejoined.UserId).message == "" and rejoined:GetAttribute("ProfileMessage") == "",
-	"再接続で未検査の保存本文を公開しない"
+	store.publicProfile(rejoined.UserId).message == "再検査済み" and rejoined:GetAttribute("ProfileMessage") ~= nil,
+	"在室中は今回通した本文"
 )
-assert(rt:invokeServer("PlayerMessage", rejoined, "get").text == "", "取得の応答も今回の検査を通った本文だけ")
+assert(guilds.get(gid, true).profileMessages[tostring(rejoined.UserId)] == "再検査済み", "通し直した結果をギルドの記録へ写す")
 assert(store.release(rejoined))
 rt:removePlayer(rejoined)
+-- ログインの通し直しに失敗したら、前に通った保存済みの本文を使う（未検査の本文ではない）
+local again = rt:addPlayer("FilterDownAuthor")
+rt.stores.data.PlayerData_v1["u_" .. again.UserId] =
+	{ version = 10, equipmentVersion = 1, gold = { free = 1, paid = 0 }, statusMessage = "前に通った本文" }
+rt.services.TextService.FilterStringAsync = function()
+	error("filter unavailable")
+end
+local kept = store.load(again)
+assert(
+	kept and kept.statusMessage == "前に通った本文" and store.publicProfile(again.UserId).message == "前に通った本文",
+	"通し直しの障害では保存済みの本文を保持して表示"
+)
+assert(store.release(again))
+rt:removePlayer(again)
 local departing = rt:addPlayer("DepartDuringFilter")
 rt.stores.data.PlayerData_v1["u_" .. departing.UserId] = { version = 10, equipmentVersion = 1, gold = { free = 66, paid = 0 }, statusMessage = "退出前" }
 rt.services.TextService.FilterStringAsync = function()
@@ -120,8 +167,18 @@ rt.services.TextService.FilterStringAsync = function()
 end
 assert(store.load(departing) == nil and store.get(departing) == nil, "再フィルター中に退出した人を読み込み済みに戻さない")
 assert(ds:GetAsync("u_" .. departing.UserId).lock == nil, "再フィルター中の退出では保存ロックを解放する")
+-- 削除の依頼：本人のデータ、ギルドの記録の本文、すべてのギルドの在席の記録を消す
 assert(store.erase(p.UserId))
-assert(store.publicProfile(p.UserId).message == "", "削除した人のキャッシュを残さない")
+assert(guilds.eraseUserEverywhere(p.UserId))
+assert(store.publicProfile(p.UserId, guilds.get(gid, true)).message == "", "削除した人の本文を出さない")
+assert((guilds.get(gid, true).profileMessages or {})[tostring(p.UserId)] == nil, "ギルドの記録の本文も消す")
+assert(rt.stores.data["GuildSeen_v1_" .. gid][tostring(p.UserId)] == nil, "在席と最後のログインの記録も消す")
 assert(ds:GetAsync("u_" .. p.UserId) == nil, "本文と移行前の写しを同じ現在キーごと削除")
+-- 脱退すると、そのギルドの記録から本文と在席を消す
+assert(guilds.leave(gid, rejoined.UserId))
+assert((guilds.get(gid, true).profileMessages or {})[tostring(rejoined.UserId)] == nil, "脱退で本文を消す")
+assert(rt.stores.data["GuildSeen_v1_" .. gid][tostring(rejoined.UserId)] == nil, "脱退で在席の記録を消す")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS 公開メッセージ：版9→10の写し・伏せ字・障害保護・上限・削除・限定公開・最終接続")
+print(
+	"PASS 公開メッセージ：版9→10の写し・伏せ字・障害保護・上限・作者不在の表示・通し直し・他人の保存を読まない・削除・脱退"
+)

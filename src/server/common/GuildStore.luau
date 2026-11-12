@@ -44,6 +44,7 @@ export type Guild = {
 	recruitPublished: boolean?,
 	recruitMessage: string?,
 	discussion: { { userId: number, name: string, text: string, at: number } }?,
+	profileMessages: { [string]: string }?, -- userId → メンバーの公開メッセージ（書いたときにフィルター済み。#374・D-19）
 	weekly: { week: number, points: number }?, -- 今週の戦功（週間ランキング。設計書 11.5 D-6）
 	recentMatches: { string }?, -- 反映済みの試合ID（新しい順・最大 RECENT_MATCHES 件）。同じ結果を二重に足さない
 	createdAt: number,
@@ -55,6 +56,7 @@ export type Guild = {
 }
 
 local GuildStore = {}
+local GuildPresence = require(script.Parent.GuildPresence)
 local function cleanName(name: string): string
 	return string.match(name, "^%s*(.-)%s*$") or ""
 end
@@ -688,6 +690,9 @@ end
 local function removeMember(g: Guild, userId: number)
 	local uid = tostring(userId)
 	g.members[uid] = nil
+	if g.profileMessages then
+		g.profileMessages[uid] = nil
+	end
 	g.memberCount = math.max(0, g.memberCount - 1)
 	if g.roles then
 		g.roles[uid] = nil
@@ -729,6 +734,9 @@ function GuildStore.eraseUser(id: string, userId: number): (boolean, string?)
 		end
 		if g.perms then
 			g.perms[uid] = nil
+		end
+		if g.profileMessages then
+			g.profileMessages[uid] = nil
 		end
 		if g.discussion then
 			for i = #g.discussion, 1, -1 do
@@ -795,12 +803,17 @@ function GuildStore.eraseUserEverywhere(userId: number): boolean
 		if not readOk then
 			return false
 		end
+		-- 在席と最後のログイン（GuildSeen_v1_<id>）は、抜けたギルドにも残りうるので全ギルドで消す
+		if not GuildPresence.erase(id, userId) then
+			return false
+		end
 		if g then
 			local found = g.ownerId == userId
 				or g.members[uid] ~= nil
 				or (g.pending and g.pending[uid] ~= nil)
 				or (g.roles and g.roles[uid] ~= nil)
 				or (g.perms and g.perms[uid] ~= nil)
+				or (g.profileMessages and g.profileMessages[uid] ~= nil)
 			for _, post in ipairs(g.discussion or {}) do
 				if post.userId == userId then
 					found = true
@@ -857,7 +870,7 @@ function GuildStore.eraseUserEverywhere(userId: number): boolean
 end
 
 function GuildStore.leave(id: string, userId: number): (boolean, string?)
-	return mutate(id, function(g)
+	local ok, err = mutate(id, function(g)
 		if not g.members[tostring(userId)] then
 			return "guild.notMember"
 		end
@@ -880,11 +893,15 @@ function GuildStore.leave(id: string, userId: number): (boolean, string?)
 		removeMember(g, userId)
 		return nil
 	end)
+	if ok then
+		GuildPresence.forget(id, userId)
+	end
+	return ok, err
 end
 
 -- 追放（D-3 の仮決定：マスターは誰でも、サブリーダーはメンバーだけ）
 function GuildStore.kick(id: string, actorId: number, targetId: number): (boolean, string?)
-	return mutate(id, function(g)
+	local ok, err = mutate(id, function(g)
 		local actor = GuildStore.role(g, actorId)
 		local target = GuildStore.role(g, targetId)
 		if target == nil then
@@ -898,6 +915,28 @@ function GuildStore.kick(id: string, actorId: number, targetId: number): (boolea
 			return nil
 		end
 		return "guild.noPermission"
+	end)
+	if ok then
+		GuildPresence.forget(id, targetId)
+	end
+	return ok, err
+end
+
+-- メンバーの公開メッセージ（PlayerStoreが、書いた直後と作者のログインで違うときだけ呼ぶ）。text はフィルター済み
+function GuildStore.setProfileMessage(id: string, userId: number, text: string): (boolean, string?)
+	return mutate(id, function(g)
+		local uid = tostring(userId)
+		if not g.members[uid] then
+			return "guild.notMember"
+		end
+		local messages: { [string]: string } = g.profileMessages or {}
+		if text ~= "" then
+			messages[uid] = text
+		else
+			messages[uid] = nil
+		end
+		g.profileMessages = messages
+		return nil
 	end)
 end
 
@@ -1353,6 +1392,7 @@ function GuildStore.dissolve(id: string, actorId: number): (boolean, string?)
 		g.roles = {}
 		g.perms = {}
 		g.discussion = nil
+		g.profileMessages = nil
 		g.notice = nil
 		g.noticeAt = nil
 		g.recruitPublished = nil
@@ -1665,7 +1705,7 @@ function GuildStore.summary(g: Guild): { [string]: any }
 			userId = userId,
 			name = name,
 			role = GuildStore.role(g, userId),
-			publicProfile = require(script.Parent.PlayerStore).publicProfile(userId),
+			publicProfile = require(script.Parent.PlayerStore).publicProfile(userId, g),
 			open = p.open == true,
 			approve = p.approve == true,
 			report = p.report == true,

@@ -61,6 +61,7 @@ try {
     Invoke-Check lune @('run', 'tests/system_equipment.luau')
     Invoke-Check lune @('run', 'tests/sim_profile_version.luau')
     Invoke-Check lune @('run', 'tests/sim_profile_message.luau')
+    Invoke-Check lune @('run', 'tests/sim_guild_public_reads.luau')
     Invoke-Check lune @('run', 'tests/sim_profile_message_ui.luau', 'phone')
     Invoke-Check lune @('run', 'tests/sim_profile_message_ui.luau', 'pad')
     Invoke-Check lune @('run', 'tests/sim_migration_backup.luau')

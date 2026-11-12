@@ -59,6 +59,7 @@ done
 "$T/lune" run tests/system_equipment.luau
 "$T/lune" run tests/sim_profile_version.luau
 "$T/lune" run tests/sim_profile_message.luau
+"$T/lune" run tests/sim_guild_public_reads.luau
 "$T/lune" run tests/sim_profile_message_ui.luau phone
 "$T/lune" run tests/sim_profile_message_ui.luau pad
 "$T/lune" run tests/sim_migration_backup.luau

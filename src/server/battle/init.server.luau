@@ -25,6 +25,8 @@ require(Common.Monetization).start()
 require(Common.GuildInvite).start()
 Travel.start()
 SettingsService.start()
+require(Common.ProfileMirror).start()
+require(Common.GuildPresence).start(PlayerStore.get, PlayerStore.Changed) -- ギルドの一覧の在席と最後のログイン（#374）
 require(Common.GuardLog).start()
 PinService.start()
 MatchService.start()

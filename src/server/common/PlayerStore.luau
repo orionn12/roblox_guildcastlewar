@@ -74,11 +74,13 @@ local eraseTokens: { [number]: string } = {}
 local committedClaims: { [number]: string } = {}
 local beforeRelease: { (Player) -> () } = {}
 local publicMessages: { [Player]: string } = {}
-local publicCache: { [number]: { at: number, value: any } } = {}
-local publicLoading: { [number]: boolean } = {}
-local publicEpoch: { [number]: number } = {}
 local publicEvent = Instance.new("BindableEvent")
 PlayerStore.PublicChanged = publicEvent.Event
+-- 11/13 Claude：他人の保存データは読まない。メッセージはギルドの記録、在席はGuildPresenceから出す（E-32・D-19）
+local GuildPresence = require(script.Parent.GuildPresence)
+GuildPresence.Changed:Connect(function()
+	publicEvent:Fire(0)
+end)
 local changedEvent = Instance.new("BindableEvent")
 PlayerStore.Changed = changedEvent.Event -- (player, data)
 
@@ -96,13 +98,31 @@ end
 
 local DATA_VERSION = SystemProfile.Version
 
--- 保存した本文も、今回の読み出しで通った結果だけを他人へ渡す。障害で保存値は消さない。
+-- 本文は書いたとき（作者がいる）にフィルターを通した結果だけを保存する。作者がこのサーバーに入るたびに
+-- 通し直し、フィルターの更新を反映する。通し直しに失敗したら、前に通った保存済みの結果を使う。
+-- FilterStringAsync は作者が同じサーバーにいないと失敗する（公式・11/13 A実機）。11/13ユーザー決定：
+-- 作者がいないときは保存済みのフィルター済み本文をそのまま見せてよい（D-19）。
 local function filteredMessage(text: any, userId: number): string
 	if type(text) ~= "string" or text == "" then
 		return ""
 	end
 	local ok, result = require(script.Parent.TextFilter).forBroadcast(text, userId, true)
-	return if ok then result else ""
+	return if ok then result else text
+end
+
+-- 所属ギルドの記録の本文をそろえる処理（ProfileMirror）へ知らせる。GuildStoreとの循環参照を避ける
+local messageEvent = Instance.new("BindableEvent")
+PlayerStore.MessageChanged = messageEvent.Event -- (userId, guildIds, text)
+local function mirrorMessage(userId: number, guildIds: { string }, text: string)
+	messageEvent:Fire(userId, guildIds, text)
+end
+
+local function guildIdsOf(data: Data): { string }
+	local ids = table.clone(data.guildIds or {})
+	if data.guildId ~= "" and not table.find(ids, data.guildId) then
+		table.insert(ids, data.guildId)
+	end
+	return ids
 end
 
 local function newerFormat(data: any): boolean
@@ -368,8 +388,11 @@ function PlayerStore.load(player: Player): Data?
 		return nil
 	end
 	data.lastSeenAt = now()
+	data.statusMessage = message -- 通し直した結果（次の保存で残す）
 	publicMessages[player] = message
 	profiles[player] = data
+	GuildPresence.clearErased(player.UserId)
+	mirrorMessage(player.UserId, guildIdsOf(data), message)
 	changedEvent:Fire(player, data)
 	return data
 end
@@ -378,44 +401,24 @@ function PlayerStore.get(player: Player): Data?
 	return if releasing[player] then nil else profiles[player]
 end
 
--- 公開項目だけ。保存のロックを使い、別サーバーの在室も90秒以内の更新で判定する。
-function PlayerStore.publicProfile(userId: number): any
+-- 公開項目だけ。このサーバーにいる人は今回通した本文、いない人はギルドの記録の本文（書いたときに通したもの）。
+-- 在席と最後のログインはギルドごとの GuildPresence（他人の保存データは読まない）。
+function PlayerStore.publicProfile(userId: number, guild: any?): any
 	if erasing[userId] then
 		return { message = "", online = false, lastSeenAt = 0 }
 	end
 	local player = Players:GetPlayerByUserId(userId)
 	local data = if player then PlayerStore.get(player) else nil
 	if data then
-		return { message = publicMessages[player] or "", lastSeenAt = now(), online = true }
+		return { message = publicMessages[player :: Player] or "", lastSeenAt = now(), online = true }
 	end
-	local cached = publicCache[userId]
-	if (not cached or now() - cached.at >= Config.PublicProfileCacheSeconds) and not publicLoading[userId] then
-		publicLoading[userId] = true
-		local epoch = publicEpoch[userId] or 0
-		task.spawn(function()
-			local ok, raw = pcall(function()
-				return if store then store:GetAsync("u_" .. userId) else nil
-			end)
-			if (publicEpoch[userId] or 0) ~= epoch or erasing[userId] then
-				publicLoading[userId] = nil
-				return
-			end
-			local value = { message = "", online = false, lastSeenAt = 0 }
-			if ok and type(raw) == "table" and raw.erasing == nil then
-				value.lastSeenAt = if type(raw.lastSeenAt) == "number" then raw.lastSeenAt else 0
-				value.online = type(raw.lock) == "table" and type(raw.lock.at) == "number" and now() - raw.lock.at < LOCK_STALE_SECONDS
-				value.message = if raw.version == DATA_VERSION then filteredMessage(raw.statusMessage, userId) else ""
-			end
-			-- フィルターもyieldするため、その間の削除をもう一度確認する。
-			publicLoading[userId] = nil
-			if (publicEpoch[userId] or 0) ~= epoch or erasing[userId] then
-				return
-			end
-			publicCache[userId] = { at = now(), value = value }
-			publicEvent:Fire(userId)
-		end)
+	local message = ""
+	if type(guild) == "table" and type(guild.profileMessages) == "table" then
+		local text = guild.profileMessages[tostring(userId)]
+		message = if type(text) == "string" then text else ""
 	end
-	return if cached then table.clone(cached.value) else { message = "", online = false, lastSeenAt = 0 }
+	local presence = GuildPresence.of(if type(guild) == "table" then guild.id else nil, userId)
+	return { message = message, online = presence.online, lastSeenAt = presence.seenAt }
 end
 
 -- データを変更する。fn の中で data を書き換える
@@ -510,6 +513,7 @@ function PlayerStore.setMessage(player: Player, text: string): boolean
 	if ok and profiles[player] == data and not erasing[player.UserId] then
 		data.statusMessage = text
 		publicMessages[player] = text
+		mirrorMessage(player.UserId, guildIdsOf(data), text)
 		changedEvent:Fire(player, data)
 	end
 	return ok
@@ -561,8 +565,6 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 	local removed = false
 	local token = resumeToken or eraseTokens[userId] or HttpService:GenerateGUID(false)
 	erasing[userId] = true
-	publicEpoch[userId] = (publicEpoch[userId] or 0) + 1
-	publicCache[userId] = nil
 	publicEvent:Fire(userId)
 	-- 保存成功後に通信だけ失敗する場合も、次の再試行で同じ削除権を確認できるよう先に保持（明示再開トークン指定時は自分のトークンを上書きしない）。
 	if resumeToken == nil then

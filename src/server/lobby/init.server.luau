@@ -59,6 +59,8 @@ if not room and not postLobby and not game:GetService("RunService"):IsStudio() a
 	end
 end
 SettingsService.start()
+require(Common.ProfileMirror).start()
+require(Common.GuildPresence).start(PlayerStore.get, PlayerStore.Changed) -- ギルドの一覧の在席と最後のログイン（#374）
 Monetization.start()
 Matchmaker.start()
 LobbyService.start()
