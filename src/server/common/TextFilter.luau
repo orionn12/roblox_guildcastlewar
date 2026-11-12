@@ -7,7 +7,7 @@ local TextService = game:GetService("TextService")
 local TextFilter = {}
 
 -- 全員に見せる文字として通す。伏せ字（#）になった場合や失敗した場合は使わせない
-function TextFilter.forBroadcast(text: string, fromUserId: number): (boolean, string)
+function TextFilter.forBroadcast(text: string, fromUserId: number, allowHashes: boolean?): (boolean, string)
 	local trimmed = string.gsub(text, "^%s+", "")
 	trimmed = string.gsub(trimmed, "%s+$", "")
 	if trimmed == "" then
@@ -24,7 +24,7 @@ function TextFilter.forBroadcast(text: string, fromUserId: number): (boolean, st
 		return false, "filter.failed"
 	end
 	local filtered = result :: string
-	if string.find(filtered, "#", 1, true) and not string.find(trimmed, "#", 1, true) then
+	if not allowHashes and string.find(filtered, "#", 1, true) and not string.find(trimmed, "#", 1, true) then
 		return false, "filter.blocked"
 	end
 	return true, filtered

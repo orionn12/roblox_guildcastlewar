@@ -123,7 +123,7 @@ assert(recovery.inspect(userId, "missing") == nil, "失われた過去版を初�
 assert(recovery.versions(0) == nil and recovery.versions(math.huge) == nil, "不正UserIdは読込前に拒否")
 local migrated = store.prepareRecovery({ version = 1, tickets = { free = 3, paid = 2 } })
 assert(
-	migrated and migrated.version == 9 and migrated.gold.free == 300 and migrated.gold.paid == 200,
+	migrated and migrated.version == 10 and migrated.gold.free == 300 and migrated.gold.paid == 200,
 	"旧形式の復旧でも購入由来通貨を失わない"
 )
 for _, invalid in

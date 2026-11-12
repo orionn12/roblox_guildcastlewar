@@ -68,69 +68,85 @@ local function renderMember(list: Instance, g: { [string]: any }, m: { [string]:
 	Ui.padding(box, 6)
 	Ui.list(box, 4)
 
-	local isOnline = Players:GetPlayerByUserId(m.userId) ~= nil
-	local statusText = if isOnline then L("guild.memberOnline") else L("guild.memberOffline")
-	local statusColor = if isOnline then T.good else T.subtext
-
-	local titleRow = Ui.frame(box, { Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1 })
+	local manageable = m.userId ~= myId
+		and leader
+		and (
+			(m.role == "master" and myRole == "sub" and g.canPromote)
+			or (m.role ~= "master" and (myRole == "master" or m.role == "member" or m.role == "recruiter"))
+		)
+	local public = m.publicProfile or {}
+	local online = public.online == true or Players:GetPlayerByUserId(m.userId) ~= nil
+	local elapsed = math.max(0, State.serverNow() - (public.lastSeenAt or 0))
+	local when = if not public.lastSeenAt or public.lastSeenAt <= 0
+		then L("guild.seenUnknown")
+		elseif elapsed >= 30 * 86400 then L("guild.seenLong")
+		elseif elapsed >= 86400 then L("guild.seenDays", { n = math.floor(elapsed / 86400) })
+		elseif elapsed >= 3600 then L("guild.seenHours", { n = math.floor(elapsed / 3600) })
+		else L("guild.seenMinutes", { n = math.floor(elapsed / 60) })
+	local titleRow = Ui.frame(box, { Name = "GuildMemberHeader", Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 1 })
+	local reserve = if manageable then 68 else 0
 	Ui.text(titleRow, `{m.name}  {L("guild.role." .. m.role)}`, {
-		Position = UDim2.new(0, 0, 0, 0),
-		Size = UDim2.new(1, -110, 1, 0),
-		TextSize = 14,
+		Name = "GuildMemberName",
+		Size = UDim2.new(0.52, -reserve / 2 - 4, 1, 0),
+		TextSize = 13,
 		Font = T.bold,
+		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	Ui.text(titleRow, statusText, {
+	local status = Ui.text(titleRow, if online then L("guild.memberOnline") else L("guild.memberOfflineSince", { when = when }), {
+		Name = "GuildMemberStatus",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 0),
-		Size = UDim2.new(0, 105, 1, 0),
+		Position = UDim2.new(1, -reserve - 4, 0, 0),
+		Size = UDim2.new(0.48, -reserve / 2 - 4, 1, 0),
 		TextSize = 12,
-		TextColor3 = statusColor,
+		TextScaled = true,
+		TextWrapped = false,
+		TextColor3 = if online then T.good else T.subtext,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
-
-	if m.role == "master" and g.ownerActiveAt then
-		local serverNow = State.serverNow()
-		local elapsed = math.max(0, serverNow - g.ownerActiveAt)
-		local days = math.floor(elapsed / 86400)
-		local activityText = if g.canPromote
-			then L("guild.masterInactiveWarn")
-			elseif days >= 1 then L("guild.masterActiveDays", { days = days })
-			else L("guild.masterActiveRecent")
-		local activityColor = if g.canPromote then T.bad else T.subtext
-		Ui.text(box, activityText, {
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MinTextSize, limit.MaxTextSize, limit.Parent = 8, 12, status
+	if type(public.message) == "string" and public.message ~= "" then
+		local preview = Ui.button(box, public.message, function()
+			local screen = box:FindFirstAncestorOfClass("ScreenGui") :: ScreenGui
+			local _, body = Ui.panel(screen, L("profile.messageTitle"))
+			Ui.text(body, m.name .. "\n\n" .. public.message, { Size = UDim2.fromScale(1, 1), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
+		end, {
+			Name = "GuildMemberMessage",
+			Size = UDim2.new(1, 0, 0, 28),
+			LayoutOrder = 2,
 			TextSize = 12,
-			TextColor3 = activityColor,
-			Font = if g.canPromote then T.bold else T.font,
+			BackgroundTransparency = 1,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextWrapped = false,
 		})
+		preview:SetAttribute("FullText", public.message)
 	end
-
-	if m.userId == myId then
-		return
-	end
-	if not leader then
-		return
-	end
-	-- 操作できる相手だけ開閉を付け、一覧の初期表示は情報だけにする。
-	local manageable = (m.role == "master" and myRole == "sub" and g.canPromote)
-		or (m.role ~= "master" and (myRole == "master" or m.role == "member" or m.role == "recruiter"))
 	if not manageable then
 		return
 	end
 	local memberKey = g.id .. ":" .. tostring(m.userId)
 	local toggle: TextButton? = nil
 	local row: Frame
-	toggle = Ui.button(box, L(if expandedMembers[memberKey] then "guild.actionsClose" else "guild.actionsOpen"), function()
+	toggle = Ui.button(titleRow, L(if expandedMembers[memberKey] then "guild.actionsClose" else "guild.actionsOpen"), function()
 		local opened = not expandedMembers[memberKey]
 		expandedMembers[memberKey] = opened
 		row.Visible = opened
 		if toggle then
 			toggle.Text = L(if opened then "guild.actionsClose" else "guild.actionsOpen")
 		end
-	end, { Name = "GuildMemberToggle_" .. tostring(m.userId), Size = UDim2.new(1, 0, 0, 44), TextSize = 16 })
+	end, {
+		Name = "GuildMemberToggle_" .. tostring(m.userId),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromOffset(64, 44),
+		TextSize = 12,
+	})
 	row = Ui.frame(box, {
 		Visible = expandedMembers[memberKey] == true,
 		Name = "GuildMemberActions",
+		LayoutOrder = 3,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
@@ -292,19 +308,19 @@ local function renderGuildDetail(list: Instance, g: { [string]: any }, nextOrder
 	if g.canApprove and #(g.pending or {}) > 0 then
 		section(list, L("guild.requests", { n = #g.pending }), nextOrder())
 		for _, req in g.pending do
-			local row = Ui.frame(list, { Size = UDim2.new(1, 0, 0, 76), BackgroundColor3 = T.panel, LayoutOrder = nextOrder() })
+			local row = Ui.frame(list, { Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = T.panel, LayoutOrder = nextOrder() })
 			Ui.corner(row, 6)
 			Ui.text(
 				row,
 				L("guild.applicationMessage", { name = req.name, text = req.message or "" }),
-				{ Position = UDim2.new(0, 10, 0, 0), Size = UDim2.new(1, -200, 1, 0), Font = T.bold }
+				{ Position = UDim2.new(0, 10, 0, 0), Size = UDim2.new(1, -20, 0, 38), Font = T.bold, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd }
 			)
 			Ui.button(row, L("guild.approve"), function()
 				State.request("decideRequest", { userId = req.userId, accept = true, guildId = g.id })
-			end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -96, 0.5, 0), Size = UDim2.new(0, 86, 0, 32), BackgroundColor3 = T.good })
+			end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0.5, -4, 0, 65), Size = UDim2.new(0.5, -12, 0, 44), BackgroundColor3 = T.good })
 			Ui.button(row, L("guild.reject"), function()
 				State.request("decideRequest", { userId = req.userId, accept = false, guildId = g.id })
-			end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.new(0, 86, 0, 32), BackgroundColor3 = T.bad })
+			end, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0, 65), Size = UDim2.new(0.5, -12, 0, 44), BackgroundColor3 = T.bad })
 		end
 	end
 

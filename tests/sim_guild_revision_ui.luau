@@ -84,6 +84,14 @@ assert(
 	screen:FindFirstChild("GuildDiscussionBox", true) and screen:FindFirstChild("RecruitmentMessageBox", true),
 	"discussion and recruitment have separate fields"
 )
+for _, header in screen:GetDescendants() do
+	if header.Name == "GuildMemberHeader" then
+		local name = header:FindFirstChild("GuildMemberName")
+		local status = header:FindFirstChild("GuildMemberStatus")
+		assert(name and status and not name.TextWrapped and not status.TextWrapped, "名前/役職/状況は同じ一行")
+	end
+end
+assert(not screen:FindFirstChild("ProfileMessageInput", true), "ギルドの編集内にメッセージ入力欄を置かない")
 local actions = screen:FindFirstChild("GuildMemberActions", true)
 assert(actions and not actions.Visible, "一覧の操作は初期状態では閉じる")
 rt:click(screen:FindFirstChild("GuildMemberToggle_999002", true))
@@ -140,7 +148,7 @@ for _, role in { "master", "sub", "recruiter", "member" } do
 		assert((toggle ~= nil) == allowed, role .. "→" .. targetRole .. " 権限外の開閉ボタンも出さない")
 		if toggle then
 			rt:click(toggle)
-			local row = toggle.Parent:FindFirstChild("GuildMemberActions")
+			local row = toggle.Parent.Parent:FindFirstChild("GuildMemberActions")
 			assert(row.Visible, "操作の対象者だけを開く")
 			for _, button in row:GetChildren() do
 				if button:IsA("TextButton") and role == "sub" then

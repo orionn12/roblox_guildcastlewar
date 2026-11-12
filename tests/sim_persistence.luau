@@ -118,7 +118,7 @@ do
 	record.stats.damage = 5432
 	record.lock = { jobId = "dead-server", at = rt.baseTime - 100 }
 	local data = store.load(p)
-	assert(data and data.version == 9, "personal progression and four-slot migration version")
+	assert(data and data.version == 10, "personal progression and four-slot migration version")
 	assert(data.xp == nil and data.achievements == nil and data.title == nil, "legacy progression removed")
 	assert(data.gold.free == 321 and data.gold.paid == 123, "both balances preserved without achievement payout")
 	assert(data.retiredItems.oldWeapon and data.receipts[1] == "paid-before-migration", "equipment and paid receipt preserved")
@@ -152,7 +152,7 @@ do
 	}
 	record.lock = { jobId = "dead-server", at = rt.baseTime - 100 }
 	local data = store.load(p)
-	assert(data and data.version == 9 and data.activeSet == 2, "migration retains active set")
+	assert(data and data.version == 10 and data.activeSet == 2, "migration retains active set")
 	assert(#data.equipmentSets == 3 and data.equipmentSets[2].label == nil, "3セットを保持し廃止したメモを撤去")
 	for _, set in data.equipmentSets do
 		assert(#set.loadout.actives == 4 and #set.loadout.passives == 4, "all saved presets migrated to four slots")
@@ -195,7 +195,7 @@ do
 	}
 	record.lock = { jobId = "dead-server", at = rt.baseTime - 100 }
 	local data = store.load(p)
-	assert(data and data.version == 9 and data.activeSet == 3, "5枠移行でも選択中セットを維持")
+	assert(data and data.version == 10 and data.activeSet == 3, "5枠移行でも選択中セットを維持")
 	for _, set in data.equipmentSets do
 		assert(#set.loadout.actives == 4 and #set.loadout.passives == 4 and set.label == nil, "魔法装備も4枠・メモ撤去")
 		assert(set.loadout.actives[3] == "gstaff_meteor" and set.loadout.actives[4] == "gstaff_water", "既存の隕石装備を共用枠に保持")

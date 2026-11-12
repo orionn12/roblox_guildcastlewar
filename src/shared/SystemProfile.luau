@@ -18,7 +18,7 @@ local function remap(source: any): any
 	return result
 end
 local Profile = {}
-Profile.Version = 9
+Profile.Version = 10
 Profile.EquipmentVersion = 1
 function Profile.migrate(source: any, catalog: Equipment.Catalog, discardedIds: { [string]: boolean }): (any?, string?)
 	if type(source) ~= "table" then

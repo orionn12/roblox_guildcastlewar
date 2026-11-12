@@ -36,6 +36,7 @@ Net.Events = {
 }
 
 Net.Functions = {
+	"PlayerMessage", -- メニュー内の自分の公開メッセージ（文字フィルター必須）
 	"FriendInvite",
 	"Operations",
 	"AdminRoom",

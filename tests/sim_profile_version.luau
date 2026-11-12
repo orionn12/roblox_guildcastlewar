@@ -9,7 +9,7 @@ local ds = rt.stores.data.PlayerData_v1
 local newer = rt:addPlayer("NewFormat")
 local newKey = "u_" .. newer.UserId
 ds[newKey] = {
-	version = 10,
+	version = 11,
 	equipmentVersion = 1,
 	gold = { free = 777, paid = 10 },
 	points = 50,
@@ -22,14 +22,14 @@ assert(store.load(newer) == nil and newer.Parent == nil, "新形式を扱えな�
 assert(serde.encode("json", ds[newKey]) == snapshot, "読み込み拒否で通貨/購入履歴/装備/ロックを変えない")
 local current = rt:addPlayer("CurrentFormat")
 local loaded = store.load(current)
-assert(loaded and loaded.version == 9, "現在の形式は通常どおり読み込める")
+assert(loaded and loaded.version == 10, "現在の形式は通常どおり読み込める")
 store.update(current, function(data)
 	data.points = 15
 end)
 assert(store.save(current), "現在の形式は保存できる")
 local key = "u_" .. current.UserId
 -- 他の更新が新形式へ進んだ直後、古いメモリ上のプロフィールから保存を試す。
-ds[key].version = 10
+ds[key].version = 11
 ds[key].equipmentVersion = 1
 ds[key].newOnlyField = { passives = { "new-passive" } }
 local beforeSave = serde.encode("json", ds[key])

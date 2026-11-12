@@ -374,6 +374,9 @@ Config.CompanyCombat = {
 	SelfStatusResist = 0.1,
 }
 
+Config.ProfileMessageMaxLength = 50
+Config.PublicProfileCacheSeconds = 30
+
 Config.MigrationBackupRetentionSeconds = 30 * 24 * 60 * 60 -- 移行前の写しは30日間保持。
 
 return Config

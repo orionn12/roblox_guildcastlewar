@@ -114,7 +114,7 @@ local saved = profile.migrate({
 	guildName = "stealth_poison",
 }, catalog, {})
 assert(
-	saved.version == 9
+	saved.version == 10
 		and saved.items.trap_blast
 		and saved.retiredItems.trap_thorn
 		and saved.coins == 123

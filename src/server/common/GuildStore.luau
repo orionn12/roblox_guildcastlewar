@@ -1665,6 +1665,7 @@ function GuildStore.summary(g: Guild): { [string]: any }
 			userId = userId,
 			name = name,
 			role = GuildStore.role(g, userId),
+			publicProfile = require(script.Parent.PlayerStore).publicProfile(userId),
 			open = p.open == true,
 			approve = p.approve == true,
 			report = p.report == true,

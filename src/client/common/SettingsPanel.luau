@@ -36,6 +36,9 @@ function SettingsPanel.open(screen: ScreenGui)
 		Ui.button(list, L("ops.feedback"), function()
 			require(script.Parent.OperationsPanel).feedback(screen)
 		end, { Name = "SettingsFeedback", LayoutOrder = 1000 })
+		Ui.button(list, L("profile.messageTitle"), function()
+			require(script.Parent.ProfileMessagePanel).open(screen)
+		end, { Name = "SettingsProfileMessage", LayoutOrder = 998 })
 		local order = 0
 		local function stepper(name: string, value: string)
 			order += 1

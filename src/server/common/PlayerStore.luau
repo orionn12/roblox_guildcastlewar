@@ -44,6 +44,8 @@ export type Data = {
 	pendingGuilds: { string }, -- 加入申請中のギルド一覧
 	stats: { matches: number, wins: number, kills: number, assists: number, captures: number, damage: number, support: number },
 	quests: Quests.State,
+	statusMessage: string, -- TextServiceを通した公開メッセージのみ
+	lastSeenAt: number,
 	settings: { [string]: any }, -- 設定（shared/Settings。設計書 11.8 U-1）
 	lastMatchDay: number,
 	lastDailyWinDay: number,
@@ -71,6 +73,12 @@ local erasing: { [number]: boolean } = {}
 local eraseTokens: { [number]: string } = {}
 local committedClaims: { [number]: string } = {}
 local beforeRelease: { (Player) -> () } = {}
+local publicMessages: { [Player]: string } = {}
+local publicCache: { [number]: { at: number, value: any } } = {}
+local publicLoading: { [number]: boolean } = {}
+local publicEpoch: { [number]: number } = {}
+local publicEvent = Instance.new("BindableEvent")
+PlayerStore.PublicChanged = publicEvent.Event
 local changedEvent = Instance.new("BindableEvent")
 PlayerStore.Changed = changedEvent.Event -- (player, data)
 
@@ -86,7 +94,16 @@ do
 	end
 end
 
-local DATA_VERSION = 9
+local DATA_VERSION = SystemProfile.Version
+
+-- 保存した本文も、今回の読み出しで通った結果だけを他人へ渡す。障害で保存値は消さない。
+local function filteredMessage(text: any, userId: number): string
+	if type(text) ~= "string" or text == "" then
+		return ""
+	end
+	local ok, result = require(script.Parent.TextFilter).forBroadcast(text, userId, true)
+	return if ok then result else ""
+end
 
 local function newerFormat(data: any): boolean
 	return type(data) == "table"
@@ -117,6 +134,8 @@ local function defaultData(): Data
 		pendingGuilds = {},
 		stats = { matches = 0, wins = 0, kills = 0, assists = 0, captures = 0, damage = 0, support = 0 },
 		quests = Quests.default(os.time()),
+		statusMessage = "",
+		lastSeenAt = 0,
 		settings = Settings.default() :: any,
 		lastMatchDay = 0,
 		lastDailyWinDay = 0,
@@ -308,6 +327,7 @@ local function saveToStore(userId: number, data: Data, release: boolean): boolea
 					return nil
 				end
 				local copy = MigrationBackup.retain(data, now(), Config.MigrationBackupRetentionSeconds) :: any
+				copy.lastSeenAt = now()
 				copy.lock = if release then nil else { jobId = game.JobId, at = now() }
 				return copy
 			end)
@@ -342,6 +362,13 @@ function PlayerStore.load(player: Player): Data?
 		saveToStore(player.UserId, data, true)
 		return nil
 	end
+	local message = filteredMessage(data.statusMessage, player.UserId)
+	if player.Parent ~= Players then
+		saveToStore(player.UserId, data, true)
+		return nil
+	end
+	data.lastSeenAt = now()
+	publicMessages[player] = message
 	profiles[player] = data
 	changedEvent:Fire(player, data)
 	return data
@@ -349,6 +376,46 @@ end
 
 function PlayerStore.get(player: Player): Data?
 	return if releasing[player] then nil else profiles[player]
+end
+
+-- 公開項目だけ。保存のロックを使い、別サーバーの在室も90秒以内の更新で判定する。
+function PlayerStore.publicProfile(userId: number): any
+	if erasing[userId] then
+		return { message = "", online = false, lastSeenAt = 0 }
+	end
+	local player = Players:GetPlayerByUserId(userId)
+	local data = if player then PlayerStore.get(player) else nil
+	if data then
+		return { message = publicMessages[player] or "", lastSeenAt = now(), online = true }
+	end
+	local cached = publicCache[userId]
+	if (not cached or now() - cached.at >= Config.PublicProfileCacheSeconds) and not publicLoading[userId] then
+		publicLoading[userId] = true
+		local epoch = publicEpoch[userId] or 0
+		task.spawn(function()
+			local ok, raw = pcall(function()
+				return if store then store:GetAsync("u_" .. userId) else nil
+			end)
+			if (publicEpoch[userId] or 0) ~= epoch or erasing[userId] then
+				publicLoading[userId] = nil
+				return
+			end
+			local value = { message = "", online = false, lastSeenAt = 0 }
+			if ok and type(raw) == "table" and raw.erasing == nil then
+				value.lastSeenAt = if type(raw.lastSeenAt) == "number" then raw.lastSeenAt else 0
+				value.online = type(raw.lock) == "table" and type(raw.lock.at) == "number" and now() - raw.lock.at < LOCK_STALE_SECONDS
+				value.message = if raw.version == DATA_VERSION then filteredMessage(raw.statusMessage, userId) else ""
+			end
+			-- フィルターもyieldするため、その間の削除をもう一度確認する。
+			publicLoading[userId] = nil
+			if (publicEpoch[userId] or 0) ~= epoch or erasing[userId] then
+				return
+			end
+			publicCache[userId] = { at = now(), value = value }
+			publicEvent:Fire(userId)
+		end)
+	end
+	return if cached then table.clone(cached.value) else { message = "", online = false, lastSeenAt = 0 }
 end
 
 -- データを変更する。fn の中で data を書き換える
@@ -426,6 +493,28 @@ function PlayerStore.save(player: Player, release: boolean?): boolean
 	return ok
 end
 
+-- 他の保存/退出と直列化し、保存成功後に公開メッセージだけ反映する。
+function PlayerStore.setMessage(player: Player, text: string): boolean
+	while saving[player] do
+		task.wait(0.05)
+	end
+	local data = PlayerStore.get(player)
+	if not data or erasing[player.UserId] then
+		return false
+	end
+	saving[player] = true
+	local candidate = copyData(data)
+	candidate.statusMessage = text
+	local ok = saveToStore(player.UserId, candidate, false)
+	saving[player] = nil
+	if ok and profiles[player] == data and not erasing[player.UserId] then
+		data.statusMessage = text
+		publicMessages[player] = text
+		changedEvent:Fire(player, data)
+	end
+	return ok
+end
+
 -- テレポート直前などに呼ぶ：保存してロックを外す
 function PlayerStore.release(player: Player): boolean
 	while saving[player] do
@@ -443,6 +532,7 @@ function PlayerStore.release(player: Player): boolean
 	local ok = saveToStore(player.UserId, copyData(data), true)
 	if ok then
 		profiles[player] = nil
+		publicMessages[player] = nil
 	end
 	saving[player] = nil
 	releasing[player] = nil
@@ -471,6 +561,9 @@ function PlayerStore.erase(userId: number, beforeDelete: (({ string }) -> boolea
 	local removed = false
 	local token = resumeToken or eraseTokens[userId] or HttpService:GenerateGUID(false)
 	erasing[userId] = true
+	publicEpoch[userId] = (publicEpoch[userId] or 0) + 1
+	publicCache[userId] = nil
+	publicEvent:Fire(userId)
 	-- 保存成功後に通信だけ失敗する場合も、次の再試行で同じ削除権を確認できるよう先に保持（明示再開トークン指定時は自分のトークンを上書きしない）。
 	if resumeToken == nil then
 		eraseTokens[userId] = token

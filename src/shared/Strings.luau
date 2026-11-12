@@ -6,6 +6,21 @@
 type Entry = { ja: string, en: string }
 
 local S: { [string]: Entry } = {
+	["profile.messageTitle"] = { ja = "メッセージ", en = "Profile message" },
+	["profile.messageHint"] = {
+		ja = "近況などを50文字まで。ギルドの仲間に表示されます。空欄で保存すると消せます。",
+		en = "Up to 50 characters, visible to your guildmates. Save an empty message to remove it.",
+	},
+	["profile.messageSave"] = { ja = "メッセージを保存", en = "Save message" },
+	["profile.messageSaved"] = { ja = "メッセージを保存しました", en = "Message saved" },
+	["profile.messageTooLong"] = { ja = "改行なしの50文字以内で入力してください", en = "Use up to 50 characters without line breaks." },
+	["guild.memberOfflineSince"] = { ja = "オフライン（{when}）", en = "Offline ({when})" },
+	["guild.seenUnknown"] = { ja = "記録なし", en = "unknown" },
+	["guild.seenLong"] = { ja = "30日以上前", en = "30+ days ago" },
+	["guild.seenDays"] = { ja = "{n}日前", en = "{n}d ago" },
+	["guild.seenHours"] = { ja = "{n}時間前", en = "{n}h ago" },
+	["guild.seenMinutes"] = { ja = "{n}分前", en = "{n}m ago" },
+
 	["ops.previousDay"] = { ja = "前の日へ（過去7日）", en = "Previous day (last 7 days)" },
 	["ops.nextDay"] = { ja = "次の日へ", en = "Next day" },
 	["stats.connections"] = { ja = "接続回数", en = "Connections" },
@@ -876,8 +891,8 @@ local S: { [string]: Entry } = {
 	["guild.requests"] = { ja = "加入の申請（{n}件）", en = "Applications ({n})" },
 	["guild.approve"] = { ja = "承認", en = "Accept" },
 	["guild.reject"] = { ja = "却下", en = "Decline" },
-	["guild.actionsOpen"] = { ja = "操作を開く ▼", en = "Show actions ▼" },
-	["guild.actionsClose"] = { ja = "操作を閉じる ▲", en = "Hide actions ▲" },
+	["guild.actionsOpen"] = { ja = "▼編集", en = "▼Edit" },
+	["guild.actionsClose"] = { ja = "▲閉じる", en = "▲Close" },
 	["guild.members"] = { ja = "メンバー", en = "Members" },
 	["guild.role.master"] = { ja = "マスター", en = "Master" },
 	["guild.role.sub"] = { ja = "サブマスター", en = "Sub-master" },

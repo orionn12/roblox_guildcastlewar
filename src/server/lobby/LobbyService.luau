@@ -1488,9 +1488,33 @@ function LobbyService.start()
 		return result
 	end
 
+	local publicPending = false
+	local function refreshPublic()
+		if publicPending then
+			return
+		end
+		publicPending = true
+		task.delay(0.5, function()
+			publicPending = false
+			for _, p in Players:GetPlayers() do
+				LobbyService.pushProfile(p)
+			end
+		end)
+	end
+	PlayerStore.PublicChanged:Connect(refreshPublic)
+	local visibleMessages: { [Player]: string } = {}
+	Players.PlayerRemoving:Connect(function(player)
+		visibleMessages[player] = nil
+		refreshPublic()
+	end)
 	PlayerStore.Changed:Connect(function(player: Player)
 		GuildChat.prune(player)
 		LobbyService.pushProfile(player)
+		local data = PlayerStore.get(player)
+		if data and visibleMessages[player] ~= data.statusMessage then
+			visibleMessages[player] = data.statusMessage
+			refreshPublic()
+		end
 	end)
 	Matchmaker.Changed:Connect(function()
 		for _, p in Players:GetPlayers() do
