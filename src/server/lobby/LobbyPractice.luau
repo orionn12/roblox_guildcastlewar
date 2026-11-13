@@ -120,7 +120,8 @@ local function spawnDummy(folder: Instance, pos: Vector3)
 	if head then
 		local bb = Instance.new("BillboardGui")
 		bb.Name = "PracticeGui"
-		bb.Size = UDim2.new(0, 160, 0, 24)
+		-- Keep adjacent dummy labels apart at the PC client's minimum width.
+		bb.Size = UDim2.new(0, 120, 0, 24)
 		bb.StudsOffset = Vector3.new(0, 4.0, 0)
 		bb.AlwaysOnTop = true
 		bb.MaxDistance = 60
