@@ -387,7 +387,7 @@ function showTutorial()
 	end, { Name = "TutorialDeploy", BackgroundColor3 = T.accent, TextColor3 = Color3.new(0, 0, 0) })
 end
 
--- 前回の大戦の結果（10 分以内で、まだ出していないものだけ。11/9：入り直したときにもう一度出さない）
+-- 終了した大戦の結果だけ。途中退出の記録は精算用なので、入り直しても敗北画面を出さない。
 local resultShown = false
 local resultOpen = false
 local function showLastResult()
@@ -396,7 +396,7 @@ local function showLastResult()
 		return
 	end
 	local r = p.lastResult
-	if r.seen or State.serverNow() - (r.at or 0) > 600 then
+	if r.reason == "leftEarly" or r.seen or State.serverNow() - (r.at or 0) > 600 then
 		return
 	end
 	resultShown = true
