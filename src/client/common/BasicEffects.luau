@@ -282,7 +282,7 @@ function E.install(handlers: any, make: any)
 		TweenService:Create(disk, TweenInfo.new(d.duration), { Transparency = 1 }):Play()
 		local connection: RBXScriptConnection? = nil
 		connection = RunService.Heartbeat:Connect(function()
-			if not disk.Parent or (d.model and d.model:GetAttribute("DarkFieldUntil") == 0) then
+			if not disk.Parent or (d.model and (not d.model.Parent or d.model:GetAttribute("DarkFieldUntil") == 0)) then
 				disk:Destroy()
 				if connection then
 					connection:Disconnect()

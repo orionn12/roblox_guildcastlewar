@@ -95,5 +95,16 @@ assert(shoulder.Transform:FuzzyEq(r.CFrame.new(), 0.001), "構えの終了で元
 
 rt:run(4)
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
+-- A respawn can destroy the caster while its longer-lived field still exists.
+local caster = r.Instance.new("Model")
+caster.Parent = rt.workspace
+caster:SetAttribute("DarkFieldUntil", rt.workspace:GetServerTimeNow() + 256)
+net.event("Fx"):FireClient(me, { t = "basicDarkField", pos = r.Vector3.zero, radius = 10, duration = 30, guild = "A", model = caster })
+rt:run(0.1)
+assert(rt.workspace.LocalFx:FindFirstChild("AlliedShadowField"), "caster field is visible before despawn")
+caster:Destroy()
+rt:run(0.2)
+assert(not rt.workspace.LocalFx:FindFirstChild("AlliedShadowField"), "caster despawn removes the field immediately")
+assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 assert(#rt.warnings == 0, table.concat(rt.warnings, "\n"))
 print("基本職演出：罠の個別発見/名人/画面外・青赤・影リンクの生成解除・非衝突 OK")
