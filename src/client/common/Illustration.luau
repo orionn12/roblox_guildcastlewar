@@ -113,9 +113,11 @@ function Illustration.add(parent: GuiObject, kind: string, color: Color3?): View
 		p(Vector3.new(0.5, 0.6, 0.3), Vector3.new(0, 0, 1), steel)
 	elseif kind == "guild" then
 		-- 中世の吊り旗：曲面の布、金の縁、尖った裾、紋章。外部素材を使わず実際の立体として描く。
-		p(Vector3.new(0.12, 4.1, 0.12), Vector3.new(-1.45, 0, 0), tint)
-		p(Vector3.new(3.25, 0.12, 0.12), Vector3.new(0, 1.9, 0), tint)
-		p(Vector3.new(0.26, 0.26, 0.26), Vector3.new(-1.45, 2.1, 0), tint).Shape = Enum.PartType.Ball
+		local bar = p(Vector3.new(3.25, 0.14, 0.14), Vector3.new(0, 1.9, 0), tint)
+		bar.Name = "HangingBannerBar"
+		for _, x in { -1.57, 1.57 } do
+			p(Vector3.new(0.23, 0.23, 0.23), Vector3.new(x, 1.9, 0), tint).Shape = Enum.PartType.Ball
+		end
 		local cloth = Color3.fromRGB(146, 43, 48)
 		for col = 0, 11 do
 			local x = -1.23 + col * 0.22
@@ -133,7 +135,6 @@ function Illustration.add(parent: GuiObject, kind: string, color: Color3?): View
 		p(Vector3.new(0.76, 0.96, 0.14), Vector3.new(0, 0.47, 0.43), Color3.fromRGB(40, 58, 78))
 		local diamond = p(Vector3.new(0.46, 0.46, 0.16), Vector3.new(0, 0.5, 0.53), tint, math.pi / 4)
 		diamond.Name = "BannerEmblem"
-		p(Vector3.new(0.85, 0.13, 0.13), Vector3.new(-1.45, -2, 0), tint)
 	elseif kind == "rooms" then
 		p(Vector3.new(2.6, 3.5, 0.4), Vector3.zero, tint)
 		p(Vector3.new(2, 2.9, 0.5), Vector3.new(0, -0.1, 0.3), dark)

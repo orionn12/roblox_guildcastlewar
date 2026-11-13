@@ -25,6 +25,10 @@ rt:click(screen:FindFirstChild("Starter_mage", true))
 rt:run(0.5)
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 assert(screen:FindFirstChild("GiftChest", true) and screen:FindFirstChild("GiftConfetti", true), "welcome gift has chest and celebration")
+assert(
+	screen:FindFirstChild("CelebrationGlow", true) and not screen:FindFirstChild("GiftRay", true),
+	"お祝いの光は線ではなくにじみで表示する"
+)
 assert(not screen:FindFirstChild("TutorialDeploy", true), "gift comes before welcome instructions")
 if process.args[1] == "pad" then
 	assert(

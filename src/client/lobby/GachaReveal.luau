@@ -4,7 +4,7 @@
 -- 宝箱が開いて光が広がり、札が1枚ずつめくれて出る。画面を押すと最後まで飛ばせる。「受け取る」で閉じる。
 
 local TweenService = game:GetService("TweenService")
-local RunService = game:GetService("RunService")
+local Glow = require(game:GetService("ReplicatedStorage").ClientCommon.CelebrationGlow)
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Weapons = require(Shared.Data.Weapons)
@@ -94,57 +94,7 @@ function GachaReveal.show(screen: ScreenGui, results: { Result }, onClosed: (() 
 	root.Selectable = false
 	tween(root, 0.25, { BackgroundTransparency = 0.25 })
 
-	-- 光の筋（ゆっくり回る）
-	local rays = Ui.frame(root, {
-		Name = "Rays",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.42),
-		Size = UDim2.fromOffset(10, 10),
-		BackgroundTransparency = 1,
-		ZIndex = 61,
-	})
-	for k = 0, 11 do
-		-- 中心で回す入れ物（高さは光の長さの2倍）の上半分に光を置く
-		local holder = Ui.frame(rays, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(if k % 2 == 0 then 26 else 14, 20),
-			Rotation = k * 30,
-			BackgroundTransparency = 1,
-			ZIndex = 61,
-		})
-		local ray = Ui.frame(holder, {
-			Size = UDim2.fromScale(1, 0.5),
-			BackgroundColor3 = GOLD,
-			BackgroundTransparency = 0.5,
-			ZIndex = 61,
-		})
-		local g = Instance.new("UIGradient")
-		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.7, 0.35), NumberSequenceKeypoint.new(1, 0.1) })
-		g.Rotation = 90
-		g.Parent = ray
-		tween(holder, 0.7, { Size = UDim2.fromOffset(if k % 2 == 0 then 40 else 20, 1000) }, Enum.EasingStyle.Back)
-	end
-	local glow = Ui.frame(root, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.42),
-		Size = UDim2.fromOffset(20, 20),
-		BackgroundColor3 = Color3.fromRGB(255, 236, 170),
-		BackgroundTransparency = 0.1,
-		ZIndex = 62,
-	})
-	Ui.corner(glow, 999)
-	tween(glow, 0.5, { Size = UDim2.fromOffset(240, 240), BackgroundTransparency = 0.75 })
-	local spin: RBXScriptConnection? = nil
-	spin = RunService.RenderStepped:Connect(function(dt: number)
-		if not rays.Parent then
-			if spin then
-				spin:Disconnect()
-			end
-			return
-		end
-		rays.Rotation += dt * 12
-	end)
+	Glow.add(root, GOLD, UDim2.fromScale(0.5, 0.42), UDim2.fromOffset(520, 520), 61)
 
 	-- 宝箱（開く）
 	local chest = Ui.frame(root, {

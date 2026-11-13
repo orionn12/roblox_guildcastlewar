@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Ui = require(ReplicatedStorage.ClientCommon.Ui)
 local Illustration = require(ReplicatedStorage.ClientCommon.Illustration)
+local Glow = require(ReplicatedStorage.ClientCommon.CelebrationGlow)
 local Sfx = require(ReplicatedStorage.ClientCommon.Sfx)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 local Gift = {}
@@ -16,20 +17,7 @@ function Gift.open(screen: ScreenGui, options: Options)
 	win.BackgroundColor3 = Color3.fromRGB(49, 35, 29)
 	body.ClipsDescendants = true
 	local gold = Color3.fromRGB(245, 202, 105)
-	local rays = Ui.frame(body, { Name = "GiftSunburst", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 12 })
-	for i = 1, 16 do
-		local ray = Ui.frame(rays, {
-			Name = "GiftRay",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.4),
-			Size = UDim2.fromScale(0.012, 0.8),
-			Rotation = i * 22.5,
-			BackgroundColor3 = gold,
-			BackgroundTransparency = 0.94,
-			ZIndex = 12,
-		})
-		TweenService:Create(ray, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0.88 }):Play()
-	end
+	Glow.add(body, gold, UDim2.fromScale(0.5, 0.4), UDim2.fromScale(0.85, 0.85), 12)
 	local function label(name: string, text: string, y: number, height: number, size: number, color: Color3)
 		local v = Ui.text(body, text, {
 			Name = name,
