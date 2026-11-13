@@ -190,6 +190,7 @@ try {
     Invoke-Check lune @('run', 'tests/sim_fuzz.luau', 'battle')
     Invoke-Check lune @('run', 'tests/sim_client_monkey.luau', 'lobby')
     Invoke-Check lune @('run', 'tests/sim_client_monkey.luau', 'battle')
+    Invoke-Check lune @('run', 'tests/sim_client_monkey.luau', 'lobby', '101', 'pc', 'ja', '2000')
     Invoke-Check lune @('run', 'tests/sim_live.luau', 'lobby')
     Invoke-Check lune @('run', 'tests/sim_live.luau', 'battle')
     Invoke-Check lune @('run', 'tests/sim_live.luau', 'return')

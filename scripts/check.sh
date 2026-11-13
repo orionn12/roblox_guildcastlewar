@@ -210,6 +210,7 @@ echo "== 統合テスト（模擬環境でサーバーを動かす）"
 "$T/lune" run tests/sim_client_en.luau | tail -1
 "$T/lune" run tests/sim_client_monkey.luau lobby | grep -E -A3 "INTERNAL|ERROR|✓|✗" | tail -12
 "$T/lune" run tests/sim_client_monkey.luau battle | grep -E -A3 "INTERNAL|ERROR|✓|✗" | tail -12
+"$T/lune" run tests/sim_client_monkey.luau lobby 101 pc ja 2000 | grep -E -A3 "INTERNAL|ERROR|✓|✗" | tail -12
 "$T/lune" run tests/sim_live.luau lobby | tail -1
 "$T/lune" run tests/sim_live.luau battle | tail -1
 "$T/lune" run tests/sim_live.luau return | tail -1

@@ -95,6 +95,14 @@ local counts = { click = 0, text = 0, open = 0, key = 0 }
 
 local function poke(rt, ctx, extra: (() -> ())?)
 	local gui = ctx.playerGui
+	-- Lune has no layout engine. Match the computed viewport used by the
+	-- focused rates-list test so random scroll-button clicks can run too.
+	for _, rates in gui:GetDescendants() do
+		if rates.Name == "GachaRatesList" then
+			rates.AbsoluteCanvasSize = roblox.Vector2.new(720, 6000)
+			rates.AbsoluteSize = roblox.Vector2.new(720, 400)
+		end
+	end
 	local r = math.random()
 	if r < 0.12 then
 		local boxes = liveDescendants(gui, "TextBox")
