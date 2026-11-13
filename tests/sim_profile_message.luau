@@ -72,11 +72,29 @@ rt.requireInstance(common.ProfileMirror).start()
 local created, guild = guilds.create(900001, "Leader", "Message Guild", 1)
 assert(created, "試験用ギルド")
 local gid = (guild :: any).id
+assert(request("加入前に書いた本文").ok, "未所属でも本文を保存できる")
 assert(guilds.join(gid, p.UserId, "MessageAuthor"))
 store.update(p, function(d)
 	d.guildIds = { gid }
 	d.guildId = gid
 end)
+rt:run(1)
+assert(
+	(guilds.get(gid, true).profileMessages or {})[tostring(p.UserId)] == "加入前に書いた本文",
+	"加入時にも既存の公開本文を同期する"
+)
+local mirrorWrite = guilds.setProfileMessage
+guilds.setProfileMessage = function()
+	return false, "simulated guild write outage"
+end
+assert(request("書込み失敗中の古い本文").ok, "本人の本文保存とギルドへの転記失敗を区別する")
+assert(request("再試行する最新の本文").ok, "転記の失敗中も本人の最新本文は保存できる")
+guilds.setProfileMessage = mirrorWrite
+rt:run(35)
+assert(
+	guilds.get(gid, true).profileMessages[tostring(p.UserId)] == "再試行する最新の本文",
+	"転記失敗から復旧したら最新の本文だけを反映する"
+)
 assert(request("今日は夜9時ごろ来ます").ok, "上限内の本文を保存")
 rt:run(1)
 assert(guilds.get(gid, true).profileMessages[tostring(p.UserId)] == "今日は夜9時ごろ来ます", "書いた本文をギルドの記録へ写す")

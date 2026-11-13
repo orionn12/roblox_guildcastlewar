@@ -87,6 +87,8 @@ function GuildPresence.rows(guildId: string): { [string]: Entry }
 					-- 読めなかったときは前の結果を使い、すぐには読み直さない
 					if c then
 						c.at = now()
+					else
+						cache[guildId] = { at = now(), rows = {} }
 					end
 					return
 				end
@@ -119,7 +121,7 @@ function GuildPresence.of(guildId: string?, userId: number): Entry
 		return { online = false, seenAt = 0 }
 	end
 	local entry = GuildPresence.rows(guildId)[tostring(userId)]
-	return if entry then table.clone(entry) else { online = false, seenAt = 0 }
+	return if entry then { online = entry.online and now() - entry.seenAt < STALE, seenAt = entry.seenAt } else { online = false, seenAt = 0 }
 end
 
 -- 脱退・追放のあと（失敗しても削除の依頼のときに消し直す）

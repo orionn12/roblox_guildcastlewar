@@ -111,5 +111,41 @@ for _, m in req(master, "getState").profile.guild.members do
 	end
 end
 assert(count == 10, "別のロビーにいる人（新しいオンラインの印）はオンライン")
+service.GetRequestBudgetForRequestType = function()
+	return 0
+end
+rt:run(700)
+local expired = 0
+for _, m in req(master, "getState").profile.guild.members do
+	if m.userId ~= master.UserId and m.publicProfile.online then
+		expired += 1
+	end
+end
+assert(expired == 0, "読取予算不足でもキャッシュのオンライン表示は時刻で失効する")
+service.GetRequestBudgetForRequestType = function()
+	return 100
+end
+local failedReads = 0
+service.GetOrderedDataStore = function(self, name, ...)
+	if name == "GuildSeen_v1_FailureProbe" then
+		return {
+			GetSortedAsync = function()
+				failedReads += 1
+				error("simulated sorted read failure")
+			end,
+		}
+	end
+	return getOrdered(self, name, ...)
+end
+local presence = rt.requireInstance(rt.game.ServerScriptService.Common.GuildPresence)
+for _ = 1, 10 do
+	presence.rows("FailureProbe")
+	rt:run(0.1)
+end
+assert(failedReads == 1, "初回読取の障害でも問い合わせを連発しない")
+rt:run(61)
+presence.rows("FailureProbe")
+rt:run(0.1)
+assert(failedReads == 2, "待ち時間を過ぎたら読取を再試行できる")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS ギルドの一覧の公開項目：他人の保存を読まない・作者不在でも本文・在席と最後のログイン")
