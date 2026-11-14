@@ -400,7 +400,8 @@ local function buildScores()
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextStrokeTransparency = 0.5,
 		})
-		Ui.text(row, tostring(g.points), {
+		Ui.text(row, L("hud.guildPoints", { amount = g.points }), {
+			Name = "GuildPoints",
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -6, 0, 0),
 			Size = UDim2.new(0, 54, 1, 0),
@@ -1178,6 +1179,7 @@ function Hud.start()
 
 	-- 左上：この試合で入ったお金と戦功
 	moneyLabel = Ui.text(gui, "", {
+		Name = "PersonalMatchReward",
 		Position = UDim2.new(0, 10, 0, 40),
 		Size = UDim2.new(0, 190, 0, 20),
 		TextSize = 14,
@@ -1185,10 +1187,18 @@ function Hud.start()
 		TextColor3 = T.good,
 		TextStrokeTransparency = 0.4,
 	})
+	Ui.text(gui, L("hud.guildScores"), {
+		Name = "GuildScoresTitle",
+		Position = UDim2.new(0, 10, 0, 62),
+		Size = UDim2.new(0, 190, 0, 16),
+		TextSize = 11,
+		TextColor3 = T.subtext,
+		TextStrokeTransparency = 0.4,
+	})
 	scoreList = Ui.scroll(gui, {
 		Name = "GuildScores",
-		Position = UDim2.new(0, 10, 0, 64),
-		Size = UDim2.new(0, 190, 0, if Ui.isTouch() then 44 else 200),
+		Position = UDim2.new(0, 10, 0, 82),
+		Size = UDim2.new(0, 190, 0, if Ui.isTouch() then 44 else 182),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 	})

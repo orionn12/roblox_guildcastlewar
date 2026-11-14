@@ -33,5 +33,30 @@ if console then
 	assert(layout.invitePosition().Y.Offset >= status.Position.Y.Offset + status.Size.Y.Offset + 12, "Invite is below status")
 end
 assert(layout.mapTop() >= layout.invitePosition().Y.Offset + 44 + 8, "Invite never overlaps map")
+player:SetAttribute("GuildId", "MINE")
+local net = rt.requireInstance(rt.game.ReplicatedStorage.Shared.Net)
+net.event("BattleState"):FireClient(player, {
+	phase = "running",
+	guilds = {
+		{ id = "MINE", name = "Mine", points = 12, players = 1 },
+		{ id = "ENEMY", name = "Enemy", points = 34, players = 2 },
+	},
+})
+net.event("Feed"):FireClient(player, { t = "money", total = 7 })
+rt:run(0.2)
+local hud = player.PlayerGui.Hud
+local locale = rt:require(ctx, rt.game.ReplicatedStorage.Shared.Locale)
+assert(hud:FindFirstChild("PersonalMatchReward", true).Text == locale.t("hud.money", { amount = 7 }), "only the personal reward is displayed as money")
+assert(hud:FindFirstChild("GuildScoresTitle", true).Text == locale.t("hud.guildScores"), "the faction list is explicitly labelled as scores")
+local points = {}
+for _, object in hud:GetDescendants() do
+	if object.Name == "GuildPoints" then
+		points[object.Text] = true
+	end
+end
+assert(
+	points[locale.t("hud.guildPoints", { amount = 12 })] and points[locale.t("hud.guildPoints", { amount = 34 })],
+	"both faction scores retain their points unit"
+)
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS console HUD safe margins and PC gamepad layout")

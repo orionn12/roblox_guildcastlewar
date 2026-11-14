@@ -190,7 +190,7 @@ net.event("BattleState"):FireClient(me, {
 })
 rt:run(0.3)
 assert(timer.Text == "0:00", "期限を過ぎても残り時間を負にしない")
-assert(contains(ctx.playerGui.Hud, "この試合 +0"), "次の待機状態で前試合の収入をリセットする")
+assert(contains(ctx.playerGui.Hud, "自分の報酬 +0"), "次の待機状態で前試合の収入をリセットする")
 assert(not worldBar.Enabled, "待機状態では象徴のHP表示を隠す")
 assert(not contains(scores, "EnemyCastle"), "前試合のギルド戦功を残さない")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))

@@ -18,6 +18,11 @@ parent.Parent = rt.workspace
 local floor = R.Vector3.new(12, 7, -5)
 rt.requireInstance(rt.game.ServerScriptService.Common.WorldStyle).fountain(parent, floor)
 local model = parent.CastleFountain
+local wall = model.FountainCollider
+assert(wall.CanCollide and not wall.CanQuery and not wall.CanTouch, "壁は体だけを止め、照準と接触イベントの対象にしない")
+assert(wall.Size.X >= 24, "水盤の縁へジャンプしても乗れない高さまで壁を延ばす")
+assert(math.abs(wall.CFrame.Position.Y - wall.Size.X / 2 - floor.Y) < 0.01, "横向き円柱の壁を床から立ち上げる")
+assert(math.abs(wall.CFrame.UpVector.Y) < 0.01 and math.abs(wall.CFrame.RightVector.Y) > 0.99, "円柱の高さ方向を垂直にする")
 local bounds, size = model:GetBoundingBox()
 assert(math.abs(bounds.Position.Y - size.Y / 2 - floor.Y) < 0.01, "素材のピボット位置に関係なく噴水底面を床にそろえる")
 local water = model:FindFirstChild("WaterRipples1", true).Parent
