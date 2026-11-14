@@ -48,6 +48,7 @@ function Channels.start()
 		-- 標準タブを止めると体験のチャットそのものが出ず、A/Bの実機で何も送れなかった。タブは止めない。
 		Chat.ChannelTabsConfiguration.Enabled = true
 		Chat.BubbleChatConfiguration.Enabled = true
+		Chat.BubbleChatConfiguration.AdorneeName = Presentation.BubbleAdorneeName
 		-- 11/8：見下ろしのカメラはキャラクターから約48離れ、標準の縮む距離（40）を超えて吹き出しが常に「…」だった。
 		Chat.BubbleChatConfiguration.MinimizeDistance = Config.Communication.BubbleMinimizeDistance
 		Chat.BubbleChatConfiguration.MaxDistance = Config.Communication.BubbleMaxDistance

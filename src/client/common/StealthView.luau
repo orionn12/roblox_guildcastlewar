@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local ChatPresentation = require(game:GetService("ReplicatedStorage").Shared.ChatPresentation)
 local muted = Instance.new("SoundGroup")
 muted.Name, muted.Volume, muted.Parent = "ConcealedCharacterAudio", 0, if typeof(SoundService) == "Instance" then SoundService else workspace
 local View = {}
@@ -44,6 +45,7 @@ end
 function View.apply(model: Model)
 	local hidden = model:GetAttribute("Stealthed") == true or (model:GetAttribute("AdminRoomHidden") == true and model ~= Players.LocalPlayer.Character)
 	local visible = View.visible(model)
+	ChatPresentation.setBubbleVisible(model, visible)
 	for _, instance in model:GetDescendants() do
 		local state = previous[instance]
 		if not hidden then

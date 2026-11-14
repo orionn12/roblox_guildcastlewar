@@ -11,6 +11,7 @@ python tests/test_client_processes.py
 
 echo "== テスト (Lune)"
 "$T/lune" run tests/run.luau
+"$T/lune" run tests/sim_chat_bubble_visibility.luau
 "$T/lune" run tests/sim_auto_match.luau
 "$T/lune" run tests/sim_auto_launch.luau
 "$T/lune" run tests/sim_initial_admission.luau
