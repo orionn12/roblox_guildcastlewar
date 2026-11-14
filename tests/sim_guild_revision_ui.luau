@@ -178,5 +178,27 @@ for _, role in { "master", "sub", "recruiter", "member" } do
 		end
 	end
 end
+-- 11/14 Claude（B実機v169）：届くたびに作り直してスクロールが戻り、押そうとしたボタンがずれた
+do
+	local R = require("@lune/roblox")
+	local me = { userId = player.UserId, name = "Viewer", role = "master", publicProfile = { online = true, lastSeenAt = 100, message = "" } }
+	guild.myRole, guild.canPromote, guild.members, guild.memberCount = "master", false, { me }, 1
+	ui.closePanels(screen)
+	panel.open(screen)
+	rt:run(0.1)
+	local list = screen:FindFirstChild("LeaveButton", true).Parent
+	list.CanvasPosition = R.Vector2.new(0, 640)
+	local before = screen:FindFirstChild("LeaveButton", true)
+	me.publicProfile = { online = true, lastSeenAt = 160, message = "" }
+	state.refresh()
+	rt:run(0.2)
+	assert(screen:FindFirstChild("LeaveButton", true) == before, "オンラインの人の時刻が変わっただけでは作り直さない")
+	guild.notice = "new notice"
+	state.refresh()
+	rt:run(0.2)
+	local after = screen:FindFirstChild("LeaveButton", true)
+	assert(after ~= before, "中身が変わったら作り直す")
+	assert(after.Parent.CanvasPosition == R.Vector2.new(0, 640), "作り直してもスクロールの位置を保つ")
+end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS guild UI: separate tabs, confirmation/cancel, celebration, discussion/recruitment, custom-image preset disabling")

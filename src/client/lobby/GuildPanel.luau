@@ -1121,11 +1121,36 @@ function render(list: ScrollingFrame)
 		return
 	end
 	local drafts = saveDrafts(list)
+	-- 11/14 Claude（B実機v169）：作り直すとスクロールが上へ戻り、押そうとしたボタンがずれて別のボタンが押された。
+	-- ほかの窓（Ui.refresher）と同じく、作り直しても位置を保つ（中身の大きさが決まる次のフレームでもう一度合わせる）
+	local pos = list.CanvasPosition
 	renderBody(list)
 	restoreDrafts(list, drafts)
+	list.CanvasPosition = pos
+	task.defer(function()
+		if list.Parent then
+			list.CanvasPosition = pos
+		end
+	end)
 end
 
 -- 画面に関係する情報の「指紋」。変わったときだけ描き直す（加入申請・名前・マーク・役職なども含めて丸ごと比べる）
+-- オンラインの人の「最後のログイン」は毎秒「今」になるが、画面には「オンライン」としか出さない。
+-- 比べるときはその時刻を外し、届くたびに作り直さない（11/14 Claude）
+local function stable(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for k, v in value do
+		copy[k] = stable(v)
+	end
+	if copy.online == true and copy.lastSeenAt ~= nil then
+		copy.lastSeenAt = nil
+	end
+	return copy
+end
+
 local function signature(): string
 	local p = State.getProfile()
 	local ok, encoded = pcall(function()
@@ -1135,8 +1160,8 @@ local function signature(): string
 			guildId = p.guildId,
 			pending = p.pendingGuilds,
 			pendingGuild = p.pendingGuild,
-			myGuilds = p.myGuilds,
-			guild = p.guild,
+			myGuilds = stable(p.myGuilds),
+			guild = stable(p.guild),
 		})
 	end)
 	return if ok then encoded else tostring(os.clock())
