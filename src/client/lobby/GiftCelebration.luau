@@ -7,7 +7,16 @@ local Glow = require(ReplicatedStorage.ClientCommon.CelebrationGlow)
 local Sfx = require(ReplicatedStorage.ClientCommon.Sfx)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 local Gift = {}
-type Options = { illustration: string?, title: string, message: string, amount: number, detail: string?, accept: () -> boolean, closed: (boolean) -> () }
+type Options = {
+	illustration: string?,
+	title: string,
+	message: string,
+	amount: number,
+	detail: string?,
+	note: string?, -- detailの下の小さな1行（ギルド作成のギルドコードなど）
+	accept: () -> boolean,
+	closed: (boolean) -> (),
+}
 function Gift.open(screen: ScreenGui, options: Options)
 	local accepted, busy = false, false
 	local win, body, close = Ui.panel(screen, options.title, function()
@@ -74,6 +83,9 @@ function Gift.open(screen: ScreenGui, options: Options)
 	TweenService:Create(amount, TweenInfo.new(0.65), { TextTransparency = 0 }):Play()
 	if options.detail then
 		label("GiftDetail", options.detail, 0.73, 0.09, 22, Ui.Theme.subtext)
+	end
+	if options.note then
+		label("GiftNote", options.note, 0.815, 0.045, 16, Color3.fromRGB(255, 237, 187))
 	end
 	for i = 1, 36 do
 		local spark = Ui.frame(body, {

@@ -972,14 +972,17 @@ local function renderJoinCreate(list: Instance, nextOrder: () -> number, profile
 			if currentName and currentName:IsA("TextBox") then
 				currentName.Text = ""
 			end
-			local r = State.request("createGuild", { name = name })
+			-- 11/14 Claude（B実機v168）：成功の緑の通知がお祝いの見出しに重なった。コードはお祝いの中に出す
+			local r = State.request("createGuild", { name = name }, { quietSuccess = true })
 			if r.ok then
 				currentTab = "myGuilds"
+				local args = if typeof(r.message) == "table" and typeof(r.message.args) == "table" then r.message.args else {}
 				require(script.Parent.GiftCelebration).open(screen, {
 					title = L("guild.celebrate"),
 					illustration = "guild",
 					message = L("guild.celebrate"),
-					detail = name,
+					detail = if typeof(args.name) == "string" then args.name else name,
+					note = if typeof(args.code) == "string" then L("guild.code", { code = args.code }) else nil,
 					amount = 0,
 					accept = function()
 						return true

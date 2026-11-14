@@ -20,7 +20,8 @@ net.func("LobbyRequest").OnServerInvoke = function(_, action, payload)
 	if action == "createGuild" then
 		creates += 1
 		assert(payload.name == "UI Guild" and payload.color == nil, "creation sends name only")
-		return { ok = true }
+		-- 本物のサーバー（LobbyService）と同じ形の成功の知らせ
+		return { ok = true, message = { key = "guild.created", args = { name = "UI Guild", code = "UIG123" } } }
 	elseif action == "guildColors" then
 		local colors = {}
 		for i, def in rt.requireInstance(rep.Shared.Progression).FlagColors do
@@ -58,6 +59,20 @@ assert(screen:FindFirstChild("GuildCrest", true) and not screen:FindFirstChild("
 -- 11/12 Claude（A/B実機v160）：旗の上に宝箱用の金貨が浮き、ボタンが「プレゼントを受け取る」のままだった
 assert(not screen:FindFirstChild("GiftCoin", true), "旗の絵に宝箱用の金貨を重ねない")
 assert(screen:FindFirstChild("GiftAccept", true).Text == "OK", "何も受け取らないお祝いでプレゼントと書かない")
+-- 11/14 Claude（B実機v168）：成功の緑の通知（コード入り）がお祝いの見出しに重なった
+local toasts = player.PlayerGui:FindFirstChild("Toasts")
+local toastCount = 0
+if toasts then
+	for _, d in toasts:GetDescendants() do
+		if d:IsA("TextLabel") then
+			toastCount += 1
+		end
+	end
+end
+assert(toastCount == 0, "ギルド作成の成功は上の通知に出さない（お祝いの見出しに重ねない）")
+local note = screen:FindFirstChild("GiftNote", true)
+assert(note and string.find(note.Text, "UIG123", 1, true), "ギルドコードはお祝いの中に出す")
+assert(screen:FindFirstChild("GiftDetail", true).Text == "UI Guild", "お祝いにギルド名")
 ui.closePanels(screen)
 local guild = {
 	id = "ABCDEF",

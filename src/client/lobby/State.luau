@@ -41,7 +41,8 @@ end
 
 local requestFn = Net.func("LobbyRequest")
 
-function State.request(action: string, payload: any?): { [string]: any }
+-- quietSuccess：成功の知らせを呼び出し側の画面で出すとき、上の通知を重ねない（失敗は出す）
+function State.request(action: string, payload: any?, options: { quietSuccess: boolean? }?): { [string]: any }
 	local ok, result = pcall(function()
 		return requestFn:InvokeServer(action, payload)
 	end)
@@ -49,7 +50,7 @@ function State.request(action: string, payload: any?): { [string]: any }
 		Ui.toast("common.network", "error")
 		return { ok = false }
 	end
-	if result.message then
+	if result.message and not (result.ok and options and options.quietSuccess) then
 		Ui.toast(result.message, if result.ok then "good" else "error")
 	end
 	return result
