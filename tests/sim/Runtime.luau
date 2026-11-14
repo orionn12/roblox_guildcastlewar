@@ -452,7 +452,7 @@ function Runtime.new(options)
 	roblox.implementMethod("Workspace", "Raycast", function(_self, origin, direction, params)
 		rt.raycasts = (rt.raycasts or 0) + 1 -- 負荷確認用の回数
 		local candidates = {}
-		local roots = if params then params.FilterDescendantsInstances or {} else { workspace }
+		local roots = if params then params.IncludeInstances or params.FilterDescendantsInstances or {} else { workspace }
 		for _, r in roots do
 			pcall(function()
 				if r:IsA("BasePart") then
@@ -467,7 +467,14 @@ function Runtime.new(options)
 		end
 		local best, bestT = nil, math.huge
 		for _, p in candidates do
-			if canQuery(p) then
+			local excluded = false
+			for _, root in (params and params.ExcludeInstances) or {} do
+				if p == root or p:IsDescendantOf(root) then
+					excluded = true
+					break
+				end
+			end
+			if not excluded and canQuery(p) then
 				local t = rayBox(origin, direction, p)
 				if t and t < bestT then
 					best, bestT = p, t

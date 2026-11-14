@@ -37,6 +37,7 @@ try {
     Invoke-Check lune @('run', 'tests/sim_oct28_core.luau')
     Invoke-Check lune @('run', 'tests/sim_oct29_symbol.luau')
     Invoke-Check lune @('run', 'tests/sim_oct29_symbol_target.luau')
+    Invoke-Check lune @('run', 'tests/sim_symbol_physical_query.luau')
     Invoke-Check lune @('run', 'tests/sim_oct29_presentation.luau')
     Invoke-Check lune @('run', 'tests/sim_oct29_defenders.luau')
     Invoke-Check lune @('run', 'tests/sim_oct29_defenders.luau', 'manual')

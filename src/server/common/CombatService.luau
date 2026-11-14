@@ -1199,7 +1199,6 @@ end
 
 -- 弾を止めるもの（壁・飾り）。高台は弾が越えるので入れない（設計書 4.4）
 local wallParams = RaycastParams.new()
-wallParams.FilterType = Enum.RaycastFilterType.Include
 -- 体・近接・突進を止めるもの（壁・飾り・高台）
 local solidParams = RaycastParams.new()
 solidParams.FilterType = Enum.RaycastFilterType.Include
@@ -1207,7 +1206,6 @@ local lowBarrierParams = RaycastParams.new()
 lowBarrierParams.FilterType = Enum.RaycastFilterType.Include
 -- 攻撃を止めるもの（壁・飾り・高台）。柵と水路の縁は攻撃が通り抜ける（2026-10-20 会社決定）
 local attackParams = RaycastParams.new()
-attackParams.FilterType = Enum.RaycastFilterType.Include
 
 local function refreshWallParams()
 	local castle = workspace:FindFirstChild("Castle")
@@ -1232,10 +1230,14 @@ local function refreshWallParams()
 			end
 		end
 	end
-	wallParams.FilterDescendantsInstances = walls
+	wallParams.IncludeInstances = walls
+	wallParams.ExcludeInstances = CollectionService:GetTagged("Keepheart")
 	solidParams.FilterDescendantsInstances = solids
 	lowBarrierParams.FilterDescendantsInstances = lowBarriers
-	attackParams.FilterDescendantsInstances = attackBlockers
+	-- A collidable core is queryable even with CanQuery=false. Exclude it
+	-- explicitly while retaining live inclusion of ordinary obstacle folders.
+	attackParams.IncludeInstances = attackBlockers
+	attackParams.ExcludeInstances = CollectionService:GetTagged("Keepheart")
 end
 
 -- 壁越しには当たらない（近接・突進）。高さは腰の位置で見る

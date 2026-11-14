@@ -1282,8 +1282,8 @@ local S: { [string]: Entry } = {
 	["help.close"] = { ja = "閉じる", en = "Close" },
 	["controls.padHint"] = { ja = "左スティック：移動　右：照準", en = "Left stick: move · Right stick: aim" },
 	["controls.pcMenu"] = {
-		ja = "WASD：移動\n1〜4 / QERF：技\nE：入口\nTab：メニュー",
-		en = "WASD: move\n1–4 / QERF: skills\nE: entrance\nTab: menu",
+		ja = "WASD：移動\n1〜4 / QERF：技\nE：入口\nメニュー：画面のボタン",
+		en = "WASD: move\n1–4 / QERF: skills\nE: entrance\nMenus: on-screen buttons",
 	},
 	["controls.touchMenu"] = { ja = "左：移動\n技ボタン：方向を選んで離す", en = "Left: move\nSkills: drag direction and release" },
 	["controls.padMenu"] = {
