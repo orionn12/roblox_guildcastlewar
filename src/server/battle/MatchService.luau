@@ -562,7 +562,11 @@ local function mergeTemporary(oldId: string, target: GuildInfo)
 	if not old then
 		return
 	end
-	Scoring.tick(scoring, now())
+	-- 11/14 Claude（A/B実機v164）：始まる前は保持の起点（ownerSince）が0のままなので、ここで進めると
+	-- 「時刻0からの経過」が城主（守備兵団）の点数に入り、盤面に17億点以上が出た。進めるのは試合中だけ
+	if phase == "running" then
+		Scoring.tick(scoring, now())
+	end
 	for _, metric in { scoring.points, scoring.holdSeconds, scoring.captures, scoring.kills } do
 		metric[target.id] = (metric[target.id] or 0) + (metric[oldId] or 0)
 		metric[oldId] = nil
