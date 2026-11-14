@@ -18,7 +18,11 @@ function Chat.setBubbleVisible(model: Model, visible: boolean)
 	if anchor and anchor:IsA("Attachment") then
 		-- 標準の吹き出しはキャラの子でないため、姿を隠す処理だけでは消えない。
 		-- 本文や配送は変えず、既存の吹き出し・入力中の印も描画距離の外へ移す。
-		anchor.Position = if visible then Vector3.zero else Vector3.new(0, Config.Communication.BubbleMaxDistance * 4, 0)
+		-- 11/14 Claude（A/B実機v163）：目印を胴の中心に置くと、標準の付け先（頭の上）より低くなり、
+		-- 吹き出しが頭上の旗と同じ高さに下がって文字が隠れた（E-34の直しが戻った）。見えるときは頭の上に置く。
+		local head = model:FindFirstChild("Head")
+		local top = if head and head:IsA("BasePart") then head.CFrame.Y - root.CFrame.Y + head.Size.Y / 2 else root.Size.Y / 2
+		anchor.Position = Vector3.new(0, if visible then top else Config.Communication.BubbleMaxDistance * 4, 0)
 	end
 end
 Chat.Order = { "public", "team", "guild" }

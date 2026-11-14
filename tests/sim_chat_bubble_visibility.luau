@@ -27,29 +27,33 @@ local function anchor(): Attachment
 	return a :: Attachment
 end
 local original = anchor()
-assert(original.Position == R.Vector3.zero, "見える相手の吹き出し位置は変えない")
+-- 11/14 Claude（A/B実機v163）：胴の中心（Vector3.zero）だと吹き出しが旗の高さまで下がった。頭の上に置く
+local head = speaker.Character.Head
+local headTop = head.CFrame.Y - root.CFrame.Y + head.Size.Y / 2
+local shown = R.Vector3.new(0, headTop, 0)
+assert(original.Position == shown, "見える相手の吹き出しは、標準と同じく頭の上に出す（旗より上）")
 speaker.Character:SetAttribute("Stealthed", true)
 rt:run(0.3)
 assert(not view.visible(speaker.Character), "敵の潜伏を実際の可視判定で確認する")
 assert(anchor() == original and original.Position.Magnitude > config.Communication.BubbleMaxDistance, "既存の吹き出しも描画範囲から外す")
 viewer.Character:SetAttribute("TrueSight", true)
 rt:run(0.3)
-assert(original.Position == R.Vector3.zero, "看破で見える人の吹き出しを戻す")
+assert(original.Position == shown, "看破で見える人の吹き出しを戻す")
 viewer.Character:SetAttribute("TrueSight", false)
 speaker.Character:SetAttribute("GuildId", "viewer")
 rt:run(0.3)
-assert(original.Position == R.Vector3.zero, "味方の潜伏は吹き出しも表示する")
+assert(original.Position == shown, "味方の潜伏は吹き出しも表示する")
 speaker.Character:SetAttribute("AdminRoomHidden", true)
 rt:run(0.3)
 assert(original.Position.Magnitude > config.Communication.BubbleMaxDistance, "同じギルドでも管理者の部屋の人は隠す")
 speaker.Character:SetAttribute("AdminRoomHidden", nil)
 speaker.Character:SetAttribute("Stealthed", false)
 rt:run(0.3)
-assert(original.Position == R.Vector3.zero, "潜伏終了後も同じAttachmentで復元する")
+assert(original.Position == shown, "潜伏終了後も同じAttachmentで復元する")
 viewer.Character:SetAttribute("Stealthed", true)
 rt:run(0.3)
 local own = viewer.Character.HumanoidRootPart:FindFirstChild(chat.BubbleChatConfiguration.AdorneeName)
-assert(own and (own :: Attachment).Position == R.Vector3.zero, "自分の潜伏中も自分の吹き出しは見える")
+assert(own and (own :: Attachment).Position == shown, "自分の潜伏中も自分の吹き出しは見える")
 local channel = R.Instance.new("TextChannel")
 channel:SetAttribute("ChatDestination", "public")
 local message = { TextSource = { UserId = speaker.UserId }, TextChannel = channel, Text = "配送する本文" }
