@@ -16,6 +16,7 @@ try {
     Invoke-Check lune @('run', 'tests/sim_chat_bubble_visibility.luau')
     Invoke-Check lune @('run', 'tests/sim_auto_match.luau')
     Invoke-Check lune @('run', 'tests/sim_auto_launch.luau')
+    Invoke-Check lune @('run', 'tests/sim_sortie_race.luau')
     Invoke-Check lune @('run', 'tests/sim_initial_admission.luau')
     Invoke-Check lune @('run', 'tests/sim_occupation.luau')
     Invoke-Check lune @('run', 'tests/sim_recruiter.luau')

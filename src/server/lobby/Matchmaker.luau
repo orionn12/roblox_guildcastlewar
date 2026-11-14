@@ -834,6 +834,37 @@ local function launch(flags: { MatchBridge.Flag })
 	end)
 end
 
+-- 待合にいるこのロビーの人を、すでに受付中の戦場へ出撃し直す。だれかを送ったら true
+local function redirectWaiting(flags: { MatchBridge.Flag }, present: { [string]: Player }): boolean
+	local open = false
+	for _, b in MatchBridge.listBattles() do
+		local remaining = b.remainingSeconds - math.max(0, os.time() - b.updatedAt)
+		if not b.autoClosed and remaining > Config.Match.JoinCutoffSeconds and b.totalPlayers < Config.Server.NewTeamJoinLimit then
+			open = true
+			break
+		end
+	end
+	if not open then
+		return false
+	end
+	local moved = false
+	for _, f in flags do
+		if f.status == "recruiting" then
+			for uid, m in f.members do
+				local p = present[uid]
+				if p and m.lobby == game.JobId and myFlag[p] == f.guildId and not teleported[p.UserId] then
+					local ok, why = Matchmaker.sortie(p)
+					if ok and why == "sortie.joining" then
+						moved = true
+						notifyHook(p, { key = "notify.launch" }, "info")
+					end
+				end
+			end
+		end
+	end
+	return moved
+end
+
 local function poll()
 	if workspace:GetAttribute("StudioBattle") then
 		return
@@ -911,6 +942,14 @@ local function poll()
 		if f.status == "recruiting" then
 			table.insert(infos, flagInfo(f))
 		end
+	end
+	-- 11/14 Claude（A/B実機）：ほかの人の戦場を作っている数秒の間に出撃した人は、名簿にまだないその戦場を見つけられず、
+	-- 自分の待合から別の戦場が作られて1人ずつに分かれた。新しく作る前に、受付中の戦場ができていればそこへ出撃し直す。
+	if MatchRules.canStart(infos) and redirectWaiting(flags, present) then
+		flagsCache = flags
+		battlesCache = MatchBridge.listBattles()
+		changedEvent:Fire()
+		return
 	end
 	if MatchRules.canStart(infos) then
 		countdownAt = MatchBridge.ensureCountdown(Config.Match.LobbyCountdownSeconds)
