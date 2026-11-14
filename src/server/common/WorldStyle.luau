@@ -192,6 +192,16 @@ function Style.fountain(parent: Instance, pos: Vector3)
 			copy.Parent = flower
 		end
 	end
+	-- A smooth basin collider blocks walking without colliding with flowers/water.
+	local collider = Instance.new("Part")
+	collider.Name = "FountainCollider"
+	local diameter = math.min(size.X, size.Z) * 0.84
+	collider.Shape = Enum.PartType.Cylinder
+	collider.Size = Vector3.new(2.5, diameter, diameter)
+	collider.CFrame = CFrame.new(bounds.Position.X, pos.Y + 1.25, bounds.Position.Z) * CFrame.Angles(0, 0, math.pi / 2)
+	collider.Anchored, collider.CanCollide, collider.CanQuery, collider.CanTouch = true, true, false, false
+	collider.Transparency, collider.CastShadow = 1, false
+	collider.Parent = model
 	game:GetService("CollectionService"):AddTag(model, "FlowingFountain")
 end
 

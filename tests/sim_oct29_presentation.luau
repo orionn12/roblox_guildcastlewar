@@ -95,7 +95,10 @@ assert(fountain and fountain:GetAttribute("SourceAssetId") == "1666042982", "指
 for _, part in fountain:GetDescendants() do
 	assert(not part:IsA("LuaSourceContainer") and not part:IsA("Humanoid"), "噴水は装飾のみ")
 	if part:IsA("BasePart") then
-		assert(not part.CanCollide and not part.CanQuery and not part.CanTouch, "移動・攻撃・照準の対象にしない")
+		assert(
+			part.CanCollide == (part.Name == "FountainCollider") and not part.CanQuery and not part.CanTouch,
+			"水盤は体を止め、攻撃と照準の対象にしない"
+		)
 	end
 end
 assert(presentation.color("public") ~= presentation.color("team") and presentation.color("team") ~= presentation.color("guild"), "吹き出しの3色")

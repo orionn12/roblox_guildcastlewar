@@ -65,7 +65,7 @@ assert(surface.OffsetStudsU ~= before, "水面の模様が流れる")
 assert(not fountain:FindFirstChild("FountainSpout", true), "水しぶきの発生源は残さない")
 for _, part in fountain:GetDescendants() do
 	if part:IsA("BasePart") then
-		assert(not part.CanCollide and not part.CanQuery, "#356: 飾りの噴水は移動と攻撃を妨げない")
+		assert(part.CanCollide == (part.Name == "FountainCollider") and not part.CanQuery, "11/15: 水盤だけ体を止め、装飾は非衝突")
 	end
 end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))

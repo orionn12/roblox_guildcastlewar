@@ -1110,11 +1110,12 @@ function Hud.start()
 	-- C-67: クイック操作ガイドボタン（❓）
 	-- 残り時間・城主は、画面の一番上の帯の右端に置く（2026-10-08 ユーザー指示：画面の中央をふさがない）
 	topGui = Ui.topbarScreen("HudTop", 3)
+	local consoleLayout = require(game:GetService("ReplicatedStorage").ClientCommon.BattleHudLayout).isConsole()
 	local helpBtn = Ui.button(topGui, "❓", toggleHelp, {
 		Name = "HelpButton",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -250, 0.5, 0),
-		Size = UDim2.fromOffset(32, 32),
+		AnchorPoint = if consoleLayout then Vector2.new(1, 0) else Vector2.new(1, 0.5),
+		Position = if consoleLayout then UDim2.new(0.95, -248, 0, 32) else UDim2.new(1, -250, 0.5, 0),
+		Size = if consoleLayout then UDim2.fromOffset(44, 44) else UDim2.fromOffset(32, 32),
 		BackgroundColor3 = T.panel,
 		TextColor3 = T.accent,
 		TextSize = 14,

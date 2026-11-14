@@ -16,6 +16,7 @@ local MatchService = require(script.Parent.MatchService)
 
 local BotService = {}
 local Rules = require(Shared.DefenderRules)
+local GuardAppearance = require(script.Parent.GuardAppearance)
 local manual = false
 local hadHumanEnemy = false
 local returnAt = 0
@@ -84,17 +85,21 @@ local function countSide(side: string): number
 	return n
 end
 
-local function spawnBot(side: typeof(SIDES[1]), deaths: number?): boolean
+local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previousJob: string?): boolean
 	if manual and #Players:GetPlayers() + #bots + spawning >= Config.Server.MaxPlayers then
 		return false
 	end
 	MatchService.ensureGuild(side.id, side.name, side.color)
 	counter += 1
 	local jobs = table.clone(Jobs.starterChoices)
-	if (deaths or 0) > 0 then
+	local desired = Rules.count(MatchService.getOwner(), MatchService.humanTeams())
+	if desired > 1 then
 		table.insert(jobs, "healer")
 	end
-	local job = jobs[(counter - 1) % #jobs + 1]
+	local job = previousJob or jobs[(#bots + spawning) % #jobs + 1]
+	if side.id == Rules.GuildId and desired <= 1 and job == "healer" then
+		job = "warrior"
+	end
 	local lo = Loadout.randomStarterKit(job)
 	assert(lo, "練習兵の装備")
 	spawning += 1
@@ -124,23 +129,7 @@ local function spawnBot(side: typeof(SIDES[1]), deaths: number?): boolean
 		"CombatStrength",
 		if workspace:GetAttribute("PrivateDebugOwner") ~= nil then Config.Match.TestDefenderStrength else Config.Match.DefenderStrength
 	)
-	for _, d in m:GetDescendants() do
-		if d:IsA("Decal") then
-			d:Destroy()
-		elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and d.Name ~= "Head" then
-			d.Material, d.Color = Enum.Material.Metal, Color3.fromRGB(104, 115, 132)
-		end
-	end
-	local head = m:FindFirstChild("Head")
-	if head and head:IsA("BasePart") then
-		local helmet = Instance.new("Part")
-		helmet.Name, helmet.Size, helmet.CFrame = "GuardHelmet", head.Size + Vector3.new(0.15, 0.25, 0.2), head.CFrame
-		helmet.Material, helmet.Color = Enum.Material.Metal, Color3.fromRGB(82, 90, 104)
-		helmet.CanCollide, helmet.CanQuery, helmet.CanTouch, helmet.Massless = false, false, false, true
-		helmet.Parent = m
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0, weld.Part1, weld.Parent = head, helmet, helmet
-	end
+	GuardAppearance.apply(m)
 	local entity = CombatService.register(m, {
 		player = nil,
 		name = m.Name,
@@ -415,7 +404,16 @@ function BotService.reconcile()
 		desired = 0
 	end
 	while #bots > desired do
-		removeAt(#bots)
+		local index = #bots
+		if desired == 1 then
+			for i, bot in bots do
+				if bot.job == "healer" then
+					index = i
+					break
+				end
+			end
+		end
+		removeAt(index)
 	end
 	for i = #bots, 1, -1 do
 		local b = bots[i]
@@ -432,7 +430,7 @@ function BotService.reconcile()
 			if t >= b.respawnAt then
 				local deaths = b.deaths
 				removeAt(i)
-				spawnBot(GUARD, deaths)
+				spawnBot(GUARD, deaths, b.job)
 			end
 		end
 	end
@@ -484,7 +482,7 @@ function BotService.start()
 						removeAt(i)
 						for _, side in SIDES do
 							if side.id == sideId then
-								spawnBot(side, deaths)
+								spawnBot(side, deaths, b.job)
 							end
 						end
 					end

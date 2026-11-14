@@ -74,8 +74,25 @@ for _, seed in { 1, 42, 777, 2024, 99999 } do
 			carpets += 1
 		end
 	end
-	assert(carpets == #map.entrances, `城の入口ごとに赤い絨毯（{carpets} / {#map.entrances}）`)
+	assert(carpets == 0, "Battle entrances have no carpets")
 	assert(hall:FindFirstChild("BrazierFire") and hall:FindFirstChild("HallBanner"), "出撃の間のかがり火と旗")
+	for row = 1, map.height do
+		for _, side in { -1, 1 } do
+			local column = if side < 0 then 1 else map.width
+			local cell = MapGen.cell(map, column, row)
+			if cell and cell.feature == "highground" then
+				local _, z = MapGeometry.cellCenter(built.dims, column, row)
+				assert(
+					rt.workspace:Raycast(
+						roblox.Vector3.new(side * (half - 3), 10, z),
+						roblox.Vector3.new(0, -6, 0),
+						{ FilterDescendantsInstances = { castle.HighGrounds } }
+					),
+					"Outer plateaus meet the wall without a recessed gap"
+				)
+			end
+		end
+	end
 	local water = castle.Water.CanalWater
 	assert(not water.CanCollide and not water.CanQuery, "decorative water does not stop projectiles")
 	local fenceWindows = 0

@@ -31,7 +31,7 @@ Config.Server = {
 }
 
 Config.Match = {
-	DefenderStrength = 0.7, -- 2026-10-29 #352：通常の守備兵は7割
+	DefenderStrength = 0.65, -- 2026-11-15 user playtest: slightly weaker guards
 	TestDefenderStrength = 1,
 	DefenderRespawnSeconds = 15,
 	DefenderRespawnPenalty = 3,

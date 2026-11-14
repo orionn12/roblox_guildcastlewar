@@ -59,7 +59,7 @@ end
 -- 高台（2026-10-08 ユーザー指示：置物のような小さな台ではなく、もっと広く）。
 -- マスまるごとを高さ 6 の石の広場にする。入口のある辺には内側へ下りる階段（狭い門は幅 8、開いた辺は幅 16 の大階段）。
 -- 階段の両脇は高台の続き。開いた辺の崖には低い石の手すり（落ちないように。遠距離攻撃は越える）。
--- 外周の高台は城壁から7.5の余白を保つ。水路の両側の列には置かない（MapGen）。
+-- Outer plateaus reach the wall (11/15 user playtest). Canal-side rows remain clear.
 local PLATEAU_HEIGHT = 6
 local STAIR_DEPTH = 9
 Terrain.PLATEAU_HEIGHT = PLATEAU_HEIGHT
@@ -71,8 +71,8 @@ function Terrain.plateau(high: Instance, rails: Instance, map: MapGen.Map, dims:
 	local center = Vector3.new(cxw, 0, czw)
 	local inner = S / 2 - 1
 	-- 各辺の範囲（ローカル。x：西が負、z：北が負）
-	local west = -inner + (if cx == 1 then 7.5 else 0)
-	local east = inner - (if cx == map.width then 7.5 else 0)
+	local west = -inner
+	local east = inner
 	local north, south = -inner, inner
 	local function edgeOf(side: string): MapGen.EdgeType?
 		if side == "north" then

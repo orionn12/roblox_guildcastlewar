@@ -60,7 +60,7 @@ assert(fountain:FindFirstChild("WaterRipples1", true), "水面の流れは維持
 assert(fountain:GetAttribute("SourceAssetId") == "1666042982", "会社が選んだ噴水を使用")
 for _, part in fountain:GetDescendants() do
 	if part:IsA("BasePart") then
-		assert(not part.CanCollide and not part.CanQuery, "噴水は飾りとして判定を持たない")
+		assert(part.CanCollide == (part.Name == "FountainCollider") and not part.CanQuery, "水盤だけ体を止め、装飾は非衝突")
 	end
 end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))

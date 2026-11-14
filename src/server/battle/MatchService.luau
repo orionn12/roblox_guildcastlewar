@@ -958,7 +958,7 @@ local function erodeSymbol(dt: number)
 	local lastHitter: CombatService.Entity? = nil
 	local nearestDistance, lastSerial = math.huge, -math.huge
 	for _, e in CombatService.allEntities() do
-		if e.alive and e.root and e.root.Parent and symbolAttackable(e) then
+		if e.alive and e.root and e.root.Parent and e.stealthUntil <= workspace:GetServerTimeNow() and symbolAttackable(e) then
 			local pos = e.root.Position
 			if math.abs(pos.X - cx) < half and math.abs(pos.Z - cz) < half and math.abs(pos.Y - center.Y) <= 12 then
 				local distance = (pos - center).Magnitude

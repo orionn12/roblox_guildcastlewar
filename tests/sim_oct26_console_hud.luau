@@ -25,5 +25,13 @@ else
 	assert(status.Parent.ScreenInsets == Enum.ScreenInsets.TopbarSafeInsets, "PC retains its topbar layout")
 	assert(status.Position.X.Scale == 1, "a PC controller does not activate console overscan layout")
 end
+local help = player.PlayerGui.HudTop:FindFirstChild("HelpButton", true)
+local layout = rt:require(ctx, rt.game.ReplicatedStorage.ClientCommon.BattleHudLayout)
+if console then
+	assert(help.Position.Y.Scale == 0 and help.AnchorPoint.Y == 0, "Xbox help stays at the top")
+	assert(help.Position.Y.Offset == status.Position.Y.Offset, "Help and status share a row")
+	assert(layout.invitePosition().Y.Offset >= status.Position.Y.Offset + status.Size.Y.Offset + 12, "Invite is below status")
+end
+assert(layout.mapTop() >= layout.invitePosition().Y.Offset + 44 + 8, "Invite never overlaps map")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS console HUD safe margins and PC gamepad layout")

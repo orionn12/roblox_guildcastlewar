@@ -46,7 +46,7 @@ function Invite.start()
 	local icon = Ui.button(gui, "", Invite.open, {
 		Name = "InviteFriends",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -168, 0, 8),
+		Position = require(script.Parent.BattleHudLayout).invitePosition(),
 		Size = UDim2.fromOffset(if Ui.isGamepad() then 168 else 132, if Ui.isGamepad() then 44 else 36),
 		Visible = false,
 	})

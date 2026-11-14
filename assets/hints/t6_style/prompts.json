@@ -1,0 +1,35 @@
+{
+  "mode": "built-in image_gen",
+  "styleReference": "サンプル画像/サムネイル案用画像_20261114/T06_切り絵.png",
+  "retainReferenceFolder": true,
+  "images": [
+    {
+      "file": "H1_charge.png",
+      "decalAssetId": 135696289738862,
+      "imageAssetId": 82136931914190,
+      "moderation": "Approved",
+      "prompt": "New 16:9 loading tutorial illustration. Use T06 as style reference only: cheerful handmade layered cut-paper chibi medieval fantasy diorama, warm ivory castle stone, teal foliage, blue/red/gold accents, textured paper grain and dimensional paper edges. No text, UI, logo, watermark or photorealism. Scene: A knight's sword gathers bright blue energy and a mage's staff gathers warm red energy in a castle practice courtyard, illustrating skill charge."
+    },
+    {
+      "file": "H2_symbol.png",
+      "decalAssetId": 82888967489977,
+      "imageAssetId": 99833468313921,
+      "moderation": "Approved",
+      "prompt": "New 16:9 loading tutorial illustration. Use T06 as style reference only: cheerful handmade layered cut-paper chibi medieval fantasy diorama, warm ivory castle stone, teal foliage, blue/red/gold accents, textured paper grain and dimensional paper edges. No text, UI, logo, watermark or photorealism. Scene: Three small blue-guild adventurers attack a glowing golden crystal objective inside a spacious ivory stone castle hall, with a few golden fragments separating from the crystal."
+    },
+    {
+      "file": "H3_guild.png",
+      "decalAssetId": 83243709917987,
+      "imageAssetId": 131596554648795,
+      "moderation": "Approved",
+      "prompt": "New 16:9 loading tutorial illustration. Use T06 as style reference only: cheerful handmade layered cut-paper chibi medieval fantasy diorama, warm ivory castle stone, teal foliage, blue/red/gold accents, textured paper grain and dimensional paper edges. No text, UI, logo, watermark or photorealism. Scene: Three friendly adventurers of one blue guild celebrate beneath one large blue guild banner, with an open chest of gold coins in a warm castle courtyard."
+    },
+    {
+      "file": "H4_membership.png",
+      "decalAssetId": 118681097435182,
+      "imageAssetId": 111960698669647,
+      "moderation": "Approved",
+      "prompt": "New 16:9 loading tutorial illustration. Use T06 as style reference only: cheerful handmade layered cut-paper chibi medieval fantasy diorama, warm ivory castle stone, teal foliage, blue/red/gold accents, textured paper grain and dimensional paper edges. No text, UI, logo, watermark or photorealism. Scene: A golden membership medallion with an original rising sun motif on blue cloth beside a modest stack of gold coins and a rolled parchment in a cozy castle room. No crown, Roblox symbol, currency signs or official marks."
+    }
+  ]
+}

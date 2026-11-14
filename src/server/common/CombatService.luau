@@ -1230,14 +1230,18 @@ local function refreshWallParams()
 			end
 		end
 	end
+	local queryExcluded = CollectionService:GetTagged("Keepheart")
+	for _, fountain in CollectionService:GetTagged("FlowingFountain") do
+		table.insert(queryExcluded, fountain)
+	end
 	wallParams.IncludeInstances = walls
-	wallParams.ExcludeInstances = CollectionService:GetTagged("Keepheart")
+	wallParams.ExcludeInstances = queryExcluded
 	solidParams.FilterDescendantsInstances = solids
 	lowBarrierParams.FilterDescendantsInstances = lowBarriers
 	-- A collidable core is queryable even with CanQuery=false. Exclude it
 	-- explicitly while retaining live inclusion of ordinary obstacle folders.
 	attackParams.IncludeInstances = attackBlockers
-	attackParams.ExcludeInstances = CollectionService:GetTagged("Keepheart")
+	attackParams.ExcludeInstances = queryExcluded
 end
 
 -- 壁越しには当たらない（近接・突進）。高さは腰の位置で見る

@@ -49,6 +49,7 @@ local function guarded(name: string, fn: () -> ())
 end
 local cellFrames: { [string]: Frame } = {}
 -- 1マスの大きさ。城が広い（縦12マス）ので、画面の高さに収まるよう小さくする（右下の設定・定型文のボタンに重ねない）
+local HudLayout = require(game:GetService("ReplicatedStorage").ClientCommon.BattleHudLayout)
 local function getCellSize(): number
 	local base = if Ui.isTouch() then 12 else 18
 	local d = dims
@@ -57,7 +58,7 @@ local function getCellSize(): number
 	end
 	local rows = d.height + (d.startDepth + (d.plazaDepth or 0)) / d.cellSize
 	local viewport = Ui.viewportSize(workspace.CurrentCamera :: Camera)
-	local avail = viewport.Y - 58 - 6 - Controls.clusterHeight() - 8
+	local avail = viewport.Y - 58 - HudLayout.mapTop() - Controls.clusterHeight() - 8
 	return math.clamp(math.floor(avail / rows), 6, base)
 end
 local CELL = getCellSize()
@@ -417,9 +418,10 @@ end
 
 function Minimap.start()
 	gui = Ui.screen("Minimap", 4)
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	frame = Ui.frame(gui, {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 6),
+		Position = HudLayout.mapPosition(),
 		Size = UDim2.fromOffset(150, 200),
 		BackgroundColor3 = Color3.fromRGB(12, 12, 16),
 		BackgroundTransparency = 0.25,

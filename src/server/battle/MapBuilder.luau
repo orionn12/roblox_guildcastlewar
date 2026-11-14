@@ -268,23 +268,7 @@ function MapBuilder.build(map: MapGen.Map): Built
 	wall(walls, Vector3.new(maxX - minX + 2, H, 2), CFrame.new(0, H / 2, sd))
 	-- 出撃の間（#176）：城の入口ごとに、奥の壁から入口まで赤い絨毯
 	local hall = newFolder(root, "DeployHall")
-	for _, ex in map.entrances do
-		local cx = (MapGeometry.cellCenter(dims, ex, 1))
-		local runner =
-			part(hall, "DeployCarpet", Vector3.new(7, 0.12, sd - 4), CFrame.new(cx, 0.07, sd / 2 + 1), Color3.fromRGB(130, 28, 38), Enum.Material.Fabric)
-		runner.CanCollide, runner.CanQuery = false, false
-		for _, side in { -1, 1 } do
-			local border = part(
-				hall,
-				"DeployCarpetBorder",
-				Vector3.new(0.35, 0.14, sd - 4),
-				CFrame.new(cx + side * 3.3, 0.08, sd / 2 + 1),
-				Color3.fromRGB(185, 145, 67),
-				Enum.Material.Fabric
-			)
-			border.CanCollide, border.CanQuery = false, false
-		end
-	end
+
 	MedievalArt.deployHall(hall, minX, maxX, sd, H)
 
 	-- マスの飾り（十字の通り道は空ける：四隅の区画だけに置く）

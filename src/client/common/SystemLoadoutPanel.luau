@@ -25,6 +25,7 @@ function Panel.open(screen: ScreenGui, source: any)
 	local inputConnection: RBXScriptConnection? = nil
 	local picker: Frame? = nil
 	local hoveredSlot: number? = nil
+	local selectedOverview: { kind: Equipment.Kind, slot: number }? = nil
 	local window, body = Ui.panel(screen, L("bar.loadout"), function()
 		if connection then
 			connection:Disconnect()
@@ -91,6 +92,11 @@ function Panel.open(screen: ScreenGui, source: any)
 			TextColor3 = T.subtext,
 			ZIndex = 31,
 		})
+		local equipped = (if kind == "active" then profile.loadout.actives else profile.loadout.passives)[slot]
+		if equipped and equipped ~= "" then
+			info.Text = source.itemName(equipped) .. "  " .. source.itemDescription(equipped)
+			info.TextColor3 = T.text
+		end
 		local choices = Ui.scroll(layer, { Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 1, -106), ZIndex = 31 })
 		local viewport = Ui.viewportSize(workspace.CurrentCamera :: Camera)
 		local columns = if viewport.X < viewport.Y then 3 else 5
@@ -270,8 +276,29 @@ function Panel.open(screen: ScreenGui, source: any)
 		local viewport = Ui.viewportSize(workspace.CurrentCamera :: Camera)
 		local columns = if viewport.X < viewport.Y then 2 else 4
 		local rows = 8 / columns
-		local grid =
-			Ui.frame(list, { Name = "SystemSlotGrid", Position = UDim2.fromOffset(0, 138), Size = UDim2.new(1, 0, 1, -138), BackgroundTransparency = 1 })
+		local infoHeight = if Ui.isGamepad() then 128 else 96
+		local grid = Ui.frame(list, {
+			Name = "SystemSlotGrid",
+			Position = UDim2.fromOffset(0, 138),
+			Size = UDim2.new(1, 0, 1, -144 - infoHeight),
+			BackgroundTransparency = 1,
+		})
+		local infoScroll = Ui.scroll(list, {
+			Name = "SystemOverviewDetail",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, -6, 0, infoHeight),
+			Selectable = true,
+		})
+		local overviewInfo = Ui.text(infoScroll, L("loadout.pickHint"), {
+			Name = "SystemOverviewInfo",
+			Size = UDim2.new(1, -12, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			TextWrapped = true,
+			TextSize = 15,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextColor3 = T.subtext,
+		})
 		local loadout = Equipment.normalize(profile.job, profile.loadout, owned, source.catalog)
 		for kindIndex, kind in kinds do
 			for slot = 1, 4 do
@@ -286,6 +313,16 @@ function Panel.open(screen: ScreenGui, source: any)
 					TextYAlignment = Enum.TextYAlignment.Bottom,
 					TextScaled = true,
 				})
+				local function showSlot()
+					selectedOverview = { kind = kind :: Equipment.Kind, slot = slot }
+					overviewInfo.Text = if id == "" then L("loadout.empty") else source.itemName(id) .. "  " .. source.itemDescription(id)
+					overviewInfo.TextColor3 = T.text
+				end
+				button.MouseEnter:Connect(showSlot)
+				button.SelectionGained:Connect(showSlot)
+				if selectedOverview and selectedOverview.kind == kind and selectedOverview.slot == slot then
+					showSlot()
+				end
 				table.insert(navigation[if kind == "active" then 4 else 5], button)
 				local textLimit = Instance.new("UITextSizeConstraint")
 				textLimit.MaxTextSize = if Ui.isGamepad() then 24 else 18
@@ -330,9 +367,11 @@ function Panel.open(screen: ScreenGui, source: any)
 				button.NextSelectionRight = row[i % #row + 1]
 				local up, down = navigation[math.max(1, rowIndex - 1)], navigation[math.min(#navigation, rowIndex + 1)]
 				button.NextSelectionUp = up[math.min(i, #up)]
-				button.NextSelectionDown = down[math.min(i, #down)]
+				button.NextSelectionDown = if rowIndex == #navigation then infoScroll else down[math.min(i, #down)]
 			end
 		end
+		infoScroll.NextSelectionUp = navigation[5][1]
+		infoScroll.NextSelectionDown = navigation[1][1]
 	end
 	refresh = Ui.refresher(list, function()
 		local profile = source.getProfile()
