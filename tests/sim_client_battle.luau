@@ -89,6 +89,12 @@ do
 		skill1.MouseEnter:Fire()
 		rt:run(0.1)
 		local tip = skillBar:FindFirstChild("SkillTooltip", true)
+		if tip then
+			local viewport = rt.workspace.CurrentCamera.ViewportSize
+			local half = tip.Size.X.Offset / 2
+			check(tip.TextSize >= 20, "PC skill description is readable")
+			check(tip.Position.X.Offset - half >= 8 and tip.Position.X.Offset + half <= viewport.X - 8, "Enlarged tooltip stays within both screen edges")
+		end
 		check(tip ~= nil and tip.Visible and string.find(tip.Text, "CT", 1, true) ~= nil, "戦場: 技の説明が出ない")
 		skill1.MouseLeave:Fire()
 		rt:run(0.1)

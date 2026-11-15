@@ -18,6 +18,10 @@ local LETTER_KEYS = { Enum.KeyCode.Q, Enum.KeyCode.E, Enum.KeyCode.R, Enum.KeyCo
 local T = Ui.Theme
 local Panel = {}
 local L = Locale.t
+-- PC uses a larger reading size; controller scaling in Ui.screen enlarges it further.
+local function descriptionSize(): number
+	return if Ui.isTouch() then 15 elseif Ui.isGamepad() then 18 else 20
+end
 local kinds: { Equipment.Kind } = { "active", "passive" }
 -- source: getProfile/Changed/requestと、採用済みcatalog/itemName/itemDescriptionを提供する。
 function Panel.open(screen: ScreenGui, source: any)
@@ -39,7 +43,11 @@ function Panel.open(screen: ScreenGui, source: any)
 		end
 	end)
 	window.Size = UDim2.new(0.94, 0, 0.98, 0)
-	local list = Ui.frame(body, { Name = "SystemOverview", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	local overviewParent: Instance = body
+	if not Ui.isTouch() then
+		overviewParent = Ui.scroll(body, { Name = "SystemOverviewScroll" })
+	end
+	local list = Ui.frame(overviewParent, { Name = "SystemOverview", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local function ownedItems(profile: any): { [string]: boolean }
 		local owned: { [string]: boolean } = {}
 		for key, value in profile.items or {} do
@@ -81,13 +89,22 @@ function Panel.open(screen: ScreenGui, source: any)
 			ZIndex = 31,
 		})
 		-- 説明の欄：カーソルを乗せた・パッドで選んだ品の説明を出す
-		local info = Ui.text(layer, L("loadout.pickHint"), {
-			Name = "SystemItemInfo",
+		local detailHeight = if Ui.isTouch() then 76 elseif Ui.isGamepad() then 144 else 112
+		local detail = Ui.scroll(layer, {
+			Name = "SystemPickerDetail",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.new(1, 0, 0, 56),
+			Size = UDim2.new(1, 0, 0, detailHeight),
+			Selectable = true,
+			ZIndex = 31,
+		})
+		local info = Ui.text(detail, L("loadout.pickHint"), {
+			Name = "SystemItemInfo",
+			Position = UDim2.fromOffset(0, 0),
+			Size = UDim2.new(1, -12, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			TextWrapped = true,
-			TextSize = 15,
+			TextSize = descriptionSize(),
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextColor3 = T.subtext,
 			ZIndex = 31,
@@ -97,7 +114,7 @@ function Panel.open(screen: ScreenGui, source: any)
 			info.Text = source.itemName(equipped) .. "  " .. source.itemDescription(equipped)
 			info.TextColor3 = T.text
 		end
-		local choices = Ui.scroll(layer, { Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 1, -106), ZIndex = 31 })
+		local choices = Ui.scroll(layer, { Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 1, -52 - detailHeight), ZIndex = 31 })
 		local viewport = Ui.viewportSize(workspace.CurrentCamera :: Camera)
 		local columns = if viewport.X < viewport.Y then 3 else 5
 		local grid = Instance.new("UIGridLayout")
@@ -237,6 +254,11 @@ function Panel.open(screen: ScreenGui, source: any)
 	local function render()
 		closePicker()
 		Ui.clear(list)
+		if not Ui.isTouch() then
+			local minimum = Instance.new("UISizeConstraint")
+			minimum.MinSize = Vector2.new(0, if Ui.isGamepad() then 560 else 500)
+			minimum.Parent = list
+		end
 		local profile = source.getProfile()
 		if not profile or not Jobs.byId[profile.job] then
 			return
@@ -276,7 +298,7 @@ function Panel.open(screen: ScreenGui, source: any)
 		local viewport = Ui.viewportSize(workspace.CurrentCamera :: Camera)
 		local columns = if viewport.X < viewport.Y then 2 else 4
 		local rows = 8 / columns
-		local infoHeight = if Ui.isGamepad() then 128 else 96
+		local infoHeight = if Ui.isTouch() then 96 elseif Ui.isGamepad() then 144 else 112
 		local grid = Ui.frame(list, {
 			Name = "SystemSlotGrid",
 			Position = UDim2.fromOffset(0, 138),
@@ -295,7 +317,7 @@ function Panel.open(screen: ScreenGui, source: any)
 			Size = UDim2.new(1, -12, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			TextWrapped = true,
-			TextSize = 15,
+			TextSize = descriptionSize(),
 			TextYAlignment = Enum.TextYAlignment.Top,
 			TextColor3 = T.subtext,
 		})

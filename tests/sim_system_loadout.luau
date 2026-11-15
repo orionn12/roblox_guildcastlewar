@@ -73,6 +73,16 @@ local state = {
 local screen = Ui.screen("SystemEquipmentTest")
 Panel.open(screen, state)
 rt:run(0.2)
+if not Ui.isTouch() then
+	local overview = screen:FindFirstChild("SystemOverview", true)
+	assert(overview.Parent:IsA("ScrollingFrame"), "Short desktop windows can scroll the full equipment overview")
+	assert(overview:FindFirstChildOfClass("UISizeConstraint").MinSize.Y >= 500, "Rendering retains enough height for all eight equipment cards")
+end
+local expectedDescriptionSize = if Ui.isTouch() then 15 elseif Ui.isGamepad() then 18 else 20
+assert(
+	screen:FindFirstChild("SystemOverviewInfo", true).TextSize == expectedDescriptionSize,
+	"Readable overview text on PC/controller; mobile size retained: " .. tostring(screen:FindFirstChild("SystemOverviewInfo", true).TextSize)
+)
 if process.args[1] == "pad" then
 	assert(Ui.isGamepad(), "実際にパッドのサイズ/ナビゲーション分岐を使う")
 	local service = ctx.values.game:GetService("GuiService")
@@ -92,6 +102,9 @@ if process.args[1] == "pad" then
 end
 rt:click(firstSlot)
 rt:run(0.1)
+local detail = screen:FindFirstChild("SystemItemInfo", true)
+assert(detail.TextSize == expectedDescriptionSize and detail.AutomaticSize == roblox.Enum.AutomaticSize.Y, "Full description grows at readable size")
+assert(detail.Parent:IsA("ScrollingFrame") and detail.Parent.Selectable, "Long descriptions can be scrolled with controller")
 assert(screen:FindFirstChild("SystemItem_fixture_guard", true), "正しい系統の候補")
 assert(not screen:FindFirstChild("SystemItem_fixture_heavy", true), "別の系統を候補にしない")
 -- 2026-10-20 会社：持っていない品は候補に出さない。押したらすぐ装備する

@@ -1,0 +1,11 @@
+{
+  "mode": "built-in image_gen",
+  "styleReference": "サンプル画像/サムネイル案用画像_20261114/T06_切り絵.png",
+  "retainReferenceFolder": true,
+  "file": "H3_guild_v2.png",
+  "decalAssetId": 126305961290351,
+  "imageAssetId": 102351321677135,
+  "moderation": "Approved",
+  "prompt": "Use case: illustration-story. Create a completely NEW wide 16:9 game loading-tip illustration for Guild Castle War, introducing a guild gathering around its banner. Art direction: richly textured layered cut-paper storybook diorama, charming small medieval fantasy adventurers with expressive simple faces, ivory paper castle walls, teal forest and mountains, warm cream clouds, saturated blue and red cloth, gold heraldry, handmade paper grain, soft dimensional paper shadows. Main subject: one prominent blue guild flag with a simple gold lion emblem mounted on a wooden pole, surrounded by a friendly knight, archer, mage and healer celebrating their shared guild in a castle courtyard. Composition centered within the middle 55 percent of image height so a wide loading-screen crop preserves every face and the flag emblem; ample scenery above/below. Clear friendly adventurous mood, polished coherent crafted-paper shapes, no photorealism, no realistic human anatomy, no UI, no letters, no words, no logos or watermark. This must feel like a bright cut-paper fantasy castle-war thumbnail, not a realistic painting. Landscape wide format.",
+  "original": "C:/Users/orion/.codex/generated_images/01a1d7e3-0cb7-7fe1-a78e-096b8e2c984a/exec-a1beca31-fcaf-44a9-a219-8d1bf82a7da2.png"
+}

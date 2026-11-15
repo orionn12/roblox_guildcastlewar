@@ -1161,21 +1161,33 @@ function Hud.start()
 		BackgroundTransparency = 0.3,
 	})
 	Ui.corner(top, 8)
-	phaseLabel = Ui.text(top, "", { Position = UDim2.new(0, 8, 0, 3), Size = UDim2.new(1, -96, 0, 16), TextSize = 12, TextColor3 = T.subtext })
+	phaseLabel = Ui.text(
+		top,
+		"",
+		{ Position = UDim2.new(0, 8, 0, 3), Size = UDim2.new(1, -108, 0, 16), TextScaled = true, TextWrapped = false, TextSize = 12, TextColor3 = T.subtext }
+	)
 	timerLabel = Ui.text(top, "", {
 		Name = "Timer",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, 0),
-		Size = UDim2.new(0, 84, 1, 0),
+		Size = UDim2.new(0, 96, 1, -6),
+		TextScaled = true,
+		TextWrapped = false,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextSize = 26,
 		Font = Enum.Font.GothamBlack,
 	})
-	ownerLabel = Ui.text(
-		top,
-		"",
-		{ Position = UDim2.new(0, 8, 0, 20), Size = UDim2.new(1, -96, 0, 20), TextSize = 14, Font = T.bold, TextTruncate = Enum.TextTruncate.AtEnd }
-	)
+	local timerLimit = Instance.new("UITextSizeConstraint")
+	timerLimit.MinTextSize, timerLimit.MaxTextSize, timerLimit.Parent = 20, 26, timerLabel
+	ownerLabel = Ui.text(top, "", {
+		Position = UDim2.new(0, 8, 0, 20),
+		Size = UDim2.new(1, -108, 0, 20),
+		TextScaled = true,
+		TextWrapped = false,
+		TextSize = 14,
+		Font = T.bold,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
 
 	-- 左上：この試合で入ったお金と戦功
 	moneyLabel = Ui.text(gui, "", {

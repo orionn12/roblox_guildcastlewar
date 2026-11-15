@@ -15,6 +15,9 @@ end
 rt:require(ctx, rt.game.StarterPlayer.StarterPlayerScripts.BattleClient.Hud).start()
 local status = player.PlayerGui.HudTop:FindFirstChild("MatchStatus", true)
 assert(status, "match status exists")
+local timer = status:FindFirstChild("Timer")
+assert(timer.TextScaled and not timer.TextWrapped, "Timer fits a single line even when controller text scaling changes")
+assert(timer.Size.X.Offset >= 96 and timer.Size.Y.Offset == -6, "Timer has width and vertical inset for all digits")
 if console then
 	assert(status.Parent.ScreenInsets == Enum.ScreenInsets.CoreUISafeInsets, "console status uses the full safe screen instead of the topbar strip")
 	assert(

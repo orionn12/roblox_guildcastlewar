@@ -310,11 +310,11 @@ local function showTooltip(owner: GuiObject, text: string)
 		local label = Ui.text(gui, "", {
 			Name = "SkillTooltip",
 			AnchorPoint = Vector2.new(0.5, 1),
-			Size = UDim2.fromOffset(320, 0),
+			Size = UDim2.fromOffset(if Ui.isTouch() then 320 else math.min(520, Ui.viewportSize(workspace.CurrentCamera :: Camera).X - 32), 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 0.1,
 			BackgroundColor3 = Ui.Theme.bg,
-			TextSize = 14,
+			TextSize = if Ui.isTouch() then 14 elseif Ui.isGamepad() then 18 else 20,
 			TextWrapped = true,
 			ZIndex = 20,
 		})
@@ -325,7 +325,12 @@ local function showTooltip(owner: GuiObject, text: string)
 	local t = tooltip :: TextLabel
 	tooltipOwner = owner
 	t.Text = text
-	t.Position = UDim2.new(owner.Position.X.Scale, owner.Position.X.Offset, owner.Position.Y.Scale, owner.Position.Y.Offset - owner.Size.Y.Offset - 8)
+	local viewport = Ui.viewportSize(workspace.CurrentCamera :: Camera)
+	local width = math.min(if Ui.isTouch() then 320 else 520, math.max(1, viewport.X - 32))
+	t.Size = UDim2.fromOffset(width, 0)
+	local center = owner.Position.X.Scale * viewport.X + owner.Position.X.Offset
+	t.Position =
+		UDim2.new(0, math.clamp(center, width / 2 + 8, viewport.X - width / 2 - 8), owner.Position.Y.Scale, owner.Position.Y.Offset - owner.Size.Y.Offset - 8)
 	t.Visible = true
 end
 

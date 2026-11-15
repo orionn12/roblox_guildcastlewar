@@ -26,8 +26,8 @@ return {
 	},
 	{
 		id = "H-3",
-		image = "rbxassetid://131596554648795",
-		preview = "rbxthumb://type=Asset&id=131596554648795&w=768&h=432",
+		image = "rbxassetid://102351321677135",
+		preview = "rbxthumb://type=Asset&id=102351321677135&w=768&h=432",
 		art = "guild",
 		key = "travel.guild",
 	},
