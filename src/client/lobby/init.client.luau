@@ -53,6 +53,7 @@ local T = Ui.Theme
 local L = Locale.t
 local screen = Ui.screen("LobbyUi", 5)
 local player = Players.LocalPlayer
+require(script.PostMatchRecord).start(State)
 
 local OPENERS: { [string]: (ScreenGui) -> () } = {
 	feedback = require(ClientCommon.OperationsPanel).feedback,

@@ -76,11 +76,31 @@ function Screen.show(): ScreenGui
 	painting.BackgroundTransparency = 1
 	painting.Position = image.Position
 	painting.Size = image.Size
-	painting.ScaleType = Enum.ScaleType.Crop
+	painting.ScaleType = if hint.art == "guild" then Enum.ScaleType.Fit else Enum.ScaleType.Crop
 	painting.Image = hint.image
 	painting.Visible = false
 	painting.ZIndex = image.ZIndex + 1
 	painting.Parent = panel
+	local preview: ImageLabel? = nil
+	local function decoded(label: ImageLabel): boolean
+		local ok, loaded = pcall(function()
+			return label.IsLoaded
+		end)
+		return ok and loaded
+	end
+	local function showPrimary(): boolean
+		if not painting.Parent or not decoded(painting) then
+			return false
+		end
+		painting.Visible = true
+		image.Visible = false
+		if preview then
+			preview:Destroy()
+			preview = nil
+		end
+		return true
+	end
+	painting:GetPropertyChangedSignal("IsLoaded"):Connect(showPrimary)
 	task.spawn(function()
 		local function preload(content: string): boolean
 			local loaded = false
@@ -95,13 +115,31 @@ function Screen.show(): ScreenGui
 			return
 		end
 		local loaded = preload(painting.Image)
-		if not loaded and painting.Parent then
-			painting.Image = hint.preview
-			loaded = preload(painting.Image)
+		if showPrimary() then
+			return
 		end
 		if painting.Parent and loaded then
 			painting.Visible = true
 			image.Visible = false
+		elseif painting.Parent and hint.preview ~= "" then
+			-- Keep the full image URI alive: a failed preload can still finish decoding later.
+			local fallback = painting:Clone()
+			fallback.Name, fallback.Image, fallback.Visible = "HintPreview", hint.preview, false
+			fallback.Parent = panel
+			preview = fallback
+			local function showPreview()
+				if not showPrimary() and fallback.Parent and decoded(fallback) then
+					fallback.Visible = true
+					painting.Visible, image.Visible = false, false
+				end
+			end
+			fallback:GetPropertyChangedSignal("IsLoaded"):Connect(showPreview)
+			local previewLoaded = preload(fallback.Image)
+			showPreview()
+			if not showPrimary() and fallback.Parent and previewLoaded then
+				fallback.Visible = true
+				painting.Visible, image.Visible = false, false
+			end
 		end
 	end)
 	local camera = Instance.new("Camera")
@@ -195,6 +233,12 @@ function Screen.show(): ScreenGui
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextColor3 = gold,
 		})
+	elseif hint.art == "guild" then
+		-- The retired three-flag model must never replace the selected paper illustration.
+		image.Visible = false
+		painting.Visible = true
+		painting.BackgroundTransparency = 0
+		painting.BackgroundColor3 = Color3.fromRGB(53, 43, 38)
 	else
 		-- 小さな城壁と仲間の一団。既存作品の絵やブランドマークは使わない。
 		part(Vector3.new(22, 3, 1), Vector3.new(0, 1.5, -4), stone)
@@ -250,6 +294,18 @@ function Screen.start()
 		return
 	end
 	started = true
+	-- Begin fetching while the lobby is visible, before a short teleport hint is needed.
+	task.spawn(function()
+		local contents = {}
+		for _, hint in Hints do
+			if hint.image ~= "" then
+				table.insert(contents, hint.image)
+			end
+		end
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync(contents)
+		end)
+	end)
 	-- 移動先では引き継いだ絵を、初期画面ができるまで保持する。
 	pcall(function()
 		local arriving = TeleportService:GetArrivingTeleportGui()

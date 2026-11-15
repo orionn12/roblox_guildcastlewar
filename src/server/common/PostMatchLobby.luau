@@ -127,6 +127,8 @@ function PostLobby.admit(player: Player): boolean
 	player:SetAttribute("AllyChatId", info.matchId .. ":" .. gid)
 	player:SetAttribute("SocialRoom", true)
 	player:SetAttribute("PostMatchLobby", true)
+	player:SetAttribute("PostMatchRoom", teamInfo.room)
+	player:SetAttribute("PostMatchId", info.matchId)
 	local function position(character: Model)
 		task.defer(function()
 			character:WaitForChild("HumanoidRootPart", 10)

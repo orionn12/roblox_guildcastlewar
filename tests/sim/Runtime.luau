@@ -1228,8 +1228,17 @@ function Runtime.new(options)
 	signalProperty("TextButton", "SelectionGained")
 	signalProperty("TextButton", "MouseLeave")
 	signalProperty("TextBox", "FocusLost")
-	roblox.implementMethod("Instance", "GetPropertyChangedSignal", function(_self, _prop)
-		return Signal.new(rt)
+	local propertySignals = setmetatable({}, { __mode = "k" })
+	roblox.implementMethod("Instance", "GetPropertyChangedSignal", function(self, prop)
+		local signals = propertySignals[self]
+		if not signals then
+			signals = {}
+			propertySignals[self] = signals
+		end
+		if not signals[prop] then
+			signals[prop] = Signal.new(rt)
+		end
+		return signals[prop]
 	end)
 	roblox.implementMethod("Instance", "GetAttributeChangedSignal", function(_self, _name)
 		return Signal.new(rt)

@@ -141,13 +141,14 @@ end
 assert(seen["H-1"] and seen["H-2"] and seen["H-3"] and seen["H-4"], "4種類すべてを選べる")
 local getService = ctx.values.game.GetService
 local fetched = {}
+local previewSucceeds = true
 ctx.values.game.GetService = function(self, name)
 	if name == "ContentProvider" then
 		return {
 			PreloadAsync = function(_, contents, callback)
 				local uri = contents[1]
 				table.insert(fetched, uri)
-				local success = uri:sub(1, 11) == "rbxthumb://"
+				local success = previewSucceeds and uri:sub(1, 11) == "rbxthumb://"
 				if success then
 					for _, p in owner.player.PlayerGui:GetDescendants() do
 						if p:IsA("ImageLabel") and p.Image == uri then
@@ -161,14 +162,42 @@ ctx.values.game.GetService = function(self, name)
 	end
 	return getService(self, name)
 end
-local fallbackGui = travel.show()
+local fallbackGui
+repeat
+	fallbackGui = travel.show()
+until fallbackGui:GetAttribute("HintId") == "H-3"
 rt:run(0.2)
 local painting = fallbackGui:FindFirstChild("RealisticHintPainting", true)
+local preview = fallbackGui:FindFirstChild("HintPreview", true)
+assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
+local primitiveCount = 0
+for _, node in fallbackGui:FindFirstChild("HintPainting", true):GetChildren() do
+	if node:IsA("BasePart") then
+		primitiveCount += 1
+	end
+end
+assert(primitiveCount <= 1, "guild hint no longer builds the old three flags even while both images fail")
 assert(
-	#fetched == 2 and fetched[1]:find("rbxassetid://", 1, true) and fetched[2]:find("w=768&h=432", 1, true),
+	#fetched >= 2 and fetched[#fetched - 1]:find("rbxassetid://", 1, true) and fetched[#fetched]:find("w=768&h=432", 1, true),
 	"failed full image retries Roblox's landscape preview"
 )
-assert(painting.Visible and not fallbackGui:FindFirstChild("HintPainting", true).Visible, "loaded realistic preview replaces primitive fallback")
+assert(preview and preview.Visible and not fallbackGui:FindFirstChild("HintPainting", true).Visible, "loaded illustration preview replaces primitive fallback")
+assert(painting.Image:find("rbxassetid://", 1, true), "failed preload retains original image for late decoding")
+painting.IsLoaded = true
+painting:GetPropertyChangedSignal("IsLoaded"):Fire()
+rt:run(0.1)
+assert(painting.Visible and not preview.Parent, "late full image replaces the preview without another teleport")
+previewSucceeds = false
+repeat
+	fallbackGui = travel.show()
+until fallbackGui:GetAttribute("HintId") == "H-3"
+rt:run(0.2)
+painting = fallbackGui:FindFirstChild("RealisticHintPainting", true)
+assert(painting.Visible and not fallbackGui:FindFirstChild("HintPainting", true).Visible, "both image requests failing never restores the retired guild flags")
+painting.IsLoaded = true
+painting:GetPropertyChangedSignal("IsLoaded"):Fire()
+rt:run(0.1)
+assert(painting.Visible and not fallbackGui:FindFirstChild("HintPreview", true), "late image decoding recovers even after both preload requests failed")
 net.event("TravelScreen"):FireClient(owner.player, false)
 assert(not travel.visible(), "移動失敗時は画面を解除")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))

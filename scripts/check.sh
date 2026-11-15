@@ -23,6 +23,7 @@ echo "== テスト (Lune)"
 "$T/lune" run tests/sim_flag_erasure_pages.luau fallback
 "$T/lune" run tests/sim_flag_update_conflicts.luau
 "$T/lune" run tests/sim_castle_refresh.luau
+"$T/lune" run tests/sim_post_match_record.luau
 "$T/lune" run tests/sim_room_chat_revision.luau
 "$T/lune" run tests/sim_oct27_release_visuals.luau
 "$T/lune" run tests/sim_result_arrival.luau

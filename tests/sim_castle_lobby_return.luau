@@ -26,6 +26,8 @@ assert(a.Team ~= b.Team and a:GetAttribute("GuildId") == "al_1", "同盟・野�
 assert(not post.admit(outsider), "フレンド追従も名簿外は拒否")
 assert(outsider.Parent == nil, "名簿外のプレイヤーを予約ロビーに残さない")
 assert(a:GetAttribute("PostMatchLobby") and a:GetAttribute("SocialRoom"), "試合後ロビーと味方全体の所属を設定")
+assert(a:GetAttribute("PostMatchRoom") == 1 and b:GetAttribute("PostMatchRoom") == 9, "Server admission assigns each participant's record room")
+assert(a:GetAttribute("PostMatchId") == "match-return", "Room record is bound to this admitted match")
 local psid = info.privateServerId
 post.setForTest(nil)
 assert(post.send({ a, b }, info), "参加者を同じ予約ロビーへ移動")
