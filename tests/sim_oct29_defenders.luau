@@ -3,8 +3,15 @@ local Runtime = require("./sim/Runtime")
 local manual = require("@lune/process").args[1] == "manual"
 local rt = Runtime.new()
 rt:mountProject("battle.project.json")
+local loadout = rt.requireInstance(rt.game.ReplicatedStorage.Shared.Loadout)
+local originalRandomKit = loadout.randomStarterKit
+local kitDraws = 0
+loadout.randomStarterKit = function(job)
+	kitDraws += 1
+	return originalRandomKit(job)
+end
 rt:runServerScript("Battle")
-rt:addPlayer("RespawnObserver")
+local observer = rt:addPlayer("RespawnObserver")
 rt:run(15)
 local combat = rt.requireInstance(rt.game.ServerScriptService.Common.CombatService)
 if manual then
@@ -26,6 +33,16 @@ local bodyColors = assert(first.model:FindFirstChildOfClass("BodyColors"))
 assert(first.model.Head.Color == bodyColors.HeadColor3 and bodyColors.HeadColor3.R > 0.5, "BodyColors must retain visible skin after avatar appearance loads")
 assert(first.model.GuardHelmet.CFrame.Position.Y > first.model.Head.CFrame.Position.Y, "The helmet crown leaves the face open")
 local originalJob = first.job
+local originalName = first.model.Name
+local originalActives = table.concat(first.actives, ",")
+local originalPassives = table.concat(first.passives, ",")
+local initialDraws = kitDraws
+local function assertOriginalKit(entity)
+	assert(entity.job == originalJob and entity.model.Name == originalName, "Respawn preserves the same guard identity and job")
+	assert(table.concat(entity.actives, ",") == originalActives, "Respawn preserves all active skills and their slot order")
+	assert(table.concat(entity.passives, ",") == originalPassives, "Respawn preserves all passive skills and their slot order")
+	assert(kitDraws == initialDraws, "Respawn never draws a new kit")
+end
 assert(originalJob ~= "healer", "Lone guard is not a healer")
 local side = first.guildId
 local function aliveOnSide()
@@ -42,16 +59,62 @@ assert(not aliveOnSide(), "人の5秒より遅く、15秒未満では復活し�
 rt:run(2)
 local second = assert(aliveOnSide(), "15秒を過ぎると復活")
 assert(second.job == originalJob, "Respawn preserves job")
+assertOriginalKit(second)
+local createAvatar = rt.services.Players.CreateHumanoidModelFromDescription
+local failOnce = true
+rt.services.Players.CreateHumanoidModelFromDescription = function(...)
+	if failOnce then
+		failOnce = false
+		error("Expected transient avatar creation failure")
+	end
+	return createAvatar(...)
+end
 second.humanoid.Health = 0
 rt:run(17)
 assert(not aliveOnSide(), "連続死亡で18秒待つ")
 rt:run(2)
-assert(aliveOnSide(), "18秒後に復活")
+assertOriginalKit(assert(aliveOnSide(), "18秒後に復活"))
+assert(not failOnce, "Avatar creation failure was exercised without redrawing the guard kit")
+rt.services.Players.CreateHumanoidModelFromDescription = createAvatar
 for _ = 1, 5 do
 	local guard = assert(aliveOnSide())
 	assert(guard.job == originalJob and guard.job ~= "healer", "Repeated solo deaths retain a fighting job")
+	assertOriginalKit(guard)
 	guard.humanoid.Health = 0
 	rt:run(32)
+end
+assertOriginalKit(assert(aliveOnSide()))
+if not manual then
+	rt.workspace:SetAttribute("PrivateDebugTeam", observer:GetAttribute("GuildId"))
+	for index = 1, 4 do
+		rt:addPlayer("SquadObserver" .. index)
+	end
+	rt:run(1)
+	local squad = {}
+	local count = 0
+	for _, entity in combat.allEntities() do
+		if not entity.player and entity.alive then
+			squad[entity.model.Name] = { job = entity.job, actives = table.concat(entity.actives, ","), passives = table.concat(entity.passives, ",") }
+			count += 1
+			entity.humanoid.Health = 0
+		end
+	end
+	assert(count == 5, "A five-person team has five independent guard kits")
+	local squadDraws = kitDraws
+	rt:run(32)
+	local restored = 0
+	for _, entity in combat.allEntities() do
+		if not entity.player and entity.alive then
+			local saved = assert(squad[entity.model.Name], "Each guard retains its own identity")
+			assert(entity.job == saved.job, "Each guard retains its own job")
+			assert(
+				table.concat(entity.actives, ",") == saved.actives and table.concat(entity.passives, ",") == saved.passives,
+				"Squad respawns do not exchange or redraw kits"
+			)
+			restored += 1
+		end
+	end
+	assert(restored == count and kitDraws == squadDraws, "All five guards respawn without any kit draw")
 end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS 守備兵の倍率・15秒復活・連続死亡18秒: " .. (if manual then "専用テスト" else "通常"))

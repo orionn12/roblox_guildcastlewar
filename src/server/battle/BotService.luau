@@ -35,6 +35,8 @@ type Bot = {
 	entity: CombatService.Entity,
 	side: string,
 	job: string,
+	name: string,
+	loadout: Loadout.JobLoadout,
 	deaths: number?,
 	respawnAt: number?,
 	bornAt: number?,
@@ -85,7 +87,7 @@ local function countSide(side: string): number
 	return n
 end
 
-local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previousJob: string?): boolean
+local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previous: Bot?): boolean
 	if manual and #Players:GetPlayers() + #bots + spawning >= Config.Server.MaxPlayers then
 		return false
 	end
@@ -96,11 +98,14 @@ local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previousJob: st
 	if desired > 1 then
 		table.insert(jobs, "healer")
 	end
-	local job = previousJob or jobs[(#bots + spawning) % #jobs + 1]
+	local job = if previous then previous.job else jobs[(#bots + spawning) % #jobs + 1]
 	if side.id == Rules.GuildId and desired <= 1 and job == "healer" then
 		job = "warrior"
 	end
-	local lo = Loadout.randomStarterKit(job)
+	local retained = previous ~= nil and previous.job == job
+	local lo = if retained and previous
+		then { actives = table.clone(previous.loadout.actives), passives = table.clone(previous.loadout.passives) }
+		else Loadout.randomStarterKit(job)
 	assert(lo, "練習兵の装備")
 	spawning += 1
 	local ok, model = pcall(function()
@@ -116,7 +121,7 @@ local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previousJob: st
 		m:Destroy()
 		return false
 	end
-	m.Name = `守備兵{counter}（{Jobs.byId[job].name}）`
+	m.Name = if retained and previous then previous.name else `守備兵{counter}（{Jobs.byId[job].name}）`
 	local cf = MatchService.spawnCFrameFor(side.id) or CFrame.new(0, 5, 20)
 	m:PivotTo(cf + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
 	m.Parent = workspace
@@ -139,7 +144,16 @@ local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previousJob: st
 		passives = lo.passives,
 	})
 	MatchService.decorate(m, side.id, nil, job) -- 頭上の札にボットの職業を出す（2026-10-20：全員ウォーリアーと表示されていた）
-	table.insert(bots, { model = m, entity = entity, side = side.id, job = job, deaths = deaths or 0, bornAt = workspace:GetServerTimeNow() })
+	table.insert(bots, {
+		model = m,
+		entity = entity,
+		side = side.id,
+		job = job,
+		name = m.Name,
+		loadout = { actives = table.clone(lo.actives), passives = table.clone(lo.passives) },
+		deaths = deaths or 0,
+		bornAt = workspace:GetServerTimeNow(),
+	})
 	return true
 end
 
@@ -430,7 +444,9 @@ function BotService.reconcile()
 			if t >= b.respawnAt then
 				local deaths = b.deaths
 				removeAt(i)
-				spawnBot(GUARD, deaths, b.job)
+				if not spawnBot(GUARD, deaths, b) then
+					table.insert(bots, i, b) -- Retain the same kit while avatar creation is retried.
+				end
 			end
 		end
 	end
@@ -482,7 +498,9 @@ function BotService.start()
 						removeAt(i)
 						for _, side in SIDES do
 							if side.id == sideId then
-								spawnBot(side, deaths, b.job)
+								if not spawnBot(side, deaths, b) then
+									table.insert(bots, i, b)
+								end
 							end
 						end
 					end
