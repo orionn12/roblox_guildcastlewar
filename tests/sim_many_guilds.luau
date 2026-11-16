@@ -74,6 +74,10 @@ if phase == "lobby" then
 		local st = req(p, "getState")
 		table.insert(guildIds, st.profile and st.profile.guild and st.profile.guild.id or "")
 	end
+	-- 所属ギルドが16室を超えても、一般ロビーは部屋を取り合わない。
+	for i = 1, 16 do
+		check(rt.workspace.Lobby["TeamRoomBanner" .. i]:GetAttribute("TeamId") == "", `一般ロビーの旗部屋{i}は空き`)
+	end
 	-- 同時に届いた出撃要求を1回の割り当てで処理する。旧30秒待機は使わない。
 	for _, p in players do
 		check(rt:invokeServer("LobbyRequest", p, "sortie").ok, `{p.Name} が主ギルドで出撃する`)

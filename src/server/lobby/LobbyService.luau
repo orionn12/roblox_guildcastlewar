@@ -28,7 +28,6 @@ local Monetization = require(script.Parent.Monetization)
 local LobbyPractice = require(script.Parent.LobbyPractice)
 local RoomService = require(script.Parent.RoomService)
 
-local PostLobby = require(Common.PostMatchLobby)
 local LobbyService = {}
 
 type Result = { [string]: any }
@@ -199,27 +198,7 @@ local function syncGuild(player: Player): (GuildStore.Guild?, boolean)
 	local current = PlayerStore.get(player)
 	local main = if current and current.guildId ~= "" and table.find(validGuildIds, current.guildId) then current.guildId else nil
 	GuildChat.sync(player, if main then { main } else {})
-	if not PostLobby.current() then
-		local list = {}
-		local seen = {}
-		for _, p in Players:GetPlayers() do
-			local d = PlayerStore.get(p)
-			if d and d.guildId ~= "" and not seen[d.guildId] then
-				local g = GuildStore.get(d.guildId)
-				if g then
-					table.insert(
-						list,
-						{ id = g.id, name = g.name, color = Progression.FlagColors[g.colorIndex].rgb, image = g.mark and g.mark.image, mark = g.mark }
-					)
-					seen[d.guildId] = true
-				end
-			end
-		end
-		table.sort(list, function(a, b)
-			return a.id < b.id
-		end)
-		require(script.Parent.LobbyWorld).setFlagRooms(list)
-	end
+	-- 一般ロビーの旗の部屋は空きのまま。陣営の旗は試合後ロビーの初期化時だけ配置する。
 	-- 同盟チャット：選択中のギルドが同盟に入っていれば、その同盟（#92）
 	local mainGuild = if main then GuildStore.get(main) else nil
 	task.spawn(GuildChat.syncAlliance, player, if mainGuild then mainGuild.allianceId else nil)
