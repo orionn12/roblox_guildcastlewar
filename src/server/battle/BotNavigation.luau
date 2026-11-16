@@ -1,0 +1,186 @@
+--!strict
+-- 城内の実際の衝突を使って移動する。経路は再利用し、進めない場合だけ再探索する。
+local Config = require(game.ReplicatedStorage.Shared.Config)
+local Navigation = {}
+export type State = {
+	goal: Vector3?,
+	points: { Vector3 }?,
+	index: number?,
+	nextPlan: number?,
+	sampleAt: number?,
+	sample: Vector3?,
+	stuck: number?,
+}
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+local cachedCastle: Instance? = nil
+local colliders: { BasePart } = {}
+local function params(from: Vector3, goal: Vector3): RaycastParams
+	local p = RaycastParams.new()
+	p.FilterType = Enum.RaycastFilterType.Include
+	p.RespectCanCollide = true
+	local castle = workspace:FindFirstChild("Castle")
+	if castle ~= cachedCastle then
+		cachedCastle, colliders = castle, {}
+	end
+	if castle and #colliders == 0 then
+		for _, name in { "Walls", "Props", "Railings", "WaterBarriers", "HighGrounds" } do
+			local folder = castle:FindFirstChild(name)
+			if folder then
+				for _, part in folder:GetDescendants() do
+					if part:IsA("BasePart") and part.CanCollide then
+						table.insert(colliders, part)
+					end
+				end
+			end
+		end
+	end
+	local near: { Instance } = {}
+	for _, part in colliders do
+		local radius = part.Size.Magnitude / 2 + 24
+		if
+			part.Position.X >= math.min(from.X, goal.X) - radius
+			and part.Position.X <= math.max(from.X, goal.X) + radius
+			and part.Position.Z >= math.min(from.Z, goal.Z) - radius
+			and part.Position.Z <= math.max(from.Z, goal.Z) + radius
+		then
+			table.insert(near, part)
+		end
+	end
+	p.FilterDescendantsInstances = near
+	return p
+end
+local function clear(a: Vector3, b: Vector3, p: RaycastParams): boolean
+	local delta = flat(b - a)
+	if delta.Magnitude < 0.01 then
+		return true
+	end
+	local side = Vector3.new(-delta.Z, 0, delta.X).Unit * Config.Match.BotAgentRadius
+	for _, offset in { Vector3.zero, side, -side } do
+		if workspace:Raycast(a + offset, delta, p) or workspace:Raycast(a + offset - Vector3.new(0, 1.5, 0), delta, p) then
+			return false
+		end
+	end
+	return true
+end
+function Navigation.safeGoal(from: Vector3, goal: Vector3): Vector3
+	local p = params(from, goal)
+	local function open(point: Vector3): boolean
+		return clear(point - Vector3.new(2, 0, 0), point + Vector3.new(2, 0, 0), p) and clear(point - Vector3.new(0, 0, 2), point + Vector3.new(0, 0, 2), p)
+	end
+	if open(goal) then
+		return goal
+	end
+	for _, radius in { 8, 12, 16 } do
+		local best: Vector3? = nil
+		local distance = math.huge
+		for i = 0, 7 do
+			local angle = i * math.pi / 4
+			local point = goal + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+			if open(point) and (point - from).Magnitude < distance then
+				best, distance = point, (point - from).Magnitude
+			end
+		end
+		if best then
+			return best
+		end
+	end
+	return from
+end
+-- エンジン経路がまだ生成中/利用不可のときも障害物へ直進しないための局所探索。
+local function localPath(from: Vector3, goal: Vector3, p: RaycastParams): { Vector3 }
+	local step = Config.Match.BotNavigationStep
+	local delta = goal - from
+	local minX, maxX = math.floor(math.min(0, delta.X) / step) - 5, math.ceil(math.max(0, delta.X) / step) + 5
+	local minZ, maxZ = math.floor(math.min(0, delta.Z) / step) - 5, math.ceil(math.max(0, delta.Z) / step) + 5
+	local nodes = { { x = 0, z = 0, cost = 0, score = flat(goal - from).Magnitude, parent = 0 } }
+	local open = { 1 }
+	local seen: { [string]: number } = { ["0:0"] = 0 }
+	local found = 0
+	while #open > 0 and #nodes <= Config.Match.BotNavigationNodes do
+		local best = 1
+		for i = 2, #open do
+			if nodes[open[i]].score < nodes[open[best]].score then
+				best = i
+			end
+		end
+		local index = assert(table.remove(open, best))
+		local n = nodes[index]
+		local point = from + Vector3.new(n.x * step, 0, n.z * step)
+		if flat(goal - point).Magnitude <= step * 1.5 and clear(point, goal, p) then
+			found = index
+			break
+		end
+		for _, d in { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
+			local x, z = n.x + d[1], n.z + d[2]
+			local cost = n.cost + math.sqrt(d[1] ^ 2 + d[2] ^ 2) * step
+			local key = `{x}:{z}`
+			if x >= minX and x <= maxX and z >= minZ and z <= maxZ and (seen[key] == nil or cost < seen[key]) then
+				local nextPoint = from + Vector3.new(x * step, 0, z * step)
+				if clear(point, nextPoint, p) then
+					seen[key] = cost
+					table.insert(nodes, { x = x, z = z, cost = cost, score = cost + flat(goal - nextPoint).Magnitude, parent = index })
+					table.insert(open, #nodes)
+				end
+			end
+		end
+	end
+	if found == 0 then
+		return {}
+	end
+	local route = { goal }
+	while found > 1 do
+		local n = nodes[found]
+		table.insert(route, 1, from + Vector3.new(n.x * step, 0, n.z * step))
+		found = n.parent
+	end
+	return route
+end
+function Navigation.next(state: State, from: Vector3, goal: Vector3, now: number): Vector3?
+	local p = params(from, goal)
+	local distance = flat(goal - from).Magnitude
+	if distance < 2 then
+		state.stuck = 0
+		return nil
+	end
+	if now >= (state.sampleAt or 0) then
+		if state.sample and flat(from - state.sample).Magnitude < 1 then
+			state.stuck = (state.stuck or 0) + 1
+			state.points, state.nextPlan = nil, 0
+		else
+			state.stuck = 0
+		end
+		state.sample, state.sampleAt = from, now + Config.Match.BotStuckSeconds
+	end
+	if clear(from, goal, p) then
+		state.goal, state.points = goal, nil
+		return goal
+	end
+	if not state.goal or flat(goal - state.goal).Magnitude > 6 or not state.points or now >= (state.nextPlan or 0) then
+		state.goal, state.nextPlan = goal, now + Config.Match.BotRepathSeconds
+		local route: { Vector3 } = {}
+		local ok = pcall(function()
+			local service = game:GetService("PathfindingService")
+			local path = service:CreatePath({ AgentRadius = Config.Match.BotAgentRadius, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 5 })
+			path:ComputeAsync(from, goal)
+			if path.Status == Enum.PathStatus.Success then
+				for _, waypoint in path:GetWaypoints() do
+					table.insert(route, waypoint.Position)
+				end
+			end
+		end)
+		if not ok or #route == 0 then
+			route = localPath(from, goal, p)
+		end
+		state.points, state.index = route, 1
+	end
+	local route = state.points or {}
+	local index = state.index or 1
+	while route[index] and flat(route[index] - from).Magnitude < 3 do
+		index += 1
+	end
+	state.index = index
+	return route[index]
+end
+return Navigation

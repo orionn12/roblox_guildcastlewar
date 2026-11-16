@@ -534,9 +534,9 @@ function MatchService.decorate(model: Model, guildId: string, _title: string?, j
 	local jobLabel = Instance.new("TextLabel")
 	jobLabel.Name = "Job"
 	jobLabel.BackgroundTransparency = 1
-	jobLabel.AnchorPoint = Vector2.new(1, 0.5)
-	jobLabel.Position = UDim2.fromScale(1, 0.5)
-	jobLabel.Size = UDim2.fromScale(0.47, 0.47)
+	jobLabel.AnchorPoint = Vector2.new(1, 1)
+	jobLabel.Position = UDim2.fromScale(1, 1)
+	jobLabel.Size = UDim2.fromScale(0.55, 0.55)
 	jobLabel.SizeConstraint = Enum.SizeConstraint.RelativeYY -- 札の高さに合わせた正方形
 	jobLabel.BackgroundTransparency = 0.1
 	jobLabel.BackgroundColor3 = Color3.fromRGB(20, 27, 37)

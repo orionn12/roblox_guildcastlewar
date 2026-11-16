@@ -1156,8 +1156,6 @@ local S: { [string]: Entry } = {
 	["result.lose"] = { ja = "敗北", en = "Defeat" },
 	["result.draw"] = { ja = "引き分け", en = "Draw" },
 	["result.owner"] = { ja = "城主：{name}", en = "Owner: {name}" },
-	["result.roomRecord"] = { ja = "直前の戦歴", en = "Last battle record" },
-	["result.roomContribution"] = { ja = "貢献度 {score}（{rank}位）", en = "Contribution {score} (#{rank})" },
 	["result.reasonIdle"] = {
 		ja = "3分間戦闘がなかったため、部屋を解散しました",
 		en = "The room was closed after 3 minutes without combat.",

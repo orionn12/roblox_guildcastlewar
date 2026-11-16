@@ -474,7 +474,8 @@ function Runtime.new(options)
 					break
 				end
 			end
-			if not excluded and canQuery(p) then
+			local queryable = if params and params.RespectCanCollide then p.CanCollide else canQuery(p)
+			if not excluded and queryable then
 				local t = rayBox(origin, direction, p)
 				if t and t < bestT then
 					best, bestT = p, t

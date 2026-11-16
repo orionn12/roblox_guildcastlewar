@@ -17,6 +17,7 @@ local MatchService = require(script.Parent.MatchService)
 local BotService = {}
 local Rules = require(Shared.DefenderRules)
 local GuardAppearance = require(script.Parent.GuardAppearance)
+local Navigation = require(script.Parent.BotNavigation)
 local manual = false
 local hadHumanEnemy = false
 local returnAt = 0
@@ -28,7 +29,7 @@ local SIDES = {
 	{ id = "TEST_B", name = "Test Blue", color = Color3.fromRGB(60, 110, 210) },
 }
 local perSide = 3
-local SIGHT = 45
+local SIGHT = Config.Match.BotSight
 
 type Bot = {
 	model: Model,
@@ -42,6 +43,14 @@ type Bot = {
 	bornAt: number?,
 	strafeSign: number?, -- 戦闘中に回り込む向き（1 か -1）
 	strafeUntil: number?, -- 回り込む向きを変える時刻
+	navigation: Navigation.State?,
+	patrol: number?,
+	patrolAt: number?,
+	approach: number?,
+	approachDone: boolean?,
+	thinking: boolean?,
+	lastCell: { number }?,
+	lastEntry: string?,
 }
 
 local bots: { Bot } = {}
@@ -153,12 +162,14 @@ local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previous: Bot?)
 		loadout = { actives = table.clone(lo.actives), passives = table.clone(lo.passives) },
 		deaths = deaths or 0,
 		bornAt = workspace:GetServerTimeNow(),
+		patrol = counter,
+		approach = counter,
 	})
 	return true
 end
 
 -- マス目の上の最短経路で、次に向かうマスの中心
-local function nextWaypoint(map: MapGen.Map, dims: MapGeometry.Dims, from: Vector3, goalX: number, goalY: number): Vector3?
+local function nextWaypoint(map: MapGen.Map, dims: MapGeometry.Dims, from: Vector3, goalX: number, goalY: number, avoidSymbol: boolean?): Vector3?
 	local cx, cy = MapGeometry.worldToCell(dims, from.X, from.Z)
 	if not cx or not cy then
 		return nil
@@ -217,7 +228,7 @@ local function nextWaypoint(map: MapGen.Map, dims: MapGeometry.Dims, from: Vecto
 		for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 			local nx, ny = c[1] + d[1], c[2] + d[2]
 			if nx >= 1 and nx <= map.width and ny >= 1 and ny <= map.height and prev[key(nx, ny)] == nil then
-				if MapGen.edge(map, c[1], c[2], nx, ny) then
+				if MapGen.edge(map, c[1], c[2], nx, ny) and not (avoidSymbol and nx == map.symbol.x and ny == map.symbol.y) then
 					prev[key(nx, ny)] = key(c[1], c[2])
 					table.insert(queue, { nx, ny })
 				end
@@ -233,15 +244,73 @@ local function nextWaypoint(map: MapGen.Map, dims: MapGeometry.Dims, from: Vecto
 		k = prev[k]
 	end
 	local nx, ny = k % 100, math.floor(k / 100)
-	-- いまのマスの中心を通ってから次のマスへ（角で壁に引っかからないように）
-	local ccx, ccz = MapGeometry.cellCenter(dims, sx, sy)
-	local off = Vector2.new(from.X - ccx, from.Z - ccz)
-	local horizontal = ny == sy
-	if (horizontal and math.abs(off.Y) > 3) or (not horizontal and math.abs(off.X) > 3) then
-		return Vector3.new(ccx, from.Y, ccz)
-	end
+	-- マス中央の噴水へ寄せず、実際の障害物回避はNavigationに任せる。
 	local x, z = MapGeometry.cellCenter(dims, nx, ny)
 	return Vector3.new(x, from.Y, z)
+end
+
+local function patrolGoal(bot: Bot, map: MapGen.Map, dims: MapGeometry.Dims, pos: Vector3, defending: boolean): Vector3
+	local x, z = MapGeometry.cellCenter(dims, map.symbol.x, map.symbol.y)
+	local radius = dims.cellSize * 0.29
+	local goals = {}
+	for _, d in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 }, { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } do
+		table.insert(goals, Vector3.new(x + d[1] * radius, pos.Y, z + d[2] * radius))
+	end
+	if defending then
+		for _, d in { { 0, -1 }, { 1, 0 }, { -1, 0 } } do
+			local nx, ny = map.symbol.x + d[1], map.symbol.y + d[2]
+			if MapGen.edge(map, map.symbol.x, map.symbol.y, nx, ny) then
+				local gx, gz = MapGeometry.cellCenter(dims, nx, ny)
+				table.insert(goals, Navigation.safeGoal(pos, Vector3.new(gx, pos.Y, gz)))
+			end
+		end
+	end
+	local index = ((bot.patrol or 1) - 1) % #goals + 1
+	local goal = goals[index]
+	local now = workspace:GetServerTimeNow()
+	if (goal - pos).Magnitude < Config.Match.BotPatrolReach or now >= (bot.patrolAt or now + 1) then
+		bot.patrol = (bot.patrol or 1) + 1
+		bot.patrolAt = now + 8
+		goal = goals[index % #goals + 1]
+	elseif not bot.patrolAt then
+		bot.patrolAt = now + 8
+	end
+	local gx, gy = MapGeometry.worldToCell(dims, goal.X, goal.Z)
+	local cx, cy = MapGeometry.worldToCell(dims, pos.X, pos.Z)
+	return if gx and gy and (gx ~= cx or gy ~= cy) then nextWaypoint(map, dims, pos, gx, gy) or goal else goal
+end
+
+local function assaultGoal(bot: Bot, map: MapGen.Map, dims: MapGeometry.Dims, pos: Vector3): Vector3
+	local entrances = {}
+	for _, d in { { 0, -1 }, { 1, 0 }, { -1, 0 } } do
+		local x, y = map.symbol.x + d[1], map.symbol.y + d[2]
+		if MapGen.edge(map, map.symbol.x, map.symbol.y, x, y) then
+			table.insert(entrances, { x, y })
+		end
+	end
+	if #entrances > 1 and bot.lastEntry then
+		local alternatives = {}
+		for _, entry in entrances do
+			if `{entry[1]}:{entry[2]}` ~= bot.lastEntry then
+				table.insert(alternatives, entry)
+			end
+		end
+		if #alternatives > 0 then
+			entrances = alternatives
+		end
+	end
+	local cx, cy = MapGeometry.worldToCell(dims, pos.X, pos.Z)
+	if #entrances > 0 and not bot.approachDone and not (cx == map.symbol.x and cy == map.symbol.y) then
+		local entry = entrances[((bot.approach or 1) - 1) % #entrances + 1]
+		if cx == entry[1] and cy == entry[2] then
+			bot.approachDone = true
+			bot.lastEntry = `{entry[1]}:{entry[2]}`
+		else
+			local x, z = MapGeometry.cellCenter(dims, entry[1], entry[2])
+			return nextWaypoint(map, dims, pos, entry[1], entry[2], true) or nextWaypoint(map, dims, pos, entry[1], entry[2]) or Vector3.new(x, pos.Y, z)
+		end
+	end
+	return patrolGoal(bot, map, dims, pos, false)
 end
 
 local function lineOfSight(a: Vector3, b: Vector3): boolean
@@ -259,6 +328,16 @@ local function think(bot: Bot)
 	end
 	local pos = e.root.Position
 	local owner = MatchService.getOwner()
+	local cx, cy = MapGeometry.worldToCell(built.dims, pos.X, pos.Z)
+	if owner ~= bot.side and cx == map.symbol.x and cy == map.symbol.y and bot.lastCell then
+		local previous = bot.lastCell
+		if previous[1] ~= cx or previous[2] ~= cy then
+			bot.lastEntry = `{previous[1]}:{previous[2]}`
+		end
+	end
+	if cx and cy then
+		bot.lastCell = { cx, cy }
+	end
 	local inStart = MapGeometry.isStartArea(built.dims, pos.X, pos.Z)
 	-- 近くの敵（無敵エリア内の敵は攻撃が効かないので狙わない。自身が無敵エリアにいる間はまず出撃を優先）
 	local target: CombatService.Entity? = nil
@@ -269,7 +348,11 @@ local function think(bot: Bot)
 				local otherInStart = MapGeometry.isStartArea(built.dims, other.root.Position.X, other.root.Position.Z)
 				if not (otherInStart and owner ~= other.guildId) then
 					local d = (other.root.Position - pos).Magnitude
-					if d < bestD and lineOfSight(pos, other.root.Position) then
+					local ox, oy = MapGeometry.worldToCell(built.dims, other.root.Position.X, other.root.Position.Z)
+					local roomIntruder = other.player ~= nil and ox == map.symbol.x and oy == map.symbol.y and d < Config.Match.BotRoomSight
+					local humanPriority = other.player ~= nil and (not target or target.player == nil)
+					local samePriority = not target or (other.player ~= nil) == (target.player ~= nil)
+					if (d < SIGHT or roomIntruder) and (humanPriority or (samePriority and d < bestD)) and lineOfSight(pos, other.root.Position) then
 						target, bestD = other, d
 					end
 				end
@@ -284,16 +367,10 @@ local function think(bot: Bot)
 		local sp = built.symbolPosition
 		if (sp - pos).Magnitude < 16 and not inStart then
 			aimAt = sp
-		else
-			moveTo = nextWaypoint(map, built.dims, pos, map.symbol.x, map.symbol.y)
 		end
+		moveTo = assaultGoal(bot, map, built.dims, pos)
 	else
-		-- 城主：象徴の部屋の手前で守る
-		local x, z = MapGeometry.cellCenter(built.dims, map.symbol.x, map.symbol.y - 1)
-		local guardPos = Vector3.new(x, pos.Y, z)
-		if (guardPos - pos).Magnitude > 10 then
-			moveTo = nextWaypoint(map, built.dims, pos, map.symbol.x, map.symbol.y - 1) or guardPos
-		end
+		moveTo = patrolGoal(bot, map, built.dims, pos, true)
 	end
 	if aimAt then
 		local dist = (Vector3.new(aimAt.X, 0, aimAt.Z) - Vector3.new(pos.X, 0, pos.Z)).Magnitude
@@ -318,11 +395,12 @@ local function think(bot: Bot)
 		end
 		-- 近接職は詰め、遠距離職は距離を取る
 		local preferred = if bot.job == "mage" or bot.job == "archer" or bot.job == "gunner" then 30 else 6
-		if dist > preferred + 2 then
+		-- 象徴へ攻撃中も室内巡回を続け、遠距離職が室外へ後退しない。
+		if target and dist > preferred + 2 then
 			moveTo = aimAt
-		elseif dist < preferred - 8 then
+		elseif target and dist < preferred - 8 then
 			moveTo = pos - dir.Unit * 8
-		elseif dir.Magnitude > 0.01 then
+		elseif target and dir.Magnitude > 0.01 then
 			-- 2026-10-20 会社：止まって撃つだけでなく、動きながら戦う。
 			-- 相手の周りを回り込み、1.5〜3秒ごとに向きを変える。壁に当たるなら逆へ
 			local clock = os.clock()
@@ -342,7 +420,16 @@ local function think(bot: Bot)
 		end
 	end
 	if moveTo then
-		e.humanoid:MoveTo(moveTo)
+		local nav: Navigation.State = bot.navigation or {}
+		bot.navigation = nav
+		local goal = Navigation.safeGoal(pos, moveTo)
+		local waypoint = Navigation.next(nav, pos, goal, workspace:GetServerTimeNow())
+		if (nav.stuck or 0) >= 2 then
+			bot.approach, bot.approachDone = (bot.approach or 1) + 1, false
+			bot.patrol, bot.patrolAt = (bot.patrol or 1) + 1, 0
+			nav.stuck, nav.points = 0, nil
+		end
+		e.humanoid:MoveTo(waypoint or pos)
 	end
 end
 
@@ -400,6 +487,8 @@ function BotService.reconcile()
 			if cf and b.model.Parent and b.entity.alive then
 				b.model:PivotTo(cf)
 				CombatService.graceMovement(b.model, 2)
+				b.navigation, b.approachDone, b.patrolAt = nil, false, 0
+				b.approach = (b.approach or 1) + 1
 			end
 		end
 	end
@@ -504,8 +593,18 @@ function BotService.start()
 							end
 						end
 					end
-				elseif b.model.Parent then
-					task.spawn(think, b)
+				elseif b.model.Parent and not b.thinking then
+					b.thinking = true
+					task.spawn(function()
+						local ok, err = pcall(function()
+							think(b)
+							return ""
+						end)
+						b.thinking = false
+						if not ok then
+							warn("[Bot] navigation:", err)
+						end
+					end)
 				end
 			end
 		end

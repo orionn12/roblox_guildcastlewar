@@ -92,6 +92,9 @@ else
 	head.Name, head.Parent = "Head", custom
 	match.decorate(custom, saved.id, nil, "healer")
 	local customTag = custom:FindFirstChild("GuildTag")
+	assert(customTag.Plate.Job.AnchorPoint == roblox.Vector2.new(1, 1), "職業マークは右下を基準にする")
+	assert(customTag.Plate.Job.Position == roblox.UDim2.fromScale(1, 1), "職業マークを旗の右下に表示する")
+	assert(customTag.Plate.Job.Size == roblox.UDim2.fromScale(0.55, 0.55), "職業マークを少し拡大する")
 	assert(
 		customTag:GetAttribute("Symbol") == 13 and customTag:GetAttribute("MarkColor") == 7 and customTag:GetAttribute("BgPattern") == 2,
 		"saved guild emblems are preserved"

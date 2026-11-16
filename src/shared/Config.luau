@@ -31,6 +31,14 @@ Config.Server = {
 }
 
 Config.Match = {
+	BotSight = 45,
+	BotRoomSight = 80,
+	BotPatrolReach = 4,
+	BotRepathSeconds = 2,
+	BotStuckSeconds = 2,
+	BotAgentRadius = 2,
+	BotNavigationStep = 4,
+	BotNavigationNodes = 1200,
 	DefenderStrength = 0.65, -- 2026-11-15 user playtest: slightly weaker guards
 	TestDefenderStrength = 1,
 	DefenderRespawnSeconds = 15,
