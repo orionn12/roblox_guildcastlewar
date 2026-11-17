@@ -128,15 +128,15 @@ assert(not symbol:FindFirstChild("WorldSymbolBar"), "象徴HP表示はユーザ�
 assert(hud.symbolRatio() == 37 / 200, "危機案内用の象徴HP状態は維持")
 assert(text("28m"), "味方100スタッドの距離は28m")
 local pin = ctx.playerGui.Minimap:FindFirstChild("PinPointer", true)
-assert(pin and pin.Visible and pin.Distance.Text == "28m", "画面外のピンも同じ距離を表示する")
+assert(not pin, "廃止したピンは表示しない")
 local pointer = ctx.playerGui.SymbolPointer:FindFirstChild("Pointer", true)
 assert(pointer and pointer.Visible and string.find(pointer.Distance.Text, "28m", 1, true), "象徴も同じ距離を表示する")
 onScreen = true
 rt:run(0.1)
-assert(not pin.Visible and not pointer.Visible, "目標が画面内にある間は画面端の案内を隠す")
+assert(not pointer.Visible, "目標が画面内にある間は画面端の案内を隠す")
 onScreen = false
 rt:run(0.1)
-assert(pin.Visible and pointer.Visible, "目標が画面外へ出たら案内を再表示する")
+assert(pointer.Visible, "目標が画面外へ出たら案内を再表示する")
 local hum = allies[1].Character:FindFirstChildOfClass("Humanoid")
 hum.Health = hum.MaxHealth * 0.4
 rt:run(0.5)
@@ -165,7 +165,7 @@ me:SetAttribute("GuildId", "")
 rt:run(0.5)
 assert(not frame.Visible, "自分の所属がなくなれば古い味方一覧を隠す")
 rt:run(11)
-assert(pin.Parent == nil, "寿命が切れたピンの画面端案内を片付ける")
+assert(not ctx.playerGui.Minimap:FindFirstChild("PinPointer", true), "ピンの画面端案内を作らない")
 mine.Health = 0
 rt:run(0.1)
 assert(not selfBar.Enabled, "自分が倒れたら古いHP表示を隠す")

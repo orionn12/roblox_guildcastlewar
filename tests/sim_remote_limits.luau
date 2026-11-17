@@ -45,7 +45,7 @@ dave:SetAttribute("GuildId", "G1")
 rt:run(4)
 rt:fireServer("PlacePin", carol, "attack", roblox.Vector3.new(0, 0, 0))
 rt:run(1)
-assert(#rt:remoteFired("Pin") == before + 2, `a pin reaches guild mates ({#rt:remoteFired("Pin") - before})`)
+assert(#rt:remoteFired("Pin") == before, "廃止したピンは所属があっても配信しない")
 -- 制限記録は攻撃入力の連打も拾う（普通のCT待ちは記録しない）。
 for _ = 1, 60 do
 	rt:fireServer("UseSkill", alice, 0, {})

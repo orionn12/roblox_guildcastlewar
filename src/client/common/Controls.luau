@@ -354,6 +354,7 @@ local function rebuild()
 			btn.Name = "Skill" .. slot
 			btn.Text = ""
 			btn.AutoButtonColor = false
+			btn.Active = true -- ゲージを含む円全体が入力対象。
 			btn.Selectable = false -- バンパー/トリガー専用。メニュー選択中の誤発動を避ける。
 			btn.BackgroundColor3 = Color3.fromRGB(26, 20, 16)
 			btn.BackgroundTransparency = 0.05
@@ -365,6 +366,7 @@ local function rebuild()
 			local base = CATEGORY_COLOR[w.category] or Color3.fromRGB(80, 70, 90)
 			local disk = Ui.frame(btn, {
 				Name = "Disk",
+				ClipsDescendants = true,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				Size = UDim2.fromScale(Config.Presentation.SkillIcon.DiskScale, Config.Presentation.SkillIcon.DiskScale),
@@ -386,6 +388,10 @@ local function rebuild()
 			illustration.Name, illustration.AnchorPoint = "Icon", Vector2.new(0.5, 0.5)
 			illustration.Position = UDim2.fromScale(0.5, 0.5)
 			illustration.Size, illustration.ZIndex = UDim2.fromScale(Config.Presentation.SkillIcon.ArtScale, Config.Presentation.SkillIcon.ArtScale), 2
+			local artCamera = illustration:FindFirstChildOfClass("Camera")
+			if artCamera then
+				artCamera.FieldOfView = Config.Presentation.SkillIcon.FieldOfView
+			end
 
 			-- 名前の帯（羊皮紙色。ボタンの下にはみ出す）
 			local ribbon = Ui.frame(btn, {
@@ -471,6 +477,13 @@ local function rebuild()
 				btn.MouseLeave:Connect(function()
 					hideTooltip(btn)
 				end)
+			end
+
+			-- 絵やゲージの装飾は入力を奪わず、親の円ボタンへ届かせる。
+			for _, child in btn:GetDescendants() do
+				if child:IsA("GuiObject") then
+					child.Active = false
+				end
 			end
 
 			-- 押す・ドラッグ・離す

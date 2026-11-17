@@ -254,6 +254,14 @@ function Runtime.new(options)
 	local chatCallbacks = {}
 	rt.chatCallbacks = chatCallbacks
 	rt.chatJoins = {}
+	rt.chatSends = {}
+	roblox.implementMethod("TextChannel", "SendAsync", function(self, text, metadata)
+		table.insert(rt.chatSends, { channel = self, text = text, metadata = metadata })
+		if rt.onChatSend then
+			return rt.onChatSend(self, text, metadata)
+		end
+		return { Status = Enum.TextChatMessageStatus.Success }
+	end)
 	roblox.implementProperty("TextChannel", "ShouldDeliverCallback", function(self)
 		return chatCallbacks[keyOf(self)]
 	end, function(self, fn)

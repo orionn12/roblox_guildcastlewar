@@ -1,23 +1,21 @@
 --!strict
 -- 定型文チャット（設計書 11.8 U-7 の仮決定）。
 -- 💬 ボタン（PC は T キー）で定型文の一覧を開き、押すと味方にだけ届く。
--- 受け取った側は告知欄に 1 行出し、送った人の頭上に 3 秒だけ吹き出しを出す（文言は受け取った側の言語）。
+-- 標準の味方チャットへ送り、通常と同じフィルター・配送・吹き出し表示を使う。
 
-local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Locale = require(Shared.Locale)
-local Net = require(Shared.Net)
 local Ui = require(game:GetService("ReplicatedStorage"):WaitForChild("ClientCommon"):WaitForChild("Ui"))
-local Hud = require(script.Parent.Hud)
 local ClientCommon = game:GetService("ReplicatedStorage"):WaitForChild("ClientCommon")
 local Controls = require(ClientCommon.Controls)
 local ClientSettings = require(ClientCommon.ClientSettings)
 local SettingsPanel = require(ClientCommon.SettingsPanel)
-local Fx = require(ClientCommon.Fx)
 
+local Chat = game:GetService("TextChatService")
+local Layout = require(ClientCommon.BattleHudLayout)
 local QuickChat = {}
 
 local T = Ui.Theme
@@ -34,9 +32,41 @@ local function closeMenu()
 	end
 end
 
+local lastSent = -math.huge
+local sending = false
 local function send(index: number)
-	Net.event("QuickChat"):FireServer(index)
 	closeMenu()
+	local phrase = Config.Communication.QuickPhrases[index]
+	if not phrase or sending or os.clock() - lastSent < Config.Communication.QuickChatCooldownSeconds then
+		return
+	end
+	local channels = Chat:FindFirstChild("TextChannels")
+	local channel: TextChannel? = nil
+	for _, candidate in if channels then channels:GetChildren() else {} do
+		if candidate:IsA("TextChannel") and candidate:GetAttribute("ChatDestination") == "team" then
+			channel = candidate
+			break
+		end
+	end
+	if not channel then
+		Ui.toast("common.network", "error")
+		return
+	end
+	sending = true
+	lastSent = os.clock()
+	task.spawn(function()
+		local ok, message = pcall(function()
+			pcall(function()
+				game:GetService("StarterGui"):SetCore("ChatActive", true)
+			end)
+			Chat.ChatInputBarConfiguration.TargetTextChannel = channel
+			return channel:SendAsync(L("quick." .. phrase))
+		end)
+		sending = false
+		if not ok or (message and message.Status ~= Enum.TextChatMessageStatus.Success) then
+			Ui.toast("common.network", "error")
+		end
+	end)
 end
 
 local function openMenu()
@@ -78,46 +108,8 @@ local function openMenu()
 	end)
 end
 
-local function bubble(userId: number, text: string)
-	local sender = Players:GetPlayerByUserId(userId)
-	local character = sender and sender.Character
-	local head = character and (character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart"))
-	if not character or not head then
-		return
-	end
-	local old = character:FindFirstChild("QuickBubble")
-	if old then
-		old:Destroy()
-	end
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "QuickBubble"
-	bb.Adornee = head :: BasePart
-	bb.Size = UDim2.fromOffset(140, 30)
-	bb.StudsOffset = Vector3.new(0, 1.2, 0)
-	bb.SizeOffset = Vector2.new(0, 4.4) -- 札（約90ピクセル上まで）のさらに上
-	bb.MaxDistance = 120
-	bb.AlwaysOnTop = true
-	local label = Ui.text(bb, text, {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 0.15,
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		TextColor3 = Color3.new(0, 0, 0),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextScaled = true,
-		Font = T.bold,
-	})
-	Ui.corner(label, 8)
-	bb.Parent = character
-	task.delay(Config.Communication.QuickBubbleSeconds, function()
-		if bb.Parent then
-			bb:Destroy()
-		end
-	end)
-end
-
 function QuickChat.start()
 	gui = Ui.screen("QuickChat", 4)
-	local touch = Ui.isTouch()
 	-- スマホ：技ボタン（右下 3 列）のすぐ左。PC：右下の隅
 	toggle = Ui.button(gui, L("quick.button"), openMenu, {
 		Name = "QuickChatButton",
@@ -126,17 +118,26 @@ function QuickChat.start()
 		TextSize = 22,
 	})
 	Ui.corner(toggle, 24)
-	-- 設定（⚙）は 💬 の上
-	local gear = SettingsPanel.button(gui, gui, { AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(48, 48), TextSize = 22 })
-	Ui.corner(gear, 24)
+	-- 設定は操作ガイドの左。両方とも同じ上部安全領域を使う。
+	local settingsGui = Ui.topbarScreen("BattleSettings", 4)
+	if Layout.isConsole() then
+		settingsGui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	end
+	SettingsPanel.button(gui, settingsGui, {
+		AnchorPoint = if Layout.isConsole() then Vector2.new(1, 0) else Vector2.new(1, 0.5),
+		Position = Layout.settingsPosition(),
+		Size = Layout.helpSize(),
+		TextSize = 18,
+	})
 	local function place()
 		-- 技ボタンの左（PC も技ボタンは右下。2026-10-08）
-		local x = -(Controls.touchClusterWidth() + 10)
-		toggle.Position = UDim2.new(1, x, 1, if touch then -12 else -14)
-		gear.Position = UDim2.new(1, x, 1, if touch then -66 else -68)
+		local x = -(Controls.touchClusterWidth() + Config.Presentation.BattleUi.QuickChatGap)
+		toggle.Position = UDim2.new(1, x, 1, if Ui.isTouch() then -12 else -14)
 	end
 	place()
 	ClientSettings.Changed:Connect(place)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(place)
+	UserInputService.LastInputTypeChanged:Connect(place)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or Ui.inputBlocked() then
 			return
@@ -144,15 +145,6 @@ function QuickChat.start()
 		if input.KeyCode == Enum.KeyCode.T or input.KeyCode == Enum.KeyCode.DPadDown then
 			openMenu()
 		end
-	end)
-	Net.event("QuickChat").OnClientEvent:Connect(function(d: { [string]: any })
-		if typeof(d) ~= "table" or typeof(d.phrase) ~= "string" then
-			return
-		end
-		local text = L("quick." .. d.phrase)
-		Hud.addFeed(L("quick.line", { name = d.from, text = text }), T.accent)
-		bubble(d.userId, text)
-		Fx.play("rbxasset://sounds/electronicpingshort.wav", 0.6, 1.1)
 	end)
 end
 

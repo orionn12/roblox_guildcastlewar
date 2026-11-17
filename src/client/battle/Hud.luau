@@ -1013,8 +1013,8 @@ function Hud.start()
 	local helpBtn = Ui.button(topGui, "❓", toggleHelp, {
 		Name = "HelpButton",
 		AnchorPoint = if consoleLayout then Vector2.new(1, 0) else Vector2.new(1, 0.5),
-		Position = if consoleLayout then UDim2.new(0.95, -248, 0, 32) else UDim2.new(1, -250, 0.5, 0),
-		Size = if consoleLayout then UDim2.fromOffset(44, 44) else UDim2.fromOffset(32, 32),
+		Position = require(game.ReplicatedStorage.ClientCommon.BattleHudLayout).helpPosition(),
+		Size = require(game.ReplicatedStorage.ClientCommon.BattleHudLayout).helpSize(),
 		BackgroundColor3 = T.panel,
 		TextColor3 = T.accent,
 		TextSize = 14,

@@ -42,6 +42,7 @@ echo "== テスト (Lune)"
 "$T/lune" run tests/sim_bot_continuous.luau
 "$T/lune" run tests/sim_respawn_gamepad.luau
 "$T/lune" run tests/sim_mobile_layout.luau
+"$T/lune" run tests/sim_fullscreen_actions.luau
 "$T/lune" run tests/sim_bot_patrol.luau
 "$T/lune" run tests/sim_oct29_defenders.luau manual
 "$T/lune" run tests/sim_oct28_guard_rewards.luau

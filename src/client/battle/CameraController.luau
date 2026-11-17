@@ -248,13 +248,7 @@ function CameraController.start()
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfViewMode = Enum.FieldOfViewMode.Vertical
-	-- 同じ16:9の世界領域を表示。余分に見える領域だけ覆い、画面UIは全面を使える。
-	local screen = Ui.screen("CameraBounds", -1)
-	screen.IgnoreGuiInset = true
-	local masks = {}
-	for i = 1, 4 do
-		masks[i] = Ui.frame(screen, { Name = "Mask" .. i, BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Active = true })
-	end
+	-- 画面全体を表示する。16:9の黒マスクはスマホの両端と操作を隠すため撤去。
 	local lastSize = Vector2.zero
 	local function projection()
 		local size = Ui.viewportSize(camera)
@@ -266,16 +260,6 @@ function CameraController.start()
 		local reference = Config.Camera.Aspect
 		local scale = math.max(1, reference / aspect)
 		camera.FieldOfView = math.deg(2 * math.atan(math.tan(math.rad(Config.Camera.FieldOfView / 2)) * scale))
-		local width = math.min(size.X, size.Y * reference)
-		local height = math.min(size.Y, size.X / reference)
-		local x, y = (size.X - width) / 2, (size.Y - height) / 2
-		local positions = { Vector2.zero, Vector2.new(size.X - x, 0), Vector2.zero, Vector2.new(0, size.Y - y) }
-		local sizes = { Vector2.new(x, size.Y), Vector2.new(x, size.Y), Vector2.new(size.X, y), Vector2.new(size.X, y) }
-		for i, mask in masks do
-			mask.Position = UDim2.fromOffset(positions[i].X, positions[i].Y)
-			mask.Size = UDim2.fromOffset(sizes[i].X, sizes[i].Y)
-			mask.Visible = sizes[i].X > 0 and sizes[i].Y > 0
-		end
 	end
 	projection()
 	-- 見回し

@@ -35,7 +35,7 @@ if console then
 	assert(help.Position.Y.Offset == status.Position.Y.Offset, "Help and status share a row")
 	assert(layout.invitePosition().Y.Offset >= status.Position.Y.Offset + status.Size.Y.Offset + 12, "Invite is below status")
 end
-assert(layout.mapTop() >= layout.invitePosition().Y.Offset + 44 + 8, "Invite never overlaps map")
+assert(layout.invitePosition().X.Offset <= layout.mapPosition().X.Offset - 150 - 8, "招待は地図の左側に離して置く")
 player:SetAttribute("GuildId", "MINE")
 local net = rt.requireInstance(rt.game.ReplicatedStorage.Shared.Net)
 net.event("BattleState"):FireClient(player, {

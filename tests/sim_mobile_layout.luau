@@ -34,6 +34,7 @@ controls.start()
 local net = rt.requireInstance(rt.game.ReplicatedStorage.Shared.Net)
 net.event("SkillResult"):FireClient(p, { t = "loadout", actives = { "staff_fireball", "staff_ice", "gstaff_quake", "staff_purify" } })
 rt:run(0.2)
+assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 for i = 1, 4 do
 	local button = ctx.playerGui:FindFirstChild("Skill" .. i, true)
 	assert(button and button.Disk.Icon.Size.X.Scale * button.Disk.Size.X.Scale >= 0.85, "技の絵はボタンの85%以上を使用")

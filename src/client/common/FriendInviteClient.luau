@@ -50,6 +50,13 @@ function Invite.start()
 		Size = UDim2.fromOffset(if Ui.isGamepad() then 168 else 132, if Ui.isGamepad() then 44 else 36),
 		Visible = false,
 	})
+	local layout = require(script.Parent.BattleHudLayout)
+	local function place()
+		icon.Position = layout.invitePosition()
+		icon.Size = UDim2.fromOffset(if Ui.isGamepad() then 168 else 132, if Ui.isGamepad() then 44 else 36)
+	end
+	layout.Changed:Connect(place)
+	game:GetService("UserInputService").LastInputTypeChanged:Connect(place)
 	local mark = Instance.new("Frame")
 	mark.Name = "FriendMark"
 	mark.BackgroundTransparency = 1

@@ -105,7 +105,7 @@ do
 	local quickButton = quickGui and quickGui:FindFirstChild("QuickChatButton")
 	check(quickButton ~= nil, "戦場: 定型文チャットのボタンがない")
 	if quickButton then
-		local before = #rt:remoteFired("QuickChat")
+		local before = #rt.chatSends
 		for _ = 1, 2 do
 			rt:click(quickButton)
 			rt:run(0.2)
@@ -117,11 +117,12 @@ do
 				rt:run(0.3)
 			end
 		end
+		check(#rt.chatSends - before == 1, `戦場: 定型文の送信回数が制限されていない（{#rt.chatSends - before}）`)
+		local sent = rt.chatSends[#rt.chatSends]
 		check(
-			#rt:remoteFired("QuickChat") - before == 1,
-			`戦場: 定型文の送信回数が制限されていない（{#rt:remoteFired("QuickChat") - before}）`
+			sent and sent.channel:GetAttribute("ChatDestination") == "team" and sent.text == "集まれ！",
+			"戦場: 定型文を標準の味方チャットへ送る"
 		)
-		check(findText(gui, "集まれ！") ~= nil, "戦場: 定型文が告知欄に出ていない")
 	end
 	-- 頭上のギルド札（味方は◆、敵は×）
 	-- （模擬環境では DescendantAdded が発火しないため、後から出た bot の札の印までは確かめられない）
@@ -219,7 +220,7 @@ do
 		rt:run(0.5, 0.1)
 	end
 	-- C-42 オフスクリーンピンポインターの生成確認
-	check(sawPinPointer, "戦場: ピンのオフスクリーンポインターが生成されている")
+	check(not sawPinPointer, "戦場: 廃止したピンのポインターは生成されない")
 
 	-- C-47 カメラコントローラーのスムーズズーム・カメラシェイクの検証
 	local CameraController = rt:require(
