@@ -96,7 +96,8 @@ function Overlay.start()
 	for i = 1, 7 do
 		labels[i] = Ui.text(log, "", {
 			Name = "Line" .. i,
-			Active = false,
+			-- 文の上のタップ/クリックは受け止め、背後の技発動へ通さない。選択や操作は付けない。
+			Active = true,
 			Selectable = false,
 			RichText = false,
 			BackgroundTransparency = 1,

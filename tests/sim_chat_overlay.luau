@@ -52,7 +52,10 @@ received("9", "after notice", "public")
 assert(log.Line6.Text:find("after notice", 1, true), "お知らせ後の会話も同じ受信順へ")
 for _, object in log:GetDescendants() do
 	if object:IsA("GuiObject") then
-		assert(not object.Active and not object.Selectable and not object:IsA("GuiButton"), "共通ログに操作・選択対象を作らない")
+		assert(
+			not object.Selectable and object:IsA("TextLabel") and object.Active,
+			"ログは選択/操作不可の文字だけで、背後のクリックを受け止める"
+		)
 	end
 end
 rt:click(gui.OpenNativeChat)
@@ -100,6 +103,7 @@ rt:click(editorScreen:FindFirstChild("ResetQuickPhrases", true))
 rt:run(0.05)
 assert(input.Text == "" and store.get(p).settings.quickPhrases[1] ~= "", "標準へ戻す操作は保存前の下書きだけを変える")
 local clean = settings.sanitize({ quickPhrases = { string.rep("あ", 100), "\n hello\t", 12, "\255" } })
+assert(settings.cleanQuickPhrases({ "右の入口へ集まろう" })[1] == "右の入口へ集まろう", "漢字・ひらがなをそのまま保存する")
 assert(
 	utf8.len(clean.quickPhrases[1]) == 80 and clean.quickPhrases[2] == "hello" and clean.quickPhrases[3] == "" and clean.quickPhrases[4] == "",
 	"文字数・型・制御文字・不正UTF8を整理"
