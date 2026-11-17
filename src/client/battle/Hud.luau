@@ -104,8 +104,6 @@ local allyTargets: { [number]: Player? } = {} -- 枠ごとにいま出してい�
 local captureFlashFrame: Frame? = nil
 local spectateBar: Frame
 local spectateText: TextLabel
-local spectatePrevBtn: TextButton
-local spectateNextBtn: TextButton
 
 local JOB_ICONS = Jobs.icons
 
@@ -259,7 +257,6 @@ end
 
 local spectateIndex = 1
 local spectateUserId: number? = nil -- 観戦中の味方（並びが変わっても同じ人を追う）
-local spectateStep = 0 -- 前へ／次へで動かす数（次の描画で反映）
 
 local function getLivingAllies(): { Player }
 	local list: { Player } = {}
@@ -296,11 +293,19 @@ local function buildJobChooser(sets: { { index: number, job: string, label: stri
 				Net.event("ChangeJob"):FireServer(s.index)
 			end, {
 				Name = "Set_" .. s.index,
+				LayoutOrder = s.index,
 				Size = UDim2.fromOffset(if Ui.isTouch() then 96 else 114, 40),
 				TextSize = 12,
 				BackgroundColor3 = if isSel then T.accent else T.panel2,
 				TextColor3 = if isSel then Color3.new(0, 0, 0) else T.text,
 			})
+		end
+		for i, s in sets do
+			local button = chooserButtons[s.index]
+			local previous = chooserButtons[sets[if i > 1 then i - 1 else #sets].index]
+			local following = chooserButtons[sets[if i < #sets then i + 1 else 1].index]
+			button.NextSelectionLeft, button.NextSelectionUp = previous, previous
+			button.NextSelectionRight, button.NextSelectionDown = following, following
 		end
 	end
 end
@@ -1324,6 +1329,9 @@ function Hud.start()
 	jobLayout.CellPadding = UDim2.fromOffset(6, 6)
 	jobLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	jobLayout.Parent = jobChooser
+	-- This persistent HUD panel is hidden outside respawn, so the navigation scope is active
+	-- only while the set buttons are visible. D-pad selection and A use Roblox's GUI input.
+	Ui.modal(jobChooser)
 
 	-- C-77: 倒れた時の生存味方観戦バー（SpectateBar）
 	spectateBar = Ui.frame(gui, {
@@ -1340,24 +1348,10 @@ function Hud.start()
 	Ui.corner(spectateBar, 8)
 	Ui.stroke(spectateBar, T.accent, 1)
 
-	spectatePrevBtn = Ui.button(spectateBar, L("spectate.prev"), function()
-		spectateStep -= 1
-	end, {
-		Name = "SpectatePrevBtn",
-		Position = UDim2.new(0, 4, 0.5, -13),
-		Size = UDim2.new(0, 84, 0, 26),
-		BackgroundColor3 = T.panel2,
-		TextColor3 = T.text,
-		TextSize = 12,
-		Font = T.bold,
-		ZIndex = 26,
-	})
-	Ui.corner(spectatePrevBtn, 6)
-
 	spectateText = Ui.text(spectateBar, "", {
 		Name = "SpectateText",
-		Position = UDim2.new(0, 92, 0, 0),
-		Size = UDim2.new(1, -184, 1, 0),
+		Position = UDim2.new(0, 8, 0, 0),
+		Size = UDim2.new(1, -16, 1, 0),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextSize = 13,
 		Font = T.bold,
@@ -1365,21 +1359,6 @@ function Hud.start()
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 26,
 	})
-
-	spectateNextBtn = Ui.button(spectateBar, L("spectate.next"), function()
-		spectateStep += 1
-	end, {
-		Name = "SpectateNextBtn",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -4, 0.5, 0),
-		Size = UDim2.new(0, 84, 0, 26),
-		BackgroundColor3 = T.panel2,
-		TextColor3 = T.text,
-		TextSize = 12,
-		Font = T.bold,
-		ZIndex = 26,
-	})
-	Ui.corner(spectateNextBtn, 6)
 
 	-- 自分の HP：自分のキャラの頭の上（2026-10-08 ユーザー指示）。ギルドの札のすぐ下
 	selfHp = Instance.new("BillboardGui")
@@ -1457,8 +1436,6 @@ function Hud.start()
 						spectateIndex = i
 					end
 				end
-				spectateIndex += spectateStep
-				spectateStep = 0
 				spectateIndex = ((spectateIndex - 1) % #livingAllies) + 1
 				local targetPlayer = livingAllies[spectateIndex]
 				spectateUserId = targetPlayer.UserId

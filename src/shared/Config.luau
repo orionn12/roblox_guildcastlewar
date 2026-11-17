@@ -37,6 +37,7 @@ Config.Match = {
 	BotRepathSeconds = 2,
 	BotStuckSeconds = 2,
 	BotAgentRadius = 2,
+	BotMoveLookahead = 16,
 	BotNavigationStep = 4,
 	BotNavigationNodes = 1200,
 	DefenderStrength = 0.65, -- 2026-11-15 user playtest: slightly weaker guards

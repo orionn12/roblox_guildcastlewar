@@ -157,7 +157,11 @@ function Navigation.next(state: State, from: Vector3, goal: Vector3, now: number
 		state.goal, state.points = goal, nil
 		return goal
 	end
-	if not state.goal or flat(goal - state.goal).Magnitude > 6 or not state.points or now >= (state.nextPlan or 0) then
+	local current = state.points and state.points[state.index or 1]
+	local blocked = current ~= nil and not clear(from, current, p)
+	-- A progressing route stays valid on static castle geometry. Replanning every two seconds
+	-- can yield in ComputeAsync after the humanoid has already reached its short waypoint.
+	if not state.goal or flat(goal - state.goal).Magnitude > 6 or (now >= (state.nextPlan or 0) and (not current or blocked or (state.stuck or 0) > 0)) then
 		state.goal, state.nextPlan = goal, now + Config.Match.BotRepathSeconds
 		local route: { Vector3 } = {}
 		local ok = pcall(function()
@@ -179,6 +183,15 @@ function Navigation.next(state: State, from: Vector3, goal: Vector3, now: number
 	local index = state.index or 1
 	while route[index] and flat(route[index] - from).Magnitude < 3 do
 		index += 1
+	end
+	-- Keep the movement target ahead of the next AI tick, while retaining the same body/foot
+	-- collision checks. Never shortcut a corner merely because the engine path is valid.
+	for ahead = index + 1, #route do
+		local point = route[ahead]
+		if flat(point - from).Magnitude > Config.Match.BotMoveLookahead or not clear(from, point, p) then
+			break
+		end
+		index = ahead
 	end
 	state.index = index
 	return route[index]

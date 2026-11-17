@@ -431,13 +431,13 @@ do
 		local prevBtn = spectateBar:FindFirstChild("SpectatePrevBtn", true) :: TextButton?
 		local nextBtn = spectateBar:FindFirstChild("SpectateNextBtn", true) :: TextButton?
 		local textLabel = spectateBar:FindFirstChild("SpectateText", true) :: TextLabel?
-		check(prevBtn ~= nil, "戦場: 観戦バーに前へボタン（SpectatePrevBtn）がない")
-		check(nextBtn ~= nil, "戦場: 観戦バーに次へボタン（SpectateNextBtn）がない")
+		check(prevBtn == nil, "戦場: 不要な前の味方ボタンが残っている")
+		check(nextBtn == nil, "戦場: 不要な次の味方ボタンが残っている")
 		check(textLabel ~= nil, "戦場: 観戦バーに観戦先テキスト（SpectateText）がない")
 
 		-- 死亡時の観戦バー表示と味方切り替え検証
 		local aHum = alice.Character and alice.Character:FindFirstChildOfClass("Humanoid")
-		if aHum and prevBtn and nextBtn and textLabel then
+		if aHum and textLabel then
 			-- Keep two live allies for this isolated spectator-input check.
 			for _, ally in { charlie, dana } do
 				ally:SetAttribute("GuildId", myGuild)
@@ -455,15 +455,7 @@ do
 			)
 			-- 職業は名前で出す（文言のキーのまま「job.mage」などと出さない）
 			check(string.find(textLabel.Text, "job.", 1, true) == nil, `戦場: 観戦バーの職業が文言のキーのまま（{textLabel.Text}）`)
-			-- 前へ／次へで見る味方が替わり、戻すと元の味方に戻る（生きている味方は Charlie と Dana）
 			local first = textLabel.Text
-			rt:click(nextBtn)
-			rt:run(0.1)
-			local second = textLabel.Text
-			check(second ~= first, `戦場: 観戦の「次へ」で見る味方が替わらない（{first}）`)
-			rt:click(prevBtn)
-			rt:run(0.1)
-			check(textLabel.Text == first, `戦場: 観戦の「前へ」で元の味方に戻らない（{textLabel.Text}）`)
 			-- 見ていない方の味方が倒れても、見ている味方はそのまま
 			local watching = if string.find(first, "Charlie", 1, true) then "Charlie" else "Dana"
 			local other = if watching == "Charlie" then dana else charlie
