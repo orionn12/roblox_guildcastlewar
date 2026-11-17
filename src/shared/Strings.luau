@@ -263,20 +263,20 @@ local S: { [string]: Entry } = {
 	["travel.stage3"] = { ja = "チャージ", en = "Charge" },
 	["travel.stage4"] = { ja = "チャージ満タン", en = "Full Charge" },
 	["travel.symbol"] = {
-		ja = "象徴を壊して守備兵団から城を奪おう！ 時間切れのときの城主が勝利。制圧中はお金にボーナス",
-		en = "Capture the symbol from the Castle Guard! Own it when time expires to win. Earn a bonus while holding the castle.",
+		ja = "象徴を壊して城を奪おう！ 最後に城を維持しているギルドの勝利だ！ 制圧中もお金が増えていくぞ",
+		en = "Break the symbol to capture the castle! The guild holding the castle at the end wins! Earn more money while holding it.",
 	},
 	["travel.siege"] = {
-		ja = "象徴の部屋に攻め込むだけで、象徴は少しずつ削れていく。人数が多くても削れる速さは同じ。1人でも約3分で割れるが、みんなで攻撃したほうがずっと早い",
-		en = "Entering the Keepheart room as an attacker slowly wears it down, at the same speed no matter how many are there. One player can break it in about 3 minutes, but attacking together is much faster.",
+		ja = "象徴の部屋に攻め込むだけで、象徴は少しずつ壊れていく。攻撃によってさらに早く壊れるぞ！ 仲間と一緒に攻撃を叩き込め！",
+		en = "Enter the symbol room as an attacker to wear it down. Attacking breaks it even faster! Strike together with your allies!",
 	},
 	["travel.guild"] = {
-		ja = "出撃先は自動で決まる。ギルドを選ばない人は、受入陣営のうち人数が少ない側へ",
-		en = "Deployment is automatic. Without a selected guild, join a smaller team that accepts mercenaries.",
+		ja = "出撃時、所属ギルドがなければ傭兵として参加できる！",
+		en = "Deploy without a guild to join the battle as a mercenary!",
 	},
 	["travel.member"] = {
-		ja = "Roblox Plus/Premium の会員は、もらえるお金が{member}倍。所属による倍率の違いはない",
-		en = "Roblox Plus/Premium members earn {member}x money, regardless of team affiliation.",
+		ja = "Roblox Plus/Premium の会員は、もらえるお金が{member}倍！ 加入して参加するとお金がたまりやすくなるぞ！",
+		en = "Roblox Plus/Premium members earn {member}x money! Join and play to earn money faster!",
 	},
 	["common.loading"] = { ja = "データを読み込み中です", en = "Loading your data..." },
 	["common.loadingShort"] = { ja = "読み込み中…", en = "Loading..." },

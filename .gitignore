@@ -2,6 +2,7 @@ build/
 sourcemap*.json
 roblox.yml
 roblox_guildcastlewar_backups/
+backup/
 assets/import_sources/
 assets/packs/*.zip
 *.rbxl.lock
