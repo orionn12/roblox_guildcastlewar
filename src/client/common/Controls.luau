@@ -13,6 +13,7 @@ local ContextActionService = game:GetService("ContextActionService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared.Net)
+local Config = require(Shared.Config)
 local Weapons = require(Shared.Data.Weapons)
 local Rules = require(Shared.SkillRules)
 local Timing = require(Shared.SkillTiming)
@@ -366,7 +367,7 @@ local function rebuild()
 				Name = "Disk",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.84, 0.84),
+				Size = UDim2.fromScale(Config.Presentation.SkillIcon.DiskScale, Config.Presentation.SkillIcon.DiskScale),
 				BackgroundColor3 = base,
 				ZIndex = 1,
 			})
@@ -384,7 +385,7 @@ local function rebuild()
 			local illustration = Illustration.add(disk, w.id, tint)
 			illustration.Name, illustration.AnchorPoint = "Icon", Vector2.new(0.5, 0.5)
 			illustration.Position = UDim2.fromScale(0.5, 0.5)
-			illustration.Size, illustration.ZIndex = UDim2.fromScale(0.78, 0.78), 2
+			illustration.Size, illustration.ZIndex = UDim2.fromScale(Config.Presentation.SkillIcon.ArtScale, Config.Presentation.SkillIcon.ArtScale), 2
 
 			-- 名前の帯（羊皮紙色。ボタンの下にはみ出す）
 			local ribbon = Ui.frame(btn, {

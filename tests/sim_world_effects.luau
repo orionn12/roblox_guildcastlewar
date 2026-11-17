@@ -18,7 +18,7 @@ do
 	assert(bloom.Enabled and math.abs(bloom.Intensity - (if phone then 0.1 else 0.24)) < 1e-6, "phone retains weaker bloom after the castle lighting refresh")
 	assert(math.abs(lighting.WorldFocus.FarIntensity - (if phone then 0.025 else 0.12)) < 1e-6, "phone has weaker blur")
 	local vignette = ctx.playerGui.WorldVignette
-	assert(#vignette:GetChildren() == 4 and vignette.Enabled, "edge shading does not cover the center")
+	assert(#vignette:GetChildren() == 4 and vignette.Enabled == not phone, "スマホでは左右の暗い帯を出さず、PCの周辺効果は維持")
 	local settings = roblox.Instance.new("ProximityPrompt")
 	settings:SetAttribute("Opens", "settings")
 	ctx.prompt:Fire(settings)

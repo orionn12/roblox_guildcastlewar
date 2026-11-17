@@ -6,6 +6,8 @@ local Config = {}
 Config.OperationsNotice = { ja = "", en = "" } -- Empty hides the operator notice beneath the lobby guide.
 -- #357：見た目だけの調整。戦闘・技・報酬の値とは分離する。
 Config.Presentation = {
+	SkillIcon = { DiskScale = 0.9, ArtScale = 0.96 },
+	LobbyMenu = { TouchMaxSide = 56, TouchControlReserve = 160 },
 	Fountain = { Transparency = 0.56, Reflectance = 0.12, FlowSpeed = 0.32, UpdateInterval = 0.1 },
 	Gauge = { SoftLightSize = 28, FullSoftLightSize = 48, SoftTransparency = 0.65, FullSoftTransparency = 0.4 },
 }

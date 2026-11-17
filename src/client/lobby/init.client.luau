@@ -137,13 +137,20 @@ barLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 barLayout.Parent = bar
 local function fitBar()
 	local width = Ui.viewportSize(workspace.CurrentCamera :: Camera).X
-	local columns = if width < 600 then 5 else 10
-	local side = math.floor(math.min(if Ui.isGamepad() then 112 else 88, (width - 20 - (columns - 1) * 6) / columns))
+	local touch = Ui.isTouch()
+	local columns = if touch then (if width < 600 then 4 else 5) else (if width < 600 then 5 else 10)
+	-- 左右の移動スティック/ジャンプの領域を空け、中央に小さい施設アイコンを並べる。
+	local tuning = Config.Presentation.LobbyMenu
+	local reserve = if touch then math.min(tuning.TouchControlReserve, width * 0.28) else 10
+	local available = width - reserve * 2
+	local maxSide = if touch then tuning.TouchMaxSide elseif Ui.isGamepad() then 112 else 88
+	local side = math.floor(math.min(maxSide, (available - (columns - 1) * 6) / columns))
 	bar.Size = UDim2.fromOffset(columns * (side + 6) - 6, math.ceil(10 / columns) * (side + 6) - 6)
 	barLayout.CellSize = UDim2.fromOffset(side, side)
 end
 fitBar()
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitBar)
+game:GetService("UserInputService").LastInputTypeChanged:Connect(fitBar)
 local barButtons: { [string]: TextButton } = {}
 for i, key in { "board", "loadout", "gacha", "exchange", "guild", "rooms", "ranking", "quests", "profile", "feedback" } do
 	local btn = Ui.button(bar, "", function()

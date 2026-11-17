@@ -50,16 +50,6 @@ rt:run(0.2)
 local hud = player.PlayerGui.Hud
 local locale = rt:require(ctx, rt.game.ReplicatedStorage.Shared.Locale)
 assert(hud:FindFirstChild("PersonalMatchReward", true).Text == locale.t("hud.money", { amount = 7 }), "only the personal reward is displayed as money")
-assert(hud:FindFirstChild("GuildScoresTitle", true).Text == locale.t("hud.guildScores"), "the faction list is explicitly labelled as scores")
-local points = {}
-for _, object in hud:GetDescendants() do
-	if object.Name == "GuildPoints" then
-		points[object.Text] = true
-	end
-end
-assert(
-	points[locale.t("hud.guildPoints", { amount = 12 })] and points[locale.t("hud.guildPoints", { amount = 34 })],
-	"both faction scores retain their points unit"
-)
+assert(not hud:FindFirstChild("GuildScoresTitle", true) and not hud:FindFirstChild("GuildPoints", true), "戦場の戦功表示を撤去")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS console HUD safe margins and PC gamepad layout")

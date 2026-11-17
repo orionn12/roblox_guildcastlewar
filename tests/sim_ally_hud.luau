@@ -102,17 +102,7 @@ local function contains(parent: Instance, value: string): boolean
 end
 assert(contains(ctx.playerGui.Hud, "321"), "試合収入は所持金や戦功と混ぜない")
 assert(contains(ctx.playerGui.HudTop.MatchStatus, "城主：EnemyCastle"), "城主名を試合情報へ表示する")
-local scores = ctx.playerGui.Hud.GuildScores
-assert(contains(scores, "112") and contains(scores, "345"), "各ギルドの戦功を正しい行へ表示する")
-for _, row in scores:GetChildren() do
-	if row:IsA("Frame") then
-		if contains(row, "FriendlyGuild") then
-			assert(contains(row, "112") and row.LayoutOrder == 2, "味方の戦功と順位")
-		elseif contains(row, "EnemyCastle") then
-			assert(contains(row, "345") and row.LayoutOrder == 1, "城主の戦功と順位")
-		end
-	end
-end
+assert(not ctx.playerGui.Hud:FindFirstChild("GuildScores"), "戦功一覧は表示しない")
 net.event("MapLayout"):FireClient(me, {
 	width = 7,
 	height = 9,
@@ -134,10 +124,8 @@ rt.services.CollectionService:AddTag(symbol, "Keepheart")
 net.event("BattleState"):FireClient(me, { phase = "running", endsAt = 120, symbolHp = 37, symbolMax = 200, guilds = {} })
 net.event("Pin"):FireClient(me, { id = 1, kind = "attack", pos = target, from = "Ally1", lifetime = 10 })
 rt:run(0.5)
-local worldBar = symbol.WorldSymbolBar
-assert(worldBar.Adornee == symbol and worldBar.Enabled, "象徴自身の上へHPを表示する")
-assert(contains(worldBar, "象徴 37 / 200"), "象徴のHPを自分のHPと混ぜない")
-assert(math.abs(worldBar:FindFirstChild("WorldSymbolFill", true).Size.X.Scale - 0.185) < 0.001, "象徴の実HP割合")
+assert(not symbol:FindFirstChild("WorldSymbolBar"), "象徴HP表示はユーザー指定で撤去")
+assert(hud.symbolRatio() == 37 / 200, "危機案内用の象徴HP状態は維持")
 assert(text("28m"), "味方100スタッドの距離は28m")
 local pin = ctx.playerGui.Minimap:FindFirstChild("PinPointer", true)
 assert(pin and pin.Visible and pin.Distance.Text == "28m", "画面外のピンも同じ距離を表示する")
@@ -191,7 +179,7 @@ net.event("BattleState"):FireClient(me, {
 rt:run(0.3)
 assert(timer.Text == "0:00", "期限を過ぎても残り時間を負にしない")
 assert(contains(ctx.playerGui.Hud, "自分の報酬 +0"), "次の待機状態で前試合の収入をリセットする")
-assert(not worldBar.Enabled, "待機状態では象徴のHP表示を隠す")
-assert(not contains(scores, "EnemyCastle"), "前試合のギルド戦功を残さない")
+assert(not symbol:FindFirstChild("WorldSymbolBar"), "待機状態でも象徴のHP表示なし")
+assert(not ctx.playerGui.Hud:FindFirstChild("GuildScores"), "前試合のギルド戦功を残さない")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print(`PASS 味方HUD：{if touch then "スマホ" else "PC"}・HP・所属更新・距離統一・画面外案内・ピン寿命`)

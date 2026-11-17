@@ -64,7 +64,7 @@ function WorldEffects.start()
 	end
 	local function apply()
 		local enabled = ClientSettings.get().postEffects
-		bloom.Enabled, color.Enabled, focus.Enabled, screen.Enabled = enabled, enabled, enabled, enabled
+		bloom.Enabled, color.Enabled, focus.Enabled, screen.Enabled = enabled, enabled, enabled, enabled and not phone
 	end
 	apply()
 	ClientSettings.Changed:Connect(apply)

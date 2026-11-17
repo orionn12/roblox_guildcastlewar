@@ -1,5 +1,5 @@
 --!strict
--- 戦闘画面の表示（設計書 5）：残り時間、城主、象徴の HP、城主の維持時間、各ギルドの戦功、
+-- 戦闘画面の表示（設計書 5）：残り時間、城主、
 -- この試合で入ったお金、撃破・アシスト・占領の告知、復活までの時間、自分の HP、結果画面、雑談ルーム。
 -- 文字はすべて Locale（翻訳表）を通す。
 
@@ -7,7 +7,6 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local CollectionService = game:GetService("CollectionService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared.Net)
@@ -40,53 +39,6 @@ local timerLabel: TextLabel
 local phaseLabel: TextLabel
 local ownerLabel: TextLabel
 local topGui: ScreenGui
-local worldSymbol: BasePart? = nil
-local worldSymbolBar: BillboardGui? = nil
-local worldSymbolFill: Frame? = nil
-local worldSymbolText: TextLabel? = nil
-
-local function refreshWorldSymbol()
-	if state.phase == "rooms" then
-		return
-	end
-	if not state.symbolHp or not state.symbolMax or state.symbolMax <= 0 then
-		return
-	end
-	if not worldSymbol or not worldSymbol.Parent then
-		worldSymbol = nil
-		worldSymbolBar = nil
-		local target = CollectionService:GetTagged("Keepheart")[1]
-		if not target or not target:IsA("BasePart") then
-			return
-		end
-		worldSymbol = target
-		local bb = Instance.new("BillboardGui")
-		bb.Name = "WorldSymbolBar"
-		bb.Adornee = target
-		bb.Size = UDim2.fromOffset(190, 42)
-		bb.StudsOffset = Vector3.new(0, 6, 0)
-		bb.MaxDistance = 100
-		bb.LightInfluence = 0
-		bb.AlwaysOnTop = false
-		bb.Parent = target
-		worldSymbolBar = bb
-		local panel = Ui.frame(bb, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = T.bg, BackgroundTransparency = 0.15 })
-		Ui.corner(panel, 6)
-		worldSymbolText = Ui.text(panel, "", { Size = UDim2.new(1, 0, 0, 25), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center })
-		local track = Ui.frame(panel, { Size = UDim2.new(1, -12, 0, 8), Position = UDim2.fromOffset(6, 28), BackgroundColor3 = Color3.fromRGB(30, 38, 48) })
-		worldSymbolFill = Ui.frame(track, { Name = "WorldSymbolFill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(70, 205, 235) })
-	end
-	local bb, fill, text = worldSymbolBar, worldSymbolFill, worldSymbolText
-	if bb and fill and text then
-		bb.Enabled = state.phase == "running" or state.phase == "countdown"
-		fill.Size = UDim2.fromScale(math.clamp(state.symbolHp / state.symbolMax, 0, 1), 1)
-		local now = workspace:GetServerTimeNow()
-		text.Text = if state.invulnerableUntil and state.invulnerableUntil > now
-			then L("hud.symbolInvulnerable", { sec = math.ceil(state.invulnerableUntil - now) })
-			else L("hud.symbol", { hp = math.ceil(state.symbolHp), max = state.symbolMax })
-	end
-end
-local scoreList: ScrollingFrame
 local feedList: Frame
 local banner: TextLabel
 local respawnLabel: TextLabel
@@ -375,58 +327,6 @@ local function addFeed(text: string, color: Color3?)
 	if #children > 6 then
 		children[1]:Destroy()
 	end
-end
-
-local function buildScores()
-	Ui.clear(scoreList)
-	local list: { { [string]: any } } = table.clone(state.guilds or {})
-	-- 同点のときは ID 順（並びが描き直すたびに入れ替わらないように）
-	table.sort(list, function(a: { [string]: any }, b: { [string]: any })
-		if a.points ~= b.points then
-			return a.points > b.points
-		end
-		return tostring(a.id) < tostring(b.id)
-	end)
-	local myGuild = player:GetAttribute("GuildId")
-	for i, g in list do
-		local row = Ui.frame(scoreList, {
-			Size = UDim2.new(1, 0, 0, 20),
-			BackgroundColor3 = if g.id == myGuild then Color3.fromRGB(80, 170, 255) else Color3.fromRGB(255, 155, 65),
-			BackgroundTransparency = if g.id == myGuild then 0.3 else 0.65,
-			LayoutOrder = i,
-		})
-		Ui.corner(row, 4)
-		local crown = if state.owner == g.id then "👑 " else ""
-		Ui.text(row, `{crown}{flagName(g)} ({g.players})`, {
-			Position = UDim2.new(0, 6, 0, 0),
-			Size = UDim2.new(1, -60, 1, 0),
-			TextSize = 13,
-			Font = T.bold,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			TextStrokeTransparency = 0.5,
-		})
-		Ui.text(row, L("hud.guildPoints", { amount = g.points }), {
-			Name = "GuildPoints",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -6, 0, 0),
-			Size = UDim2.new(0, 54, 1, 0),
-			TextXAlignment = Enum.TextXAlignment.Right,
-			TextSize = 13,
-			Font = T.bold,
-			TextStrokeTransparency = 0.5,
-		})
-	end
-end
-
--- 戦功の一覧は試合の状態が届くたび（毎秒）に呼ばれる。中身が変わったときだけ作り直し、スクロール位置は保つ
-local scoreRefresh: (() -> ())? = nil
-local function renderScores()
-	if not scoreRefresh then
-		scoreRefresh = Ui.refresher(scoreList, function()
-			return Ui.signature({ guilds = state.guilds, owner = state.owner, mine = player:GetAttribute("GuildId") })
-		end, buildScores)
-	end
-	(scoreRefresh :: () -> ())()
 end
 
 -- 結果画面（最前面。スマホで収まらないときはスクロール）
@@ -807,12 +707,6 @@ end
 local function onState(s: { [string]: any })
 	local prevOwner = state.owner
 	local prevPhase = state.phase
-	if prevPhase == "rooms" and s.phase ~= "rooms" then
-		worldSymbol = nil
-		worldSymbolBar = nil
-		worldSymbolFill = nil
-		worldSymbolText = nil
-	end
 	state = s
 	if s.phase ~= "rooms" then
 		require(game:GetService("ReplicatedStorage").ClientCommon.Music).start("battle")
@@ -840,7 +734,6 @@ local function onState(s: { [string]: any })
 	if prevOwner ~= s.owner then
 		Minimap.setOwner(if s.owner then colors[s.owner] else nil)
 	end
-	renderScores()
 	if s.phase == "rooms" and game:GetService("RunService"):IsStudio() then
 		showRoom()
 	elseif prevPhase ~= s.phase and s.phase ~= "ended" then
@@ -1204,23 +1097,6 @@ function Hud.start()
 		TextColor3 = T.good,
 		TextStrokeTransparency = 0.4,
 	})
-	Ui.text(gui, L("hud.guildScores"), {
-		Name = "GuildScoresTitle",
-		Position = UDim2.new(0, 10, 0, 62),
-		Size = UDim2.new(0, 190, 0, 16),
-		TextSize = 11,
-		TextColor3 = T.subtext,
-		TextStrokeTransparency = 0.4,
-	})
-	scoreList = Ui.scroll(gui, {
-		Name = "GuildScores",
-		Position = UDim2.new(0, 10, 0, 82),
-		Size = UDim2.new(0, 190, 0, if Ui.isTouch() then 44 else 182),
-		BackgroundTransparency = 1,
-		ClipsDescendants = true,
-	})
-	Ui.list(scoreList, 3)
-
 	-- 味方ギルドメンバーのヘルスフレーム（C-49）
 	local compactAllies = Ui.isTouch()
 	allyFrame = Ui.frame(gui, {
@@ -1401,7 +1277,6 @@ function Hud.start()
 		if now - lastAllyUpdate >= 0.25 then
 			lastAllyUpdate = now
 			updateAllies()
-			refreshWorldSymbol()
 		end
 		if state.endsAt then
 			timerLabel.Text = if state.phase == "rooms" then "" else Ui.formatTime(state.endsAt - now)

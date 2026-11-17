@@ -73,16 +73,11 @@ rt.services.CollectionService:AddTag(symbol, "Keepheart")
 local state = { phase = "running", symbolHp = 50, symbolMax = 100, guilds = {} }
 net.event("BattleState"):FireClient(me, state)
 rt:run(0.5, 0.05)
-local bar = symbol:FindFirstChild("WorldSymbolBar")
-assert(bar and bar.Enabled and bar:FindFirstChild("WorldSymbolFill", true).Size.X.Scale == 0.5, "象徴の上に残りHP半分を表示")
+assert(not symbol:FindFirstChild("WorldSymbolBar"), "ユーザー指定で象徴HP表示を撤去")
 state.symbolHp = 25
 net.event("BattleState"):FireClient(me, state)
 rt:run(0.5, 0.05)
-assert(bar:FindFirstChild("WorldSymbolFill", true).Size.X.Scale == 0.25, "HPの減少が追従する")
-state.phase = "waiting"
-net.event("BattleState"):FireClient(me, state)
-rt:run(0.5, 0.05)
-assert(not bar.Enabled, "戦闘外はHP表示を隠す")
+assert(rt:require(ctx, modules.Hud).symbolRatio() == 0.25, "危機案内用の体力状態は維持")
 local fx = rt:require(ctx, rep.ClientCommon.Fx)
 fx.start()
 local joint = roblox.Instance.new("Motor6D")
