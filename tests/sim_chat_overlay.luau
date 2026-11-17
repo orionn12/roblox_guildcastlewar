@@ -68,6 +68,11 @@ for _, viewport in { R.Vector2.new(568, 320), R.Vector2.new(844, 390), R.Vector2
 	assert(gui.ChatMoney.Position.X.Offset == gui.OpenNativeChat.Position.X.Offset + 8, "お金は追加チャットボタンの右")
 	assert(gui.ChatMoney.Text == "お金 12345", "お金を背景のない文字だけで表示")
 end
+p:SetAttribute("StudioBattle", true)
+ctx.uis.TouchEnabled = false
+ctx.uis.GamepadEnabled = true
+rt:run(0.3)
+assert(log.Position.Y.Offset + log.Size.Y.Offset < 274, "大画面の7行ログが味方一覧へ重ならない")
 local editorScreen = ui.screen("QuickPhraseEditorTest")
 rt:require(ctx, rep.ClientCommon.QuickPhrasePanel).open(editorScreen)
 local input = editorScreen:FindFirstChild("QuickPhrase1", true)

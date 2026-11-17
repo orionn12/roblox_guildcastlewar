@@ -133,7 +133,8 @@ function Overlay.start()
 		local lobby = workspace:FindFirstChild("Lobby") ~= nil and Players.LocalPlayer:GetAttribute("StudioBattle") ~= true
 		local phone = Ui.isTouch()
 		local size = Ui.viewportSize(workspace.CurrentCamera)
-		local lineHeight = if phone then 22 elseif Ui.isGamepad() then 34 else 28
+		-- 大画面は25pxの文字を28pxの行へ。7行でも既存の味方一覧（Y=274）に重ならない。
+		local lineHeight = if phone then 22 else 28
 		local y = if lobby then 44 else 72
 		local mission = Ui.playerGui():FindFirstChild("MissionGuide", true) :: TextLabel?
 		if lobby and mission then
