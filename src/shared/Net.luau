@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Net = {}
 
 Net.Events = {
+	"PrivateSettings", -- 本人だけに定型文の下書きを返す
 	"TravelScreen", -- サーバー→クライアント：移動ヒントの表示・失敗時の解除
 	"TestAccountReset",
 	"StandUp", -- caller's own seat only; independent of jumping
@@ -36,6 +37,7 @@ Net.Events = {
 }
 
 Net.Functions = {
+	"QuickPhraseSettings", -- 本人の保存済み定型文を取得
 	"PlayerMessage", -- メニュー内の自分の公開メッセージ（文字フィルター必須）
 	"FriendInvite",
 	"Operations",

@@ -41,6 +41,7 @@ function Channels.start()
 		return
 	end
 	started = true
+	require(script.Parent.ChatOverlay).start()
 	Channels.fit()
 	Input.LastInputTypeChanged:Connect(Channels.fit)
 	pcall(function()

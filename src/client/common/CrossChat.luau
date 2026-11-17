@@ -45,6 +45,7 @@ function CrossChat.start()
 		end
 		local channel = channelFor(data.k, data.id)
 		if channel then
+			require(script.Parent.ChatOverlay).add(tostring(data.n) .. ": " .. data.t, "guild")
 			pcall(function()
 				channel:DisplaySystemMessage(CrossChat.format(data))
 			end)

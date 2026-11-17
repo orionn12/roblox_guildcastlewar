@@ -213,20 +213,6 @@ Ui.padding(mission, 4)
 local missionLimit = Instance.new("UITextSizeConstraint")
 missionLimit.MaxTextSize = 15
 missionLimit.Parent = mission
-local operatorNotice = Ui.text(screen, "", {
-	Name = "OperationsNotice",
-	Position = UDim2.fromOffset(12, 68),
-	Size = UDim2.new(0.8, 0, 0, 100),
-	TextWrapped = true,
-	TextSize = 22,
-	Font = T.bold,
-	TextColor3 = T.text,
-	BackgroundColor3 = T.bg,
-	BackgroundTransparency = 0.12,
-	Visible = false,
-})
-Ui.corner(operatorNotice, 8)
-Ui.padding(operatorNotice, 8)
 local function fitHeader()
 	local input = game:GetService("UserInputService")
 	local phone = input.TouchEnabled and not input.KeyboardEnabled and not input.GamepadEnabled
@@ -245,14 +231,6 @@ local function fitHeader()
 	missionLimit.MaxTextSize = if phone then 15 else 25
 	mission.TextSize = if phone then 15 else 25
 	mission.Font = T.bold
-	operatorNotice.Position = UDim2.fromOffset(12, mission.Size.Y.Offset + 14)
-	operatorNotice.Size = UDim2.new(0, available, 0, if phone then 76 else 112)
-	operatorNotice.TextSize = if phone then 16 else 24
-	local language = Locale.language()
-	local custom = game.ReplicatedStorage:GetAttribute(if language == "ja" then "OperationsNoticeJa" else "OperationsNoticeEn")
-	local message = if typeof(custom) == "string" then custom else Config.OperationsNotice[language]
-	operatorNotice.Text = L("lobby.operationsNotice", { message = message })
-	operatorNotice.Visible = message:match("%S") ~= nil
 end
 fitHeader()
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitHeader)
@@ -289,8 +267,8 @@ local function refreshStatus()
 		end
 	end
 	local g = p.gold or { free = 0, paid = 0 }
+	require(ClientCommon.ChatOverlay).setMoney(L("status.gold", { n = g.free + g.paid }))
 	local parts = {
-		L("status.gold", { n = g.free + g.paid }),
 		L("status.points", { n = p.points }),
 		if p.guild then L("status.guild", { name = p.guild.name }) else L("status.noGuild"),
 	}

@@ -42,7 +42,6 @@ local topGui: ScreenGui
 local feedList: Frame
 local banner: TextLabel
 local respawnLabel: TextLabel
-local moneyLabel: TextLabel
 local hintLabel: TextLabel
 local respawnAt = 0
 local deathCause = "" -- 倒されたときの一言（誰に倒されたか）。復活までの秒数と一緒に出す
@@ -975,6 +974,7 @@ local function toggleHelp()
 end
 
 function Hud.start()
+	require(game.ReplicatedStorage.ClientCommon.ChatOverlay).start()
 	game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
 		if who and who ~= player then
 			return
@@ -1088,15 +1088,7 @@ function Hud.start()
 	})
 
 	-- 左上：この試合で入ったお金と戦功
-	moneyLabel = Ui.text(gui, "", {
-		Name = "PersonalMatchReward",
-		Position = UDim2.new(0, 10, 0, 40),
-		Size = UDim2.new(0, 190, 0, 20),
-		TextSize = 14,
-		Font = T.bold,
-		TextColor3 = T.good,
-		TextStrokeTransparency = 0.4,
-	})
+
 	-- 味方ギルドメンバーのヘルスフレーム（C-49）
 	local compactAllies = Ui.isTouch()
 	allyFrame = Ui.frame(gui, {
@@ -1281,7 +1273,7 @@ function Hud.start()
 		if state.endsAt then
 			timerLabel.Text = if state.phase == "rooms" then "" else Ui.formatTime(state.endsAt - now)
 		end
-		moneyLabel.Text = L("hud.money", { amount = matchMoney })
+		require(game.ReplicatedStorage.ClientCommon.ChatOverlay).setMoney(L("hud.money", { amount = matchMoney }))
 		local c = player.Character
 		local h = c and c:FindFirstChildOfClass("Humanoid")
 		local head = c and (c:FindFirstChild("Head") or c:FindFirstChild("HumanoidRootPart")) :: BasePart?

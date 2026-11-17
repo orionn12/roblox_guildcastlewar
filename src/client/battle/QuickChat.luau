@@ -34,6 +34,11 @@ end
 
 local lastSent = -math.huge
 local sending = false
+local function phraseText(index: number): string
+	local custom = ClientSettings.get().quickPhrases[index]
+	return if custom and custom ~= "" then custom else L("quick." .. Config.Communication.QuickPhrases[index])
+end
+
 local function send(index: number)
 	closeMenu()
 	local phrase = Config.Communication.QuickPhrases[index]
@@ -56,11 +61,8 @@ local function send(index: number)
 	lastSent = os.clock()
 	task.spawn(function()
 		local ok, message = pcall(function()
-			pcall(function()
-				game:GetService("StarterGui"):SetCore("ChatActive", true)
-			end)
 			Chat.ChatInputBarConfiguration.TargetTextChannel = channel
-			return channel:SendAsync(L("quick." .. phrase))
+			return channel:SendAsync(phraseText(index))
 		end)
 		sending = false
 		if not ok or (message and message.Status ~= Enum.TextChatMessageStatus.Success and message.Status ~= Enum.TextChatMessageStatus.Sending) then
@@ -86,16 +88,17 @@ local function openMenu()
 		BackgroundTransparency = 0.1,
 	})
 	Ui.corner(m, 8)
-	for i, key in phrases do
+	for i, _key in phrases do
 		local col = (i - 1) % cols
 		local row = math.floor((i - 1) / cols)
-		Ui.button(m, L("quick." .. key), function()
+		Ui.button(m, phraseText(i), function()
 			send(i)
 		end, {
 			Name = "Quick" .. i,
 			Position = UDim2.fromOffset(gap + col * (w + gap), gap + row * (h + gap)),
 			Size = UDim2.fromOffset(w, h),
 			TextSize = 14,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 		})
 	end
 	menu = m

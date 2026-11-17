@@ -38,24 +38,25 @@ assert(
 	gui.MissionGuide.Size.Y.Offset >= 58 and ctx.playerGui.LobbyTopUi.StatusBar:FindFirstChildOfClass("TextLabel").TextSize >= 24,
 	"desktop header and guide are enlarged"
 )
-assert(not gui.OperationsNotice.Visible, "empty operator notice occupies no visible space")
+assert(not gui:FindFirstChild("OperationsNotice"), "専用お知らせ枠を作らない")
+local notice = ctx.playerGui.ChatOverlay.ReadOnlyChatLog.Line1
 rep:SetAttribute("OperationsNoticeJa", "Notice preview")
 rep:SetAttribute("OperationsNoticeEn", "Notice preview")
 -- Lune's generic attribute signals are inert; use the same refresh via input-mode change.
 ctx.uis.LastInputTypeChanged:Fire()
-rt:run(0.1)
-assert(gui.OperationsNotice.Visible and gui.OperationsNotice.Text:find("Notice preview", 1, true), "operator notice can be updated while connected")
+rt:run(0.3)
+assert(notice.Visible and notice.Text:find("Notice preview", 1, true), "operator notice can be updated while connected")
 rep:SetAttribute("OperationsNoticeJa", "")
 rep:SetAttribute("OperationsNoticeEn", "")
 ctx.uis.LastInputTypeChanged:Fire()
-rt:run(0.1)
-assert(not gui.OperationsNotice.Visible, "clearing the notice hides it again")
+rt:run(0.3)
+assert(not gui:FindFirstChild("OperationsNotice"), "clearing a notice never recreates the separate box")
 local chat = rt.game:GetService("TextChatService")
 assert(chat.ChatWindowConfiguration.WidthScale > 0.69 and chat.ChatWindowConfiguration.HeightScale > 0.54, "chat frame grows as well as its font")
 local late = R.Instance.new("TextChannel")
 late.Name, late.Parent = "Global", chat.TextChannels
 chat.TextChannels.ChildAdded:Fire(late) -- Lune parenting does not emit this engine lifecycle event.
-rt:run(0.1)
+rt:run(0.3)
 assert(not late.Parent and not chat.TextChannels:FindFirstChild("Global"), "late engine Global does not create an extra tab")
 local gauge = rt:require(ctx, rep.ClientCommon.SkillGauge)
 local g = gauge.create(R.Instance.new("Frame"))

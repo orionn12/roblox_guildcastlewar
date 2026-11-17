@@ -100,7 +100,7 @@ local function contains(parent: Instance, value: string): boolean
 	end
 	return false
 end
-assert(contains(ctx.playerGui.Hud, "321"), "試合収入は所持金や戦功と混ぜない")
+assert(contains(ctx.playerGui.ChatOverlay, "321"), "試合収入は所持金や戦功と混ぜない")
 assert(contains(ctx.playerGui.HudTop.MatchStatus, "城主：EnemyCastle"), "城主名を試合情報へ表示する")
 assert(not ctx.playerGui.Hud:FindFirstChild("GuildScores"), "戦功一覧は表示しない")
 net.event("MapLayout"):FireClient(me, {
@@ -128,7 +128,7 @@ assert(not symbol:FindFirstChild("WorldSymbolBar"), "象徴HP表示はユーザ�
 assert(hud.symbolRatio() == 37 / 200, "危機案内用の象徴HP状態は維持")
 assert(text("28m"), "味方100スタッドの距離は28m")
 local pin = ctx.playerGui.Minimap:FindFirstChild("PinPointer", true)
-assert(not pin, "廃止したピンは表示しない")
+assert(pin and pin.Visible, "味方のピンを表示する")
 local pointer = ctx.playerGui.SymbolPointer:FindFirstChild("Pointer", true)
 assert(pointer and pointer.Visible and string.find(pointer.Distance.Text, "28m", 1, true), "象徴も同じ距離を表示する")
 onScreen = true
@@ -165,7 +165,7 @@ me:SetAttribute("GuildId", "")
 rt:run(0.5)
 assert(not frame.Visible, "自分の所属がなくなれば古い味方一覧を隠す")
 rt:run(11)
-assert(not ctx.playerGui.Minimap:FindFirstChild("PinPointer", true), "ピンの画面端案内を作らない")
+assert(pin.Parent == nil, "寿命が切れたピンを片付ける")
 mine.Health = 0
 rt:run(0.1)
 assert(not selfBar.Enabled, "自分が倒れたら古いHP表示を隠す")
@@ -178,7 +178,7 @@ net.event("BattleState"):FireClient(me, {
 })
 rt:run(0.3)
 assert(timer.Text == "0:00", "期限を過ぎても残り時間を負にしない")
-assert(contains(ctx.playerGui.Hud, "自分の報酬 +0"), "次の待機状態で前試合の収入をリセットする")
+assert(contains(ctx.playerGui.ChatOverlay, "+0"), "次の待機状態で前試合の収入をリセットする")
 assert(not symbol:FindFirstChild("WorldSymbolBar"), "待機状態でも象徴のHP表示なし")
 assert(not ctx.playerGui.Hud:FindFirstChild("GuildScores"), "前試合のギルド戦功を残さない")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))

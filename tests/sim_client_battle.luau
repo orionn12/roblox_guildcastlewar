@@ -220,7 +220,7 @@ do
 		rt:run(0.5, 0.1)
 	end
 	-- C-42 オフスクリーンピンポインターの生成確認
-	check(not sawPinPointer, "戦場: 廃止したピンのポインターは生成されない")
+	check(sawPinPointer, "戦場: 味方のピンのポインターを生成する")
 
 	-- C-47 カメラコントローラーのスムーズズーム・カメラシェイクの検証
 	local CameraController = rt:require(

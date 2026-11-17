@@ -1,5 +1,5 @@
 --!strict
--- 黒帯・廃止ピン・操作配置・標準味方チャット送信を確認する。
+-- 黒帯・復活ピン・操作配置・標準味方チャット送信を確認する。
 local Runtime = require("./sim/Runtime")
 local roblox = require("@lune/roblox")
 local rt = Runtime.new()
@@ -31,12 +31,16 @@ net.event("MapLayout")
 	)
 rt:run(0.2)
 local map = ctx.playerGui.Minimap.MapFrame
-for _, d in map:GetDescendants() do
-	assert(not d:IsA("TextButton"), "地図に攻守ピン用の押し場所を作らない")
-end
+local touchTarget = map:FindFirstChildWhichIsA("TextButton", true)
+assert(touchTarget, "地図からピンを選べる")
+local pinsSent = 0
+net.event("PlacePin").OnServerEvent:Connect(function()
+	pinsSent += 1
+end)
 rt:pressKey(roblox.Enum.KeyCode.G)
 rt:pressKey(roblox.Enum.KeyCode.H)
-assert(#rt:remoteFired("PlacePin") == 0, "キーからもピンを送らない")
+rt:run(0.05)
+assert(pinsSent == 2, "G/Hから攻撃・危険ピンを送れる")
 rt:require(ctx, modules.QuickChat).start()
 local gear = ctx.playerGui.BattleSettings.SettingsButton
 local help = ctx.playerGui.HudTop.HelpButton
@@ -88,4 +92,4 @@ assert(
 	"味方タブを送信先へ"
 )
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("✓ 全画面・ピン廃止・ボタン配置・標準味方チャットと障害回復")
+print("✓ 全画面・ピン復活・ボタン配置・標準味方チャットと障害回復")

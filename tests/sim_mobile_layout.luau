@@ -59,7 +59,7 @@ do
 	battle:run(0.3)
 	local hud = client.playerGui.Hud
 	assert(not hud:FindFirstChild("GuildScores") and not hud:FindFirstChild("GuildScoresTitle"), "50ギルドでも点数表示を生成しない")
-	assert(string.find(hud.PersonalMatchReward.Text, "123456", 1, true), "お金だけを表示")
+	assert(string.find(client.playerGui.ChatOverlay.ChatMoney.Text, "123456", 1, true), "お金だけを表示")
 	assert(#battle.errors == 0, table.concat(battle.errors, "\n"))
 end
 print("✓ スマホ4寸法の施設アイコン安全領域と技アイコン/円ゲージ")

@@ -7,7 +7,7 @@ Config.OperationsNotice = { ja = "", en = "" } -- Empty hides the operator notic
 -- #357：見た目だけの調整。戦闘・技・報酬の値とは分離する。
 Config.Presentation = {
 	SkillIcon = { DiskScale = 1, ArtScale = 1.06, FieldOfView = 24 },
-	BattleUi = { QuickChatGap = 40 },
+	BattleUi = { QuickChatGap = 140 },
 	LobbyMenu = { TouchMaxSide = 56, TouchControlReserve = 160 },
 	Fountain = { Transparency = 0.56, Reflectance = 0.12, FlowSpeed = 0.32, UpdateInterval = 0.1 },
 	Gauge = { SoftLightSize = 28, FullSoftLightSize = 48, SoftTransparency = 0.65, FullSoftTransparency = 0.4 },

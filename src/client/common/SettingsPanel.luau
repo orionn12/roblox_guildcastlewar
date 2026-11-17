@@ -29,6 +29,11 @@ function SettingsPanel.open(screen: ScreenGui)
 			titleLabel.Text = L("settings.title")
 		end
 		local s = ClientSettings.get()
+		if workspace:FindFirstChild("Lobby") and game:GetService("Players").LocalPlayer:GetAttribute("StudioBattle") ~= true then
+			Ui.button(list, L("settings.quickPhrases"), function()
+				require(script.Parent.QuickPhrasePanel).open(screen)
+			end, { Name = "SettingsQuickPhrases", LayoutOrder = 997 })
+		end
 		local invite = require(script.Parent.FriendInviteClient)
 		if invite.isAvailable() then
 			Ui.button(list, L("friend.invite"), invite.open, { Name = "SettingsInvite", LayoutOrder = 999 })

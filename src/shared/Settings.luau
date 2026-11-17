@@ -17,6 +17,7 @@ export type Settings = {
 	postEffects: boolean,
 	routeGuide: boolean,
 	buttonOrder: { number },
+	quickPhrases: { string },
 }
 
 local Settings = {}
@@ -30,7 +31,17 @@ Settings.Ranges = {
 Settings.Languages = { "auto", "ja", "en" }
 
 function Settings.default(): Settings
-	return { zoom = 1, buttonScale = 1, volume = 0.5, music = 0.5, language = "auto", postEffects = true, routeGuide = true, buttonOrder = { 1, 2, 3, 4 } }
+	return {
+		zoom = 1,
+		buttonScale = 1,
+		volume = 0.5,
+		music = 0.5,
+		language = "auto",
+		postEffects = true,
+		routeGuide = true,
+		buttonOrder = { 1, 2, 3, 4 },
+		quickPhrases = { "", "", "", "", "", "", "", "" },
+	}
 end
 
 local function clamp(v: any, name: string, fallback: number): number
@@ -69,6 +80,23 @@ function Settings.ordered(actives: { string }, order: { number }?): { string }
 	return out
 end
 
+-- 本人用の下書き。保存の上限は8枠×80文字。送信時のフィルターはTextChannelが行う。
+function Settings.cleanQuickPhrases(input: any): { string }
+	local out = {}
+	for i = 1, 8 do
+		local text = if typeof(input) == "table" and typeof(input[i]) == "string" then input[i] else ""
+		local length = utf8.len(text)
+		if not length then
+			text = ""
+		elseif length > 80 then
+			text = string.sub(text, 1, (utf8.offset(text, 81) :: number) - 1)
+		end
+		text = text:gsub("[%c]", " "):match("^%s*(.-)%s*$") or ""
+		out[i] = text
+	end
+	return out
+end
+
 -- クライアントから来た値・古いデータを、使える形にそろえる
 function Settings.sanitize(input: any): Settings
 	local d = Settings.default()
@@ -84,6 +112,7 @@ function Settings.sanitize(input: any): Settings
 		postEffects = if typeof(input.postEffects) == "boolean" then input.postEffects else d.postEffects,
 		routeGuide = if typeof(input.routeGuide) == "boolean" then input.routeGuide else d.routeGuide,
 		buttonOrder = Settings.cleanOrder(input.buttonOrder),
+		quickPhrases = Settings.cleanQuickPhrases(input.quickPhrases),
 	}
 end
 

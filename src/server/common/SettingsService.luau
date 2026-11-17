@@ -10,10 +10,19 @@ local Settings = require(Shared.Settings)
 local PlayerStore = require(script.Parent.PlayerStore)
 
 local SettingsService = {}
+local lastPrivate: { [Player]: string } = setmetatable({}, { __mode = "k" }) :: any
 
 local function publish(player: Player, data: PlayerStore.Data)
 	player:SetAttribute("ProfileMessage", PlayerStore.publicProfile(player.UserId).message)
-	local json = HttpService:JSONEncode(Settings.sanitize(data.settings))
+	local clean = Settings.sanitize(data.settings)
+	local privateJson = HttpService:JSONEncode(clean.quickPhrases)
+	if lastPrivate[player] ~= privateJson then
+		lastPrivate[player] = privateJson
+		Net.event("PrivateSettings"):FireClient(player, clean.quickPhrases)
+	end
+	local visible = table.clone(clean) :: any
+	visible.quickPhrases = nil
+	local json = HttpService:JSONEncode(visible)
 	if player:GetAttribute("Settings") ~= json then
 		player:SetAttribute("Settings", json)
 	end
@@ -28,6 +37,14 @@ local function setMovementMode(player: Player)
 end
 
 function SettingsService.start()
+	local readLimit = Net.rateLimiter(1, 4)
+	Net.func("QuickPhraseSettings").OnServerInvoke = function(player: Player)
+		local data = PlayerStore.get(player)
+		if not readLimit(player) or not data then
+			return nil
+		end
+		return Settings.sanitize(data.settings).quickPhrases
+	end
 	local messageLimit = Net.rateLimiter(0.2, 2)
 	local editing: { [Player]: boolean } = {}
 	Net.func("PlayerMessage").OnServerInvoke = function(player: Player, action: any, input: any)

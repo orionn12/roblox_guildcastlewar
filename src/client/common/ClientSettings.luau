@@ -29,6 +29,7 @@ local function same(a: Settings.Settings, b: Settings.Settings): boolean
 		and a.postEffects == b.postEffects
 		and a.routeGuide == b.routeGuide
 		and table.concat(a.buttonOrder, ",") == table.concat(b.buttonOrder, ",")
+		and table.concat(a.quickPhrases, "\0") == table.concat(b.quickPhrases, "\0")
 end
 
 local function read()
@@ -40,6 +41,7 @@ local function read()
 		return HttpService:JSONDecode(json)
 	end)
 	local s = Settings.sanitize(if ok then decoded else nil)
+	s.quickPhrases = current.quickPhrases
 	if not same(s, current) then
 		current = s
 		changed:Fire(current)
@@ -51,6 +53,26 @@ function ClientSettings.start()
 		return
 	end
 	started = true
+	local function private(phrases: any)
+		if typeof(phrases) ~= "table" then
+			return
+		end
+		local copy = table.clone(current)
+		copy.quickPhrases = Settings.cleanQuickPhrases(phrases)
+		if not same(copy, current) then
+			current = copy
+			changed:Fire(current)
+		end
+	end
+	Net.event("PrivateSettings").OnClientEvent:Connect(private)
+	task.spawn(function()
+		local ok, phrases = pcall(function()
+			return Net.func("QuickPhraseSettings"):InvokeServer()
+		end)
+		if ok then
+			private(phrases)
+		end
+	end)
 	read()
 	Players.LocalPlayer:GetAttributeChangedSignal("Settings"):Connect(read)
 end
