@@ -53,7 +53,20 @@ local function send()
 	rt:click(ctx.playerGui.QuickChat.QuickMenu.Quick1)
 	rt:run(0.1)
 end
+local errorsShown = 0
+local toast = ui.toast
+ui.toast = function(message, kind)
+	if kind == "error" then
+		errorsShown += 1
+	end
+	toast(message, kind)
+end
+rt.onChatSend = function()
+	return { Status = roblox.Enum.TextChatMessageStatus.Sending }
+end
 send()
+assert(errorsShown == 0, "送信中は失敗通知を出さない")
+rt.onChatSend = nil
 assert(
 	#rt.chatSends == 1 and rt.chatSends[1].channel:GetAttribute("ChatDestination") == "team" and rt.chatSends[1].text == "集まれ！",
 	"通常の味方チャットへ定型文を送る"

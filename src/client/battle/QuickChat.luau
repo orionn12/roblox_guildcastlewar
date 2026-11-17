@@ -63,7 +63,7 @@ local function send(index: number)
 			return channel:SendAsync(L("quick." .. phrase))
 		end)
 		sending = false
-		if not ok or (message and message.Status ~= Enum.TextChatMessageStatus.Success) then
+		if not ok or (message and message.Status ~= Enum.TextChatMessageStatus.Success and message.Status ~= Enum.TextChatMessageStatus.Sending) then
 			Ui.toast("common.network", "error")
 		end
 	end)
