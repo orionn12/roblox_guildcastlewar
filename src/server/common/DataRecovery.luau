@@ -100,8 +100,10 @@ function Recovery.restore(userId: number, sourceVersion: string, expectedVersion
 				reason = "player-online"
 				return nil
 			end
-			local supported = PlayerStore.prepareRecovery(current)
-			if not supported then
+			-- 11/17 Claude（#395）：今の値が壊れている人（入室で拒否され運営へ通知される人）こそ戻す対象なので、
+			-- 壊れた値は受け付ける。新しい形式と削除中だけは、これまでどおり変更しない。
+			local _, currentWhy = PlayerStore.prepareRecovery(current)
+			if currentWhy == "unsupported-format" or currentWhy == "erasure-pending" then
 				reason = "unsupported-format"
 				return nil
 			end
@@ -115,6 +117,11 @@ function Recovery.restore(userId: number, sourceVersion: string, expectedVersion
 			restored.migrationBackups = MigrationBackup.retain(current, os.time(), Config.MigrationBackupRetentionSeconds).migrationBackups
 			for _, field in { "guildId", "guildIds", "pendingGuild", "pendingGuilds" } do
 				restored[field] = current[field]
+			end
+			-- 戻した結果も壊れていれば書かない（今の所属の値が壊れている場合など）。
+			if not PlayerStore.prepareRecovery(restored) then
+				reason = "invalid-profile"
+				return nil
 			end
 			return restored, info:GetUserIds(), info:GetMetadata()
 		end)
