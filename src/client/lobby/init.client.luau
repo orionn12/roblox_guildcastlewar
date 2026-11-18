@@ -238,11 +238,12 @@ local function refreshFlag(guild: any)
 	end
 end
 local function fitHeader()
-	local input = game:GetService("UserInputService")
-	local phone = input.TouchEnabled and not input.KeyboardEnabled and not input.GamepadEnabled
+	local phone = Ui.isTouch()
 	top.Size = UDim2.new(1, -168, 0, if phone then 36 else 44)
 	limit.MaxSize = Vector2.new(if phone then 620 else 980, if phone then 36 else 44)
 	statusLabel.TextSize = if phone then 14 else 24
+	statusLabel.TextScaled = phone
+	statusLabel.TextWrapped = false
 	statusLabel.Position = UDim2.new(0, 42, 0, 0)
 	statusLabel.Size = UDim2.new(1, -90, 1, 0)
 end
