@@ -17,6 +17,8 @@ for _, size in { roblox.Vector2.new(568, 320), roblox.Vector2.new(640, 360), rob
 	rt.workspace.CurrentCamera.ViewportSize = size
 	rt.workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Fire()
 	rt:run(0.1)
+	local status = ctx.playerGui.LobbyTopUi.StatusBar:FindFirstChildOfClass("TextLabel")
+	assert(status.TextScaled and not status.TextWrapped, "タッチ時の所持金/ポイントは1行の枠へ収める")
 	local left = size.X - 12 - bar.Size.X.Offset
 	assert(bar.AnchorPoint.X == 1 and left > size.X * 0.6, "#408: 施設を右下へ集める")
 	local grid = bar:FindFirstChildOfClass("UIGridLayout")

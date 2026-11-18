@@ -2,6 +2,8 @@
 local Runtime = require("./sim/Runtime")
 local R = require("@lune/roblox")
 local rt = Runtime.new()
+local restricted = require("@lune/process").args[1] == "restricted"
+rt.chatAllowed = not restricted
 rt:mountProject("lobby.project.json")
 rt:runServerScript("Lobby")
 local p = rt:addPlayer("ChatReader")
@@ -19,6 +21,12 @@ local overlay = rt:require(ctx, rep.ClientCommon.ChatOverlay)
 local clientSettings = rt:require(ctx, rep.ClientCommon.ClientSettings)
 rt:run(0.5)
 local gui = ctx.playerGui.ChatOverlay
+if restricted then
+	assert(not gui.ChatComposer.ChatInput.Visible and gui.ChatComposer.QuickChatButton.Visible, "入力権限なしでは自由入力を隠す")
+	assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
+	print("PASS restricted chat hides free input and retains the standard quick-message button")
+	return
+end
 local log = gui.ReadOnlyChatLog
 local chat = rt.game:GetService("TextChatService")
 local starter = ctx.values.game:GetService("StarterGui")
