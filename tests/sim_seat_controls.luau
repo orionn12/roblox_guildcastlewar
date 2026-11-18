@@ -58,6 +58,17 @@ action("GuildStandUp", E.UserInputState.Begin, input)
 rt:run(0.2)
 assert(not h.Sit and h.JumpPower == 0, "Space stands without jumping")
 rt:run(1)
+h.Sit = true
+rt:pressKey(E.KeyCode.W)
+rt:run(0.2)
+assert(not h.Sit and h.JumpPower == 0, "#408: movement unseats without jumping")
+rt:run(1)
+h.Sit = true
+ctx.uis.InputChanged:Fire({ KeyCode = E.KeyCode.Thumbstick1, Position = R.Vector3.new(0.5, 0, 0), UserInputType = E.UserInputType.Gamepad1 })
+rt:run(0.2)
+assert(not h.Sit, "#408: left stick unseats")
+ctx.uis.InputChanged:Fire({ KeyCode = E.KeyCode.Thumbstick1, Position = R.Vector3.zero, UserInputType = E.UserInputType.Gamepad1 })
+rt:run(1)
 h.Health, h.Sit = 0, true
 rt:fireServer("StandUp", player, other)
 rt:run(0.2)

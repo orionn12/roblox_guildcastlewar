@@ -17,10 +17,11 @@ for _, size in { roblox.Vector2.new(568, 320), roblox.Vector2.new(640, 360), rob
 	rt.workspace.CurrentCamera.ViewportSize = size
 	rt.workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Fire()
 	rt:run(0.1)
-	local left = (size.X - bar.Size.X.Offset) / 2
-	assert(left >= math.min(160, size.X * 0.28) - 1, "施設アイコンは移動/ジャンプの左右領域へ入らない")
+	local left = size.X - 12 - bar.Size.X.Offset
+	assert(bar.AnchorPoint.X == 1 and left > size.X * 0.6, "#408: 施設を右下へ集める")
 	local grid = bar:FindFirstChildOfClass("UIGridLayout")
 	assert(grid.CellSize.X.Offset >= 44 and grid.CellSize.X.Offset <= 56, "タッチできる小さいアイコン")
+	assert(size.Y - 58 - 12 - bar.Size.Y.Offset >= 94, "施設は招待/Plusの下へ収まる")
 	local buttons = 0
 	for _, child in bar:GetChildren() do
 		if child:IsA("TextButton") then
@@ -59,7 +60,7 @@ do
 	battle:run(0.3)
 	local hud = client.playerGui.Hud
 	assert(not hud:FindFirstChild("GuildScores") and not hud:FindFirstChild("GuildScoresTitle"), "50ギルドでも点数表示を生成しない")
-	assert(string.find(client.playerGui.ChatOverlay.ChatMoney.Text, "123456", 1, true), "お金だけを表示")
+	assert(string.find(client.playerGui.BattleMoney.ChatMoney.Text, "123456", 1, true), "お金だけを表示")
 	assert(#battle.errors == 0, table.concat(battle.errors, "\n"))
 end
 print("✓ スマホ4寸法の施設アイコン安全領域と技アイコン/円ゲージ")

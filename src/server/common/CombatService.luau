@@ -2722,7 +2722,7 @@ function CombatService.unregister(model: Model)
 					and AdminLayout.contains(e.root.Position)
 				then AdminLayout.FastWalkSpeed
 				else Config.Character.BaseWalkSpeed
-			e.humanoid.JumpPower = 50
+			e.humanoid.JumpPower = 0
 			e.humanoid.MaxHealth = 100
 			e.humanoid.Health = 100
 		end

@@ -54,9 +54,7 @@ assert(not lobby.PracticeRoom:FindFirstChild("RoomCeiling"), "shared practice ro
 local guide = ctx.playerGui.ControllerGuide.ControllerMenuHint
 assert(select(2, guide.Text:gsub("\n", "")) == 3, "each desktop command has its own line")
 assert(guide.Size.X.Scale == 0 and guide.Size.X.Offset <= 230, "commands use a dedicated narrow column")
-local mission = ctx.playerGui.LobbyUi.MissionGuide
-assert(mission.Size.X.Scale == 0 and not mission.TextScaled, "mission width follows measured text, not a wide fixed frame")
-assert(mission.Size.X.Offset <= 1280 - 290, "mission leaves space for command column")
+assert(not ctx.playerGui.LobbyUi:FindFirstChild("MissionGuide"), "#408: mission is in the shared log")
 local chat = rt.game:GetService("TextChatService")
 assert(chat.ChatWindowConfiguration.WidthScale == 2, "desktop chat uses an enlargement multiplier, not a viewport fraction")
 assert(chat.ChatWindowConfiguration.HeightScale >= 1, "desktop messages no longer shrink vertically")

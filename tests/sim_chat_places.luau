@@ -107,7 +107,7 @@ local function check(project: string, lobby: boolean)
 			end
 			return false
 		end
-		assert(comm.PublicJoinDelaySeconds >= 1 and not joinedPublicNow(), "味方の直後には全体へ入れず、間をあける")
+		assert(comm.PublicJoinDelaySeconds >= 1 and joinedPublicNow(), "#408: 全体を先に入れ味方を遅らせる")
 		rt:run(comm.PublicJoinDelaySeconds + 0.5)
 		assert(joinedPublicNow(), "間のあとで全体に入る")
 		local joinedAllies, joinedPublic = 0, 0
@@ -120,7 +120,7 @@ local function check(project: string, lobby: boolean)
 				end
 			end
 		end
-		assert(joinedAllies > 0 and joinedPublic > joinedAllies, "味方に入ってから全体に入る（タブは全体→味方）")
+		assert(joinedPublic > 0 and joinedAllies > joinedPublic, "全体に入ってから味方に入る（タブは味方→全体）")
 		-- 本人がタブで全体を選んだら、最初の送り先（味方）に勝手に戻さない
 		chat.ChatInputBarConfiguration.TargetTextChannel = public :: any
 		channels.refresh()

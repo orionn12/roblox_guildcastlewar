@@ -39,17 +39,17 @@ end
 for i = 1, 8 do
 	received(tostring(i), "message" .. i, if i % 2 == 0 then "team" else "public")
 end
-assert(log.Line1.Text:find("message2", 1, true) and log.Line7.Text:find("message8", 1, true), "全送り先を受信順の最新7行へ")
-assert(log.Line1.TextColor3 == R.Color3.fromRGB(110, 240, 135) and log.Line2.TextColor3 == R.Color3.fromRGB(255, 255, 255), "味方緑・全体白")
+assert(log.Line1.Text:find("message1", 1, true) and log.Line8.Text:find("message8", 1, true), "全送り先を受信順の最新8行へ")
+assert(log.Line2.TextColor3 == R.Color3.fromRGB(110, 240, 135) and log.Line1.TextColor3 == R.Color3.fromRGB(255, 255, 255), "味方緑・全体白")
 received("8", "duplicate", "team")
 received("pending", "unfiltered", "team", R.Enum.TextChatMessageStatus.Sending)
-assert(log.Line7.Text:find("message8", 1, true), "重複・送信前の未フィルター文を表示しない")
+assert(log.Line8.Text:find("message8", 1, true), "重複・送信前の未フィルター文を表示しない")
 rep:SetAttribute("OperationsNoticeJa", "運営のお知らせ")
 rep:SetAttribute("OperationsNoticeEn", "Operations announcement")
 rt:run(0.3)
-assert(log.Line6.TextColor3 == R.Color3.fromRGB(255, 222, 90), "運営のお知らせも同じ履歴へ黄色で追加")
+assert(log.Line7.TextColor3 == R.Color3.fromRGB(255, 222, 90), "運営のお知らせも同じ履歴へ黄色で追加")
 received("9", "after notice", "public")
-assert(log.Line6.Text:find("after notice", 1, true), "お知らせ後の会話も同じ受信順へ")
+assert(log.Line7.Text:find("after notice", 1, true), "お知らせ後の会話も同じ受信順へ")
 for _, object in log:GetDescendants() do
 	if object:IsA("GuiObject") then
 		assert(
@@ -58,7 +58,8 @@ for _, object in log:GetDescendants() do
 		)
 	end
 end
-rt:click(gui.OpenNativeChat)
+assert(not gui:FindFirstChild("OpenNativeChat"), "#408 removes the extra native-chat button")
+starter:SetCore("ChatActive", true)
 rt:run(0.3)
 assert(starter:GetCore("ChatActive") == true and not log.Visible, "追加ボタンで標準チャットを開きログを隠す")
 starter:SetCore("ChatActive", false)
@@ -68,14 +69,51 @@ for _, viewport in { R.Vector2.new(568, 320), R.Vector2.new(844, 390), R.Vector2
 	rt.workspace.CurrentCamera.ViewportSize = viewport
 	overlay.setMoney("お金 12345")
 	rt:run(0.3)
-	assert(gui.ChatMoney.Position.X.Offset == gui.OpenNativeChat.Position.X.Offset + 8, "お金は追加チャットボタンの右")
-	assert(gui.ChatMoney.Text == "お金 12345", "お金を背景のない文字だけで表示")
+	assert(ctx.playerGui.BattleMoney.ChatMoney.Position.X.Offset == 8, "戦場のお金は純正チャットボタンの右")
+	assert(ctx.playerGui.BattleMoney.ChatMoney.Text == "お金 12345", "お金を背景のない文字だけで表示")
 end
 p:SetAttribute("StudioBattle", true)
 ctx.uis.TouchEnabled = false
 ctx.uis.GamepadEnabled = true
 rt:run(0.3)
-assert(log.Position.Y.Offset + log.Size.Y.Offset < 274, "大画面の7行ログが味方一覧へ重ならない")
+assert(log.Position.Y.Offset + log.Size.Y.Offset < 274, "大画面の8行ログが味方一覧へ重ならない")
+-- #408: native tabs and both compact send paths share one destination.
+local row = gui.ChatComposer
+local public = R.Instance.new("TextChannel")
+public.Name, public.Parent = "AllTest", chat.TextChannels
+public:SetAttribute("ChatDestination", "public")
+chat.ChatInputBarConfiguration.TargetTextChannel = channel
+channel:SetAttribute("ChatDestination", "team")
+rt:click(row.ChatTarget)
+rt:run(0.3)
+assert(chat.ChatInputBarConfiguration.TargetTextChannel:GetAttribute("ChatDestination") == "public", "square selects All")
+chat.ChatInputBarConfiguration.TargetTextChannel = channel
+rt:run(0.3)
+assert(row.ChatTarget.Text == "味方", "native target change is reflected in square")
+row.ChatInput.Text = "右の入口へ集合"
+row.ChatInput.FocusLost:Fire(true)
+rt:run(0.3)
+assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
+assert(row.ChatInput.Visible, "chat permission allowed")
+assert(
+	rt.chatSends[1].channel == channel and rt.chatSends[1].text == "右の入口へ集合" and row.ChatInput.Text == "",
+	"Enter/keyboard confirmation sends via current native channel"
+)
+row.ChatInput.Text = "未送信"
+row.ChatInput.FocusLost:Fire(false)
+rt:run(0.3)
+assert(#rt.chatSends == 1 and row.ChatInput.Text == "未送信", "focus loss without confirmation does not send")
+rt.chatSends = {}
+starter:SetCore("ChatActive", true)
+rt:run(0.3)
+assert(not row.Visible, "native chat hides the entire compact row")
+starter:SetCore("ChatActive", false)
+rt:run(0.3)
+rt:pressKey(R.Enum.KeyCode.ButtonL3)
+assert(row.ChatInput:IsFocused(), "L3 focuses the single-line input")
+rt:setFocus(row.ChatInput, false)
+rt:run(0.3)
+rt.chatSends = {}
 local editorScreen = ui.screen("QuickPhraseEditorTest")
 rt:require(ctx, rep.ClientCommon.QuickPhrasePanel).open(editorScreen)
 local input = editorScreen:FindFirstChild("QuickPhrase1", true)
@@ -89,9 +127,11 @@ assert(publicSettings.quickPhrases == nil, "下書きは全員に複製される
 local private = rt:invokeServer("QuickPhraseSettings", other)
 assert(private[1] == "", "他人の取得は本人の設定だけ")
 channel:SetAttribute("ChatDestination", "team")
+chat.ChatInputBarConfiguration.TargetTextChannel = channel
 rt:require(ctx, rep.BattleClientModules.QuickChat).start()
-rt:click(ctx.playerGui.QuickChat.QuickChatButton)
+rt:click(gui.ChatComposer.QuickChatButton)
 rt:run(0.05)
+assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 rt:click(ctx.playerGui.QuickChat.QuickMenu.Quick1)
 rt:run(0.1)
 assert(
@@ -110,4 +150,4 @@ assert(
 )
 assert(#settings.sanitize(nil).quickPhrases == 8, "旧データにも8枠の標準値")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS 共通チャット7行・色・お知らせ・表示専用・純正開閉・定型文保存と本人限定配送")
+print("PASS 共通チャット8行・一行入力/送り先連動・色・お知らせ・表示専用・純正開閉・定型文保存と本人限定配送")

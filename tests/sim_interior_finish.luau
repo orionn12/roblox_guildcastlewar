@@ -35,11 +35,11 @@ assert(
 )
 local gui = ctx.playerGui.LobbyUi
 assert(
-	gui.MissionGuide.Size.Y.Offset >= 58 and ctx.playerGui.LobbyTopUi.StatusBar:FindFirstChildOfClass("TextLabel").TextSize >= 24,
-	"desktop header and guide are enlarged"
+	not gui:FindFirstChild("MissionGuide") and ctx.playerGui.LobbyTopUi.StatusBar:FindFirstChildOfClass("TextLabel").TextSize >= 24,
+	"#408: enlarged header remains; mission strip joins the yellow message log"
 )
 assert(not gui:FindFirstChild("OperationsNotice"), "専用お知らせ枠を作らない")
-local notice = ctx.playerGui.ChatOverlay.ReadOnlyChatLog.Line1
+local notice = ctx.playerGui.ChatOverlay.ReadOnlyChatLog.Line2
 rep:SetAttribute("OperationsNoticeJa", "Notice preview")
 rep:SetAttribute("OperationsNoticeEn", "Notice preview")
 -- Lune's generic attribute signals are inert; use the same refresh via input-mode change.

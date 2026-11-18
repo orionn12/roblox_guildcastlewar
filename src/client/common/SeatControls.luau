@@ -1,6 +1,7 @@
 --!strict
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Input = game:GetService("UserInputService")
 local CAS = game:GetService("ContextActionService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared.Net)
@@ -34,9 +35,50 @@ function Controls.start()
 		Visible = false,
 		Selectable = false,
 	})
+	local function disableJump(character: Model)
+		local h = character:WaitForChild("Humanoid", 10)
+		if h and h:IsA("Humanoid") then
+			h:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+		end
+	end
+	player.CharacterAdded:Connect(disableJump)
+	if player.Character then
+		task.spawn(disableJump, player.Character)
+	end
+	local controls: any = nil
+	task.spawn(function()
+		local scripts = player:FindFirstChild("PlayerScripts")
+		local module = if scripts then scripts:FindFirstChild("PlayerModule") else nil
+		if module and module:IsA("ModuleScript") then
+			local ok, controller = pcall(function()
+				return (require(module) :: any):GetControls()
+			end)
+			if ok then
+				controls = controller
+			end
+		end
+	end)
+	local move = Vector3.zero
+	Input.InputChanged:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+			move = input.Position
+		end
+	end)
+	local lastStand = -math.huge
 	local last = ""
 	RunService.Heartbeat:Connect(function()
+		local h = if player.Character then player.Character:FindFirstChildOfClass("Humanoid") else nil
+		local moving = (h and h.MoveDirection.Magnitude > 0.05) or (controls and controls:GetMoveVector().Magnitude > 0.05)
+		if seated() and not Ui.inputBlocked() and (moving or move.Magnitude > 0.15) and os.clock() - lastStand > 0.5 then
+			lastStand = os.clock()
+			stand()
+		end
 		button.Visible = seated() and not Ui.inputBlocked()
+		local touchGui = Ui.playerGui():FindFirstChild("TouchGui")
+		local jump = if touchGui then touchGui:FindFirstChild("JumpButton", true) :: GuiObject? else nil
+		if jump then
+			jump.Visible = false
+		end
 		local key = if InputMode.get() == "gamepad" then "seat.pad" elseif InputMode.get() == "touch" then "seat.stand" else "seat.keyboard"
 		local label = Locale.t(key)
 		if label ~= last then
@@ -44,6 +86,22 @@ function Controls.start()
 			button.Text = label
 		end
 	end)
+	Input.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if
+			table.find(
+				{ Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.Left, Enum.KeyCode.Right },
+				input.KeyCode
+			)
+		then
+			stand()
+		end
+	end)
+	CAS:BindActionAtPriority("GuildNoJump", function()
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value + 40, Enum.PlayerActions.CharacterJump)
 	CAS:BindActionAtPriority("GuildStandUp", function(_, state, input)
 		if not seated() or Ui.inputBlocked() then
 			return Enum.ContextActionResult.Pass

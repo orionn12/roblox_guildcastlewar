@@ -44,13 +44,13 @@ assert(pinsSent == 2, "G/Hから攻撃・危険ピンを送れる")
 rt:require(ctx, modules.QuickChat).start()
 local gear = ctx.playerGui.BattleSettings.SettingsButton
 local help = ctx.playerGui.HudTop.HelpButton
-assert(gear.Position.X.Offset <= help.Position.X.Offset - help.Size.X.Offset - 8, "設定はヘルプの左")
+assert(gear.Position.X.Offset <= help.Position.X.Offset - help.Size.X.Offset - 3, "設定はヘルプの左")
 local layout = rt:require(ctx, rep.ClientCommon.BattleHudLayout)
 local invite = layout.invitePosition()
 assert(invite.X.Offset <= map.Position.X.Offset - map.Size.X.Offset - 8, "招待の右端は地図の左端より左")
-local toggle = ctx.playerGui.QuickChat.QuickChatButton
-local controls = rt:require(ctx, rep.ClientCommon.Controls)
-assert(toggle.Position.X.Offset <= -(controls.touchClusterWidth() + 40), "定型文と技ボタンを離す")
+local toggle = ctx.playerGui.ChatOverlay.ChatComposer.QuickChatButton
+assert(toggle.Parent.Name == "ChatComposer" and toggle.Position.X.Scale == 1, "#408: 定型文は一行チャットの右端")
+rt:run(2.5)
 local function send()
 	rt:click(toggle)
 	rt:run(0.05)

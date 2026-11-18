@@ -102,7 +102,7 @@ do
 	end
 	-- 定型文チャット：💬 → 「集まれ！」。味方にだけ届き、告知欄に出る。続けて押しても 2 秒は送られない
 	local quickGui = gui:FindFirstChild("QuickChat")
-	local quickButton = quickGui and quickGui:FindFirstChild("QuickChatButton")
+	local quickButton = gui:FindFirstChild("QuickChatButton", true)
 	check(quickButton ~= nil, "戦場: 定型文チャットのボタンがない")
 	if quickButton then
 		local before = #rt.chatSends

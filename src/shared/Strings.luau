@@ -6,6 +6,8 @@
 type Entry = { ja: string, en: string }
 
 local S: { [string]: Entry } = {
+	["chat.compose"] = { ja = "メッセージ（Enter）", en = "Message (Enter)" },
+	["chat.composePad"] = { ja = "L3：メッセージ", en = "L3: message" },
 	["profile.messageTitle"] = { ja = "メッセージ", en = "Profile message" },
 	-- 11/13 Claude（A実機v162）：設定に「メッセージ」（意見・要望）と同じ名前のボタンが2つ並んだ
 	["profile.myMessage"] = { ja = "自分のメッセージ欄", en = "My profile message" },
@@ -1302,16 +1304,16 @@ local S: { [string]: Entry } = {
 		en = "Y / △: menu\nA / ×: select\nB / ○: back\nX / □: interact",
 	},
 	["help.guidePad"] = {
-		ja = "【コントローラー操作】\n・左スティック：移動、右スティック：照準\n・LB/L1、RB/R1、LT/L2、RT/R2：技1〜4\n・照準：右スティックで方向を指定（距離は固定）\n・Y/△：画面のメニューを選ぶ・選択を終了\n・十字キー：項目移動、A/×：決定、B/○：戻る\n・X/□：近くの入口を開く\n・戦闘中の十字キー上：攻撃ピン、下：定型文\n・設定・装備・掲示板もメニューから選べます",
-		en = "[Controller Controls]\n• Left stick: move; right stick: aim\n• LB/L1, RB/R1, LT/L2, RT/R2: skills 1–4\n• Aim: choose direction with right stick (fixed distance)\n• Y/△: select menus / leave selection\n• D-pad: navigate; A/×: select; B/○: back\n• X/□: interact with nearby entrances\n• In combat: D-pad up: attack ping; down: quick chat\n• Settings, equipment and board work from menus",
+		ja = "【コントローラー操作】\n・左スティック：移動、右スティック：照準\n・LB/L1、RB/R1、LT/L2、RT/R2：技1〜4\n・照準：右スティックで方向を指定（距離は固定）\n・Y/△：画面のメニューを選ぶ・選択を終了\n・十字キー：項目移動、A/×：決定、B/○：戻る\n・X/□：近くの入口を開く\n・L3：一行チャット入力（許可された端末）\n・移動で椅子から立ちます。ジャンプなし\n・戦闘中の十字キー上：攻撃ピン、下：定型文\n・設定・装備・掲示板もメニューから選べます",
+		en = "[Controller Controls]\n• Left stick: move; right stick: aim\n• LB/L1, RB/R1, LT/L2, RT/R2: skills 1–4\n• Aim: choose direction with right stick (fixed distance)\n• Y/△: select menus / leave selection\n• D-pad: navigate; A/×: select; B/○: back\n• X/□: interact with nearby entrances\n• L3: type chat (where permitted)\n• Move to stand from chairs; no jumping\n• In combat: D-pad up: attack ping; down: quick chat\n• Settings, equipment and board work from menus",
 	},
 	["help.guidePc"] = {
-		ja = "【PC操作ガイド】\n・WASD / 矢印キー: 移動\n・左 / 右クリック: 技1 / 2\n・1〜4 / Q E R F: 技1〜4\n・中ボタンドラッグ: 見回し\n・マウス移動: 照準の方向を指定。範囲・設置技はその方向の固定距離に発動\n・Gキー: 「攻めろ」ピン合図\n・Hキー: 「危険」ピン合図\n・Tキー: 定型文チャット（味方に送信）\n・ミニマップクリック: 戦術合図（ピン）を打つ\n・左側味方リストクリック: その仲間の方向をカメラ注視\n・城の最奥にある象徴キープハート◆を破壊して城主になれ！ 象徴の部屋に攻め込むと少しずつ削れる",
-		en = "[PC Controls Guide]\n• WASD / Arrows: Move\n• Left / Right Click: Skills 1 / 2\n• 1-4 / Q E R F: Skills 1-4\n• Middle Drag: Look around\n• Mouse: choose aim direction. Area & placement skills use a fixed distance in that direction\n• G Key: Ping Attack\n• H Key: Ping Danger\n• T Key: Quick Chat (sent to allies)\n• Click Minimap: Place tactical pings\n• Click Ally List: Pan camera to focus ally\n• Break the Keepheart ◆ deep inside the castle to win! Entering its room as an attacker also slowly wears it down",
+		ja = "【PC操作ガイド】\n・WASD / 矢印キー: 移動\n・左 / 右クリック: 技1 / 2\n・1〜4 / Q E R F: 技1〜4\n・中ボタンドラッグ: 見回し\n・マウス移動: 照準の方向を指定。範囲・設置技はその方向の固定距離に発動\n・Gキー: 「攻めろ」ピン合図\n・Hキー: 「危険」ピン合図\n・Enter: 一行チャット入力・送信\n・Tキー: 定型文（選択中の送り先へ）\n・ミニマップクリック: 戦術合図（ピン）を打つ\n・左側味方リストクリック: その仲間の方向をカメラ注視\n・城の最奥にある象徴キープハート◆を破壊して城主になれ！ 象徴の部屋に攻め込むと少しずつ削れる",
+		en = "[PC Controls Guide]\n• WASD / Arrows: Move\n• Left / Right Click: Skills 1 / 2\n• 1-4 / Q E R F: Skills 1-4\n• Middle Drag: Look around\n• Mouse: choose aim direction. Area & placement skills use a fixed distance in that direction\n• G Key: Ping Attack\n• H Key: Ping Danger\n• Enter: compose / send\n• T Key: quick chat (selected channel)\n• Click Minimap: Place tactical pings\n• Click Ally List: Pan camera to focus ally\n• Break the Keepheart ◆ deep inside the castle to win! Entering its room as an attacker also slowly wears it down",
 	},
 	["help.guideTouch"] = {
-		ja = "【スマホ操作ガイド】\n・右下の技ボタン: タップで技を発動\n・すべての技: ボタンからドラッグして方向を定め、離して発動（設置距離は固定）\n・💬ボタン: 定型文チャット（味方に送信）\n・ミニマップタップ: 戦術合図（ピン）を打つ\n・画面下の味方リストをタップ: その仲間の方向をカメラ注視\n・城の最奥にある象徴キープハート◆を破壊して城主になれ！ 象徴の部屋に攻め込むと少しずつ削れる",
-		en = "[Touch Controls Guide]\n• Skill Buttons: Tap to use skills\n• All Skills: Drag to choose direction, release to cast (placement distance is fixed)\n• 💬 Button: Quick Chat (sent to allies)\n• Tap Minimap: Place tactical pings\n• Tap the ally list (bottom): Pan camera to focus ally\n• Break the Keepheart ◆ deep inside the castle to win! Entering its room as an attacker also slowly wears it down",
+		ja = "【スマホ操作ガイド】\n・右下の技ボタン: タップで技を発動\n・すべての技: ボタンからドラッグして方向を定め、離して発動（設置距離は固定）\n・下中央: 入力してキーボード確定で送信\n・💬ボタン: 定型文（選択中の送り先へ）\n・ミニマップタップ: 戦術合図（ピン）を打つ\n・画面下の味方リストをタップ: その仲間の方向をカメラ注視\n・城の最奥にある象徴キープハート◆を破壊して城主になれ！ 象徴の部屋に攻め込むと少しずつ削れる",
+		en = "[Touch Controls Guide]\n• Skill Buttons: Tap to use skills\n• All Skills: Drag to choose direction, release to cast (placement distance is fixed)\n• Bottom row: type and confirm to send\n• 💬 Button: quick chat (selected channel)\n• Tap Minimap: Place tactical pings\n• Tap the ally list (bottom): Pan camera to focus ally\n• Break the Keepheart ◆ deep inside the castle to win! Entering its room as an attacker also slowly wears it down",
 	},
 
 	["spectate.title"] = { ja = "👁️ 観戦中: {name}（{job}）", en = "👁️ Spectating: {name} ({job})" },

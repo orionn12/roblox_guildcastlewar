@@ -100,7 +100,7 @@ local function contains(parent: Instance, value: string): boolean
 	end
 	return false
 end
-assert(contains(ctx.playerGui.ChatOverlay, "321"), "試合収入は所持金や戦功と混ぜない")
+assert(contains(ctx.playerGui.BattleMoney, "321"), "試合収入は所持金や戦功と混ぜない")
 assert(contains(ctx.playerGui.HudTop.MatchStatus, "城主：EnemyCastle"), "城主名を試合情報へ表示する")
 assert(not ctx.playerGui.Hud:FindFirstChild("GuildScores"), "戦功一覧は表示しない")
 net.event("MapLayout"):FireClient(me, {
@@ -178,7 +178,7 @@ net.event("BattleState"):FireClient(me, {
 })
 rt:run(0.3)
 assert(timer.Text == "0:00", "期限を過ぎても残り時間を負にしない")
-assert(contains(ctx.playerGui.ChatOverlay, "+0"), "次の待機状態で前試合の収入をリセットする")
+assert(contains(ctx.playerGui.BattleMoney, "+0"), "次の待機状態で前試合の収入をリセットする")
 assert(not symbol:FindFirstChild("WorldSymbolBar"), "待機状態でも象徴のHP表示なし")
 assert(not ctx.playerGui.Hud:FindFirstChild("GuildScores"), "前試合のギルド戦功を残さない")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))

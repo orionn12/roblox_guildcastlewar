@@ -122,6 +122,23 @@ SettingsPanel.button(screen, top, {
 	TextSize = 18,
 })
 
+local plus = Ui.button(screen, L("board.plusJoin"), function()
+	local ok = pcall(function()
+		(game:GetService("MarketplaceService") :: any):PromptRobloxSubscriptionPurchase(player)
+	end)
+	if not ok then
+		Ui.toast("board.plusUnavailable", "info")
+	end
+end, { Name = "LobbyRobloxPlus", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 50), Size = UDim2.fromOffset(132, 36), TextSize = 14 })
+local function fitPlus()
+	local ok, console = pcall(function()
+		return game:GetService("GuiService"):IsTenFootInterface()
+	end)
+	plus.Visible = ok and not console and not game:GetService("UserInputService").VREnabled and not (State.profile and State.profile.hasRobloxPlus)
+end
+fitPlus()
+game:GetService("UserInputService").LastInputTypeChanged:Connect(fitPlus)
+
 -- 施設のボタン（スマホで施設まで歩かなくても開けるように）
 local bar = Ui.frame(screen, {
 	Name = "LobbyBar",
@@ -136,16 +153,15 @@ barLayout.SortOrder = Enum.SortOrder.LayoutOrder
 barLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 barLayout.Parent = bar
 local function fitBar()
-	local width = Ui.viewportSize(workspace.CurrentCamera :: Camera).X
-	local touch = Ui.isTouch()
-	local columns = if touch then (if width < 600 then 4 else 5) else (if width < 600 then 5 else 10)
-	-- 左右の移動スティック/ジャンプの領域を空け、中央に小さい施設アイコンを並べる。
+	local viewport = Ui.viewportSize(workspace.CurrentCamera)
 	local tuning = Config.Presentation.LobbyMenu
-	local reserve = if touch then math.min(tuning.TouchControlReserve, width * 0.28) else 10
-	local available = width - reserve * 2
-	local maxSide = if touch then tuning.TouchMaxSide elseif Ui.isGamepad() then 112 else 88
-	local side = math.floor(math.min(maxSide, (available - (columns - 1) * 6) / columns))
-	bar.Size = UDim2.fromOffset(columns * (side + 6) - 6, math.ceil(10 / columns) * (side + 6) - 6)
+	local columns = if viewport.Y < 374 then 4 else 3
+	local maxSide = if Ui.isTouch() then tuning.TouchMaxSide elseif Ui.isGamepad() then 92 else 76
+	local rows = math.ceil(10 / columns)
+	local side = math.floor(math.min(maxSide, (viewport.Y - 58 - 108) / rows - 6, (viewport.X * 0.38 - 12) / columns))
+	bar.AnchorPoint = Vector2.new(1, 1)
+	bar.Position = UDim2.new(1, -12, 1, -12)
+	bar.Size = UDim2.fromOffset(columns * (side + 6) - 6, rows * (side + 6) - 6)
 	barLayout.CellSize = UDim2.fromOffset(side, side)
 end
 fitBar()
@@ -195,42 +211,40 @@ for i, key in { "board", "loadout", "gacha", "exchange", "guild", "rooms", "rank
 	barButtons[key] = btn
 end
 
--- 初めての人への目的の案内は、上部の帯のすぐ下の左に細く出す（画面の真ん中をふさがない）
-local mission = Ui.text(screen, L("lobby.mission"), {
-	Name = "MissionGuide",
-	AnchorPoint = Vector2.new(0, 0),
-	Position = UDim2.new(0, 12, 0, 4),
-	Size = UDim2.new(0.6, 0, 0, 30),
-	TextWrapped = true,
-	TextScaled = true,
-	TextSize = 15,
-	TextColor3 = T.accent,
-	BackgroundColor3 = T.bg,
-	BackgroundTransparency = 0.15,
-})
-Ui.corner(mission, 8)
-Ui.padding(mission, 4)
-local missionLimit = Instance.new("UITextSizeConstraint")
-missionLimit.MaxTextSize = 15
-missionLimit.Parent = mission
+-- The former yellow mission strip now belongs to the common message log.
+local flag = Ui.frame(top, { Name = "GuildFlag", Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(24, 22), BackgroundTransparency = 1 })
+local flagArt = Illustration.add(flag, "guild")
+local function refreshFlag(guild: any)
+	flag.Visible = guild ~= nil
+	local color = if guild and guild.color then Ui.rgb(guild.color) else T.accent
+	local mark = guild and guild.mark
+	local progression = require(Shared.Progression)
+	local symbol = progression.MarkSymbols[if mark then mark.symbol else 1]
+	for _, part in flagArt:GetDescendants() do
+		if part:IsA("BasePart") and part.Name == "BannerCloth" then
+			part.Color = color
+		end
+	end
+	local crest = flag:FindFirstChild("Crest") :: TextLabel?
+	if not crest then
+		crest = Ui.text(
+			flag,
+			"",
+			{ Name = "Crest", Size = UDim2.fromScale(1, 1), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = flagArt.ZIndex + 1 }
+		)
+	end
+	if crest then
+		crest.Text = if symbol then symbol.icon else ""
+	end
+end
 local function fitHeader()
 	local input = game:GetService("UserInputService")
 	local phone = input.TouchEnabled and not input.KeyboardEnabled and not input.GamepadEnabled
 	top.Size = UDim2.new(1, -168, 0, if phone then 36 else 44)
 	limit.MaxSize = Vector2.new(if phone then 620 else 980, if phone then 36 else 44)
 	statusLabel.TextSize = if phone then 14 else 24
-	local viewport = Ui.viewportSize(workspace.CurrentCamera)
-	local fontSize = if phone then 15 else 25
-	local available = math.max(150, viewport.X - (if phone then 205 else 290))
-	local measured = Vector2.new(available - 20, if phone then 34 else 60)
-	pcall(function()
-		measured = game:GetService("TextService"):GetTextSize(mission.Text, fontSize, T.bold, Vector2.new(available - 20, 1000))
-	end)
-	mission.Size = UDim2.fromOffset(math.min(available, measured.X + 20), measured.Y + 12)
-	mission.TextScaled = false
-	missionLimit.MaxTextSize = if phone then 15 else 25
-	mission.TextSize = if phone then 15 else 25
-	mission.Font = T.bold
+	statusLabel.Position = UDim2.new(0, 42, 0, 0)
+	statusLabel.Size = UDim2.new(1, -90, 1, 0)
 end
 fitHeader()
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitHeader)
@@ -248,11 +262,13 @@ end
 
 local function refreshStatus()
 	fitHeader()
+	fitPlus()
 	local p = State.profile
 	if not p then
 		return
 	end
 	refreshRoute(p)
+	refreshFlag(p.guild)
 	for key, btn in barButtons do
 		local caption = btn:FindFirstChild("MenuCaption") :: TextLabel?
 		if caption then
@@ -269,8 +285,9 @@ local function refreshStatus()
 	local g = p.gold or { free = 0, paid = 0 }
 	require(ClientCommon.ChatOverlay).setMoney(L("status.gold", { n = g.free + g.paid }))
 	local parts = {
+		if p.guild then p.guild.name else L("status.noGuild"),
+		L("status.gold", { n = g.free + g.paid }),
 		L("status.points", { n = p.points }),
-		if p.guild then L("status.guild", { name = p.guild.name }) else L("status.noGuild"),
 	}
 	statusLabel.Text = table.concat(parts, "   ")
 end
@@ -548,7 +565,8 @@ end)
 
 State.start()
 
-local battleScreens = { Hud = true, HudTop = true, Result = true, Minimap = true, StudioDebugUi = true, QuickChat = true, SymbolPointer = true }
+local battleScreens =
+	{ Hud = true, HudTop = true, Result = true, Minimap = true, StudioDebugUi = true, BattleSettings = true, BattleSettingsPanel = true, SymbolPointer = true }
 local function enterStudioBattle()
 	if not player:GetAttribute("StudioBattle") then
 		screen.Enabled = true

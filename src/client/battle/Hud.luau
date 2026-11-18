@@ -1053,12 +1053,21 @@ function Hud.start()
 	local top = Ui.frame(topGui, {
 		Name = "MatchStatus",
 		AnchorPoint = if tenFoot then Vector2.new(1, 0) else Vector2.new(1, 0.5),
-		Position = if tenFoot then UDim2.new(0.95, 0, 0, 32) else UDim2.new(1, -6, 0.5, 0),
+		Position = if tenFoot then UDim2.new(0.95, -160, 0, 32) else UDim2.new(1, -166, 0.5, 0),
 		Size = UDim2.new(0, 236, 0, 44),
 		BackgroundColor3 = T.bg,
 		BackgroundTransparency = 0.3,
 	})
 	Ui.corner(top, 8)
+	local layout = require(game.ReplicatedStorage.ClientCommon.BattleHudLayout)
+	local function placeTop()
+		top.Position = layout.statusPosition()
+		top.Size = UDim2.fromOffset(layout.statusWidth(), 44)
+		helpBtn.Position = layout.helpPosition()
+		helpBtn.Size = layout.helpSize()
+	end
+	layout.Changed:Connect(placeTop)
+	placeTop()
 	phaseLabel = Ui.text(
 		top,
 		"",
@@ -1094,7 +1103,7 @@ function Hud.start()
 	allyFrame = Ui.frame(gui, {
 		Name = "AllyFrames",
 		AnchorPoint = if compactAllies then Vector2.new(0.5, 1) else Vector2.zero,
-		Position = if compactAllies then UDim2.new(0.5, -40, 1, -50) else UDim2.new(0, 10, 0, 274),
+		Position = if compactAllies then UDim2.new(0.5, -40, 1, -66) else UDim2.new(0, 10, 0, 274),
 		Size = if compactAllies then UDim2.new(0, 260, 0, 94) else UDim2.new(0, 180, 0, 0),
 		AutomaticSize = if compactAllies then Enum.AutomaticSize.None else Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,

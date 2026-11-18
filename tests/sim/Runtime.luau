@@ -255,12 +255,21 @@ function Runtime.new(options)
 	rt.chatCallbacks = chatCallbacks
 	rt.chatJoins = {}
 	rt.chatSends = {}
+	roblox.implementMethod("TextChatService", "CanUserChatAsync", function()
+		return rt.chatAllowed ~= false
+	end)
+	roblox.implementMethod("Humanoid", "SetStateEnabled", function(self, state, enabled)
+		self:SetAttribute("__state_" .. state.Name, enabled)
+	end)
+	roblox.implementMethod("TextBox", "CaptureFocus", function(self)
+		self:SetAttribute("__simFocused", true)
+	end)
 	roblox.implementMethod("TextChannel", "SendAsync", function(self, text, metadata)
 		table.insert(rt.chatSends, { channel = self, text = text, metadata = metadata })
 		if rt.onChatSend then
 			return rt.onChatSend(self, text, metadata)
 		end
-		return { Status = Enum.TextChatMessageStatus.Success }
+		return { Status = roblox.Enum.TextChatMessageStatus.Success }
 	end)
 	roblox.implementProperty("TextChannel", "ShouldDeliverCallback", function(self)
 		return chatCallbacks[keyOf(self)]
