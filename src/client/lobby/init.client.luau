@@ -122,7 +122,7 @@ SettingsPanel.button(screen, top, {
 	TextSize = 18,
 })
 
-local plus = Ui.button(screen, L("board.plusJoin"), function()
+local plus = Ui.button(screen, L("board.plusJoinShort"), function()
 	local ok = pcall(function()
 		(game:GetService("MarketplaceService") :: any):PromptRobloxSubscriptionPurchase(player)
 	end)

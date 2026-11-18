@@ -6,6 +6,7 @@
 type Entry = { ja: string, en: string }
 
 local S: { [string]: Entry } = {
+	["board.plusJoinShort"] = { ja = "Roblox Plus に加入", en = "Join Roblox Plus" },
 	["chat.compose"] = { ja = "メッセージ（Enter）", en = "Message (Enter)" },
 	["chat.composePad"] = { ja = "L3：メッセージ", en = "L3: message" },
 	["profile.messageTitle"] = { ja = "メッセージ", en = "Profile message" },
