@@ -25,17 +25,7 @@ end)
 Ui.setupLanguage()
 Ui.setupScreen()
 require(ClientCommon.FriendInviteClient).start()
--- 戦場では右上に残り時間とミニマップがあるので、操作の案内は左下へ（右上だとミニマップに重なる）
-do
-	local guide = Ui.playerGui():FindFirstChild("ControllerGuide")
-	local label = guide and guide:FindFirstChild("ControllerMenuHint") :: TextLabel?
-	if label then
-		label.AnchorPoint = Vector2.new(0, 1)
-		label.Position = UDim2.new(0, 20, 1, -12)
-		label.Size = UDim2.fromOffset(230, 100)
-		label.TextXAlignment = Enum.TextXAlignment.Left
-	end
-end
+-- 操作の案内は Ui.setupScreen で左下に置く（右上は残り時間とミニマップ）。
 require(ClientCommon.SeatControls).start()
 WorldLocalizer.start()
 require(ClientCommon.TravelScreen).start()

@@ -9,7 +9,7 @@ Config.Presentation = {
 	SkillIcon = { DiskScale = 1, ArtScale = 1.06, FieldOfView = 24 },
 	BattleUi = { QuickChatGap = 140 },
 	LobbyMenu = { TouchMaxSide = 56, TouchControlReserve = 160 },
-	ChatRow = { MaxWidth = 520 },
+	ChatRow = { MaxWidth = 420 },
 	Fountain = { Transparency = 0.56, Reflectance = 0.12, FlowSpeed = 0.32, UpdateInterval = 0.1 },
 	Gauge = { SoftLightSize = 28, FullSoftLightSize = 48, SoftTransparency = 0.65, FullSoftTransparency = 0.4 },
 }

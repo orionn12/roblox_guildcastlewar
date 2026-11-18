@@ -52,11 +52,28 @@ function Invite.start()
 	})
 	local layout = require(script.Parent.BattleHudLayout)
 	local function place()
-		icon.Position = layout.invitePosition()
+		local position = layout.invitePosition()
+		local lobby = workspace:FindFirstChild("Lobby") and not Players.LocalPlayer:GetAttribute("StudioBattle")
+		local y = if lobby and not layout.isConsole() then layout.lobbyInviteY(gui) else nil
+		if y then
+			-- 11/18ユーザー指示：ロビーの招待は上のバーの右横まで上げる。
+			icon.AnchorPoint = Vector2.new(1, 0.5)
+			icon.Position = UDim2.new(position.X.Scale, position.X.Offset, 0, y)
+		else
+			icon.AnchorPoint = Vector2.new(1, 0)
+			icon.Position = position
+		end
 		icon.Size = UDim2.fromOffset(if Ui.isGamepad() then 168 else 132, if Ui.isGamepad() then 44 else 36)
 	end
 	layout.Changed:Connect(place)
 	game:GetService("UserInputService").LastInputTypeChanged:Connect(place)
+	-- 画面の大きさや上のバーの位置が変わったときも合わせ直す。
+	task.spawn(function()
+		while gui.Parent do
+			place()
+			task.wait(0.5)
+		end
+	end)
 	local mark = Instance.new("Frame")
 	mark.Name = "FriendMark"
 	mark.BackgroundTransparency = 1

@@ -51,13 +51,14 @@ function Ui.setupScreen()
 		local guide = Ui.screen("ControllerGuide", 1)
 		local label = Ui.text(guide, Locale.t("controls.padMenu"), {
 			Name = "ControllerMenuHint",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -20, 0, 4),
+			-- 11/18：右上は招待/Plus/地図が並ぶので、ロビーも戦場も左下に置く（一行チャットはこの右から）。
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 20, 1, -12),
 			Size = UDim2.fromOffset(230, 100),
 			TextSize = 14,
 			TextScaled = true,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			TextYAlignment = Enum.TextYAlignment.Top,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Bottom,
 			TextColor3 = Color3.fromRGB(195, 195, 195),
 			BackgroundColor3 = Ui.Theme.bg,
 			BackgroundTransparency = 1,

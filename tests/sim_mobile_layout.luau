@@ -23,7 +23,11 @@ for _, size in { roblox.Vector2.new(568, 320), roblox.Vector2.new(640, 360), rob
 	assert(bar.AnchorPoint.X == 1 and left > size.X * 0.6, "#408: 施設を右下へ集める")
 	local grid = bar:FindFirstChildOfClass("UIGridLayout")
 	assert(grid.CellSize.X.Offset >= 44 and grid.CellSize.X.Offset <= 56, "タッチできる小さいアイコン")
-	assert(size.Y - 58 - 12 - bar.Size.Y.Offset >= 94, "施設は招待/Plusの下へ収まる")
+	-- 11/18ユーザー指示：招待は上のバーの横へ移ったので、施設はPlus（高さ30＋上下の間隔10）の下から並べる。
+	assert(size.Y - 58 - 12 - bar.Size.Y.Offset >= 40, "施設はPlusの下へ収まる")
+	if size.Y >= 360 then
+		assert(bar.Size.X.Offset == 2 * grid.CellSize.X.Offset + 6, "11/18: 高さが足りる画面では施設を2列にする")
+	end
 	local buttons = 0
 	for _, child in bar:GetChildren() do
 		if child:IsA("TextButton") then

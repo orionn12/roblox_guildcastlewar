@@ -7,8 +7,6 @@ type Entry = { ja: string, en: string }
 
 local S: { [string]: Entry } = {
 	["board.plusJoinShort"] = { ja = "Roblox Plus に加入", en = "Join Roblox Plus" },
-	["chat.compose"] = { ja = "メッセージ（Enter）", en = "Message (Enter)" },
-	["chat.composePad"] = { ja = "L3：メッセージ", en = "L3: message" },
 	["profile.messageTitle"] = { ja = "メッセージ", en = "Profile message" },
 	-- 11/13 Claude（A実機v162）：設定に「メッセージ」（意見・要望）と同じ名前のボタンが2つ並んだ
 	["profile.myMessage"] = { ja = "自分のメッセージ欄", en = "My profile message" },

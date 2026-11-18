@@ -55,9 +55,11 @@ assert(log.Line8.Text:find("message8", 1, true), "重複・送信前の未フィ
 rep:SetAttribute("OperationsNoticeJa", "運営のお知らせ")
 rep:SetAttribute("OperationsNoticeEn", "Operations announcement")
 rt:run(0.3)
-assert(log.Line7.TextColor3 == R.Color3.fromRGB(255, 222, 90), "運営のお知らせも同じ履歴へ黄色で追加")
+-- 11/18ユーザー指示：短いお知らせは1行に詰める（以前は常に2行分を取り、会話と離れて見えた）。
+assert(log.Line8.TextColor3 == R.Color3.fromRGB(255, 222, 90) and not log.Line8.TextWrapped, "運営のお知らせも同じ履歴へ黄色の1行で追加")
 received("9", "after notice", "public")
-assert(log.Line7.Text:find("after notice", 1, true), "お知らせ後の会話も同じ受信順へ")
+assert(log.Line8.Text:find("after notice", 1, true) and log.Line7.TextColor3 == R.Color3.fromRGB(255, 222, 90), "お知らせ後の会話も同じ受信順へ")
+assert(log.Line1.Position.X.Offset == 0 and log.Position.Y.Offset >= 8, "ログは純正ボタンから少し離して始める")
 for _, object in log:GetDescendants() do
 	if object:IsA("GuiObject") then
 		assert(

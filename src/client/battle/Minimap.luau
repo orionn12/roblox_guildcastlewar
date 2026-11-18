@@ -58,7 +58,7 @@ local function getCellSize(): number
 	end
 	local rows = d.height + (d.startDepth + (d.plazaDepth or 0)) / d.cellSize
 	local viewport = Ui.viewportSize(workspace.CurrentCamera :: Camera)
-	local avail = viewport.Y - 58 - HudLayout.mapTop() - Controls.clusterHeight() - 8
+	local avail = viewport.Y - HudLayout.mapScreenTop() - Controls.clusterHeight() - 8
 	return math.clamp(math.floor(avail / rows), 6, base)
 end
 local CELL = getCellSize()
@@ -418,8 +418,13 @@ function Minimap.setOwner(color: Color3?)
 end
 
 function Minimap.start()
-	gui = Ui.screen("Minimap", 4)
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	-- 11/18：PC/スマホは上の帯と同じ高さから始めるため、帯の画面に置く。ゲーム機は従来どおり。
+	if HudLayout.isConsole() then
+		gui = Ui.screen("Minimap", 4)
+		gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	else
+		gui = Ui.topbarScreen("Minimap", 4)
+	end
 	frame = Ui.frame(gui, {
 		Name = "MapFrame",
 		AnchorPoint = Vector2.new(1, 0),

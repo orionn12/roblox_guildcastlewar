@@ -20,7 +20,12 @@ function Composer.start(gui: ScreenGui)
 	box.TextXAlignment, box.Font = Enum.TextXAlignment.Left, Ui.Theme.font
 	box.Size, box.Parent = UDim2.new(1, -100, 1, 0), row
 	Ui.corner(box, 8)
-	Ui.padding(box, 8)
+	Ui.padding(box, 6)
+	-- 11/18ユーザー指示：文字の始まりを枠より少し右へ寄せる。
+	local inset = box:FindFirstChildOfClass("UIPadding")
+	if inset then
+		inset.PaddingLeft = UDim.new(0, 14)
+	end
 	local target = Ui.button(row, "", Destination.cycle, {
 		Name = "ChatTarget",
 		AnchorPoint = Vector2.new(1, 0),
@@ -76,14 +81,19 @@ function Composer.start(gui: ScreenGui)
 		while row.Parent do
 			local size = Ui.viewportSize(workspace.CurrentCamera)
 			local tuning = Config.Presentation.ChatRow
+			-- 左下の操作の説明と重ならないよう、説明の右から始める（11/18ユーザー指示：欄を小さく）。
 			local left = if Ui.isTouch() then math.min(120, size.X * 0.22) else 24
+			local guide = Ui.playerGui():FindFirstChild("ControllerMenuHint", true) :: TextLabel?
+			if guide and guide.Visible and guide.AnchorPoint.Y == 1 then
+				left = math.max(left, guide.Position.X.Offset + guide.Size.X.Offset + 8)
+			end
 			local right = math.max(Controls.touchClusterWidth() + 12, if Ui.isTouch() then 174 else 250)
 			local facilities = Ui.playerGui():FindFirstChild("LobbyBar", true) :: Frame?
 			if facilities and facilities.Visible and not Players.LocalPlayer:GetAttribute("StudioBattle") then
 				right = math.max(right, facilities.Size.X.Offset + 24)
 			end
 			local width = math.min(tuning.MaxWidth, size.X - left - right)
-			local height = if Ui.isGamepad() then 52 else 44
+			local height = if Ui.isGamepad() then 48 elseif Ui.isTouch() then 38 else 40
 			row.Position = UDim2.new(0, left + (size.X - left - right) / 2, 1, -12)
 			row.Size = UDim2.fromOffset(math.max(144, width), height)
 			local channel = Destination.target()
@@ -91,9 +101,10 @@ function Composer.start(gui: ScreenGui)
 			target.Text = if kind then Locale.t("chat.channel." .. kind) else (if channel then channel.Name else "…")
 			local color = if kind == "public" or kind == nil then Color3.new(1, 1, 1) else Color3.fromRGB(110, 240, 135)
 			target.TextColor3, border.Color = color, color
-			box.PlaceholderText = Locale.t(if Ui.isGamepad() then "chat.composePad" else "chat.compose")
+			-- 11/18ユーザー指示：入力欄は案内の文字を出さず空白のままにする。
+			box.PlaceholderText = ""
 			box.Visible = allowed
-			box.TextSize = if Ui.isGamepad() then 24 elseif Ui.isTouch() then 15 else 20
+			box.TextSize = if Ui.isGamepad() then 22 elseif Ui.isTouch() then 14 else 18
 			box.Size = UDim2.new(1, -100, 1, 0)
 			target.Size = UDim2.fromOffset(44, height)
 			local ok, active = pcall(function()

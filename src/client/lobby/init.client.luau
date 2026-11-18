@@ -129,7 +129,7 @@ local plus = Ui.button(screen, L("board.plusJoinShort"), function()
 	if not ok then
 		Ui.toast("board.plusUnavailable", "info")
 	end
-end, { Name = "LobbyRobloxPlus", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 50), Size = UDim2.fromOffset(132, 36), TextSize = 14 })
+end, { Name = "LobbyRobloxPlus", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4), Size = UDim2.fromOffset(132, 30), TextSize = 14 })
 local function fitPlus()
 	local ok, console = pcall(function()
 		return game:GetService("GuiService"):IsTenFootInterface()
@@ -155,10 +155,20 @@ barLayout.Parent = bar
 local function fitBar()
 	local viewport = Ui.viewportSize(workspace.CurrentCamera)
 	local tuning = Config.Presentation.LobbyMenu
-	local columns = if viewport.Y < 374 then 4 else 3
 	local maxSide = if Ui.isTouch() then tuning.TouchMaxSide elseif Ui.isGamepad() then 92 else 76
-	local rows = math.ceil(10 / columns)
-	local side = math.floor(math.min(maxSide, (viewport.Y - 58 - 108) / rows - 6, (viewport.X * 0.38 - 12) / columns))
+	local minSide = if Ui.isTouch() then 44 else 40
+	-- 11/18ユーザー指示：招待を上のバーの横へ上げ、Plusの下から右下までを2列で埋める。
+	-- 高さが足りず押せる大きさを保てない画面だけ3列・4列へ戻す。
+	local top = 4 + (if plus.Visible then plus.Size.Y.Offset + 6 else 0)
+	local height = viewport.Y - 58 - top - 12
+	local columns, rows, side = 2, 5, 0
+	for _, count in { 2, 3, 4 } do
+		columns, rows = count, math.ceil(10 / count)
+		side = math.floor(math.min(maxSide, (height + 6) / rows - 6, (viewport.X * 0.38 - 12) / columns))
+		if side >= minSide then
+			break
+		end
+	end
 	bar.AnchorPoint = Vector2.new(1, 1)
 	bar.Position = UDim2.new(1, -12, 1, -12)
 	bar.Size = UDim2.fromOffset(columns * (side + 6) - 6, rows * (side + 6) - 6)
@@ -212,34 +222,45 @@ for i, key in { "board", "loadout", "gacha", "exchange", "guild", "rooms", "rank
 end
 
 -- The former yellow mission strip now belongs to the common message log.
-local flag = Ui.frame(top, { Name = "GuildFlag", Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(24, 22), BackgroundTransparency = 1 })
-local flagArt = Illustration.add(flag, "guild")
+-- 11/18ユーザー指示：上のバーのギルドの印は、戦場の頭上と同じ「角の丸い色の四角＋金の縁＋図柄」にする
+-- （以前の立体の旗の絵はバーの外へはみ出していた）。
+local flag = Ui.frame(top, {
+	Name = "GuildFlag",
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 8, 0.5, 0),
+	Size = UDim2.fromOffset(26, 26),
+	BackgroundColor3 = T.accent,
+	ClipsDescendants = true,
+})
+local flagCorner = Instance.new("UICorner")
+flagCorner.CornerRadius = UDim.new(0.25, 0)
+flagCorner.Parent = flag
+local flagEdge = Instance.new("UIStroke")
+flagEdge.Color = Color3.fromRGB(201, 158, 72)
+flagEdge.Thickness = 1.5
+flagEdge.Parent = flag
+local crest = Ui.text(flag, "", {
+	Name = "Crest",
+	Size = UDim2.fromScale(1, 1),
+	TextScaled = true,
+	TextSize = 14,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	BackgroundTransparency = 1,
+})
 local function refreshFlag(guild: any)
 	flag.Visible = guild ~= nil
-	local color = if guild and guild.color then Ui.rgb(guild.color) else T.accent
-	local mark = guild and guild.mark
 	local progression = require(Shared.Progression)
-	local symbol = progression.MarkSymbols[if mark then mark.symbol else 1]
-	for _, part in flagArt:GetDescendants() do
-		if part:IsA("BasePart") and part.Name == "BannerCloth" then
-			part.Color = color
-		end
-	end
-	local crest = flag:FindFirstChild("Crest") :: TextLabel?
-	if not crest then
-		crest = Ui.text(
-			flag,
-			"",
-			{ Name = "Crest", Size = UDim2.fromScale(1, 1), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = flagArt.ZIndex + 1 }
-		)
-	end
-	if crest then
-		crest.Text = if symbol then symbol.icon else ""
-	end
+	local mark = guild and guild.mark
+	local colors = progression.FlagColors[if mark and mark.color then mark.color else (guild and guild.colorIndex) or 1] or progression.FlagColors[1]
+	flag.BackgroundColor3 = Ui.rgb(colors.rgb)
+	local symbol = progression.MarkSymbols[if mark then mark.symbol else 1] or progression.MarkSymbols[1]
+	crest.Text = if symbol then symbol.icon else ""
+	require(Shared.GuildMarkVisual).apply(crest, if mark then mark.symbol else 1)
 end
 local function fitHeader()
 	local phone = Ui.isTouch()
-	top.Size = UDim2.new(1, -168, 0, if phone then 36 else 44)
+	-- 右横に招待ボタン（コントローラーでは幅168）を置く余白を残す。
+	top.Size = UDim2.new(1, if Ui.isGamepad() then -204 else -168, 0, if phone then 36 else 44)
 	limit.MaxSize = Vector2.new(if phone then 620 else 980, if phone then 36 else 44)
 	statusLabel.TextSize = if phone then 14 else 24
 	statusLabel.TextScaled = phone
@@ -264,6 +285,7 @@ end
 local function refreshStatus()
 	fitHeader()
 	fitPlus()
+	fitBar()
 	local p = State.profile
 	if not p then
 		return

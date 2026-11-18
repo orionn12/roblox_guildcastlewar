@@ -29,6 +29,18 @@ function Overlay.setMoney(text: string)
 	end
 end
 
+-- 文の横幅を測る。測れない環境では文字数から見積もる。
+local function measure(text: string, size: number, font: Enum.Font, width: number): number
+	local ok, bounds = pcall(function()
+		return game:GetService("TextService"):GetTextSize(text, size, font, Vector2.new(10000, size * 2))
+	end)
+	if ok and typeof(bounds) == "Vector2" and bounds.X > 0 then
+		return bounds.X
+	end
+	local length = utf8.len(text) or #text
+	return math.min(length * size, width * 3)
+end
+
 local function append(text: string, kind: string)
 	if text == "" or not text:match("%S") then
 		return
@@ -36,6 +48,7 @@ local function append(text: string, kind: string)
 	table.insert(entries, {
 		text = text:gsub("[\r\n]", " "),
 		color = if kind == "notice" then yellow elseif kind == "public" then white else green,
+		-- 11/18ユーザー指示：短いお知らせは1行に詰め、会話と離れて見えないようにする（行数は表示時に測る）。
 		rows = if kind == "notice" then 2 else 1,
 	})
 	if #entries > 8 then
@@ -110,16 +123,19 @@ function Overlay.start()
 	local money = Ui.text(moneyGui, "", {
 		Name = "ChatMoney",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Size = UDim2.fromOffset(124, 48),
+		Size = UDim2.fromOffset(124, 28),
 		Active = false,
 		Selectable = false,
 		RichText = false,
 		BackgroundTransparency = 1,
 		TextColor3 = Ui.Theme.good,
 		TextStrokeTransparency = 0.35,
-		TextScaled = true,
+		-- 11/18ユーザー指示：戦場のお金は大きすぎたので、決まった小さめの文字にする。
+		TextScaled = false,
 		TextWrapped = false,
-		TextSize = 18,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextSize = 16,
 	})
 	amountLabel = money
 	local lastNotice = ""
@@ -128,9 +144,11 @@ function Overlay.start()
 		local lobby = workspace:FindFirstChild("Lobby") ~= nil and Players.LocalPlayer:GetAttribute("StudioBattle") ~= true
 		local phone = Ui.isTouch()
 		local size = Ui.viewportSize(workspace.CurrentCamera)
-		-- Eight physical rows begin directly below the native topbar.
-		local lineHeight = if phone then 20 else 26
-		local y = 4
+		-- 純正ボタンの少し下から8行。11/18ユーザー指示で行を詰め、上の帯から少し離す。
+		local gamepad = Ui.isGamepad()
+		local lineHeight = if phone then 18 elseif gamepad then 27 else 23
+		local textSize = if phone then 14 elseif gamepad then 24 else 19
+		local y = 10
 		local width = math.min(if phone then 340 else 580, size.X - (if phone then 190 else 250))
 		log.Position = UDim2.fromOffset(12, y)
 		log.Size = UDim2.fromOffset(width, 8 * lineHeight)
@@ -157,11 +175,17 @@ function Overlay.start()
 			label.Text, label.TextColor3 = text, color
 			label.Position = UDim2.fromOffset(0, nextY)
 			label.Size = UDim2.new(1, 0, 0, lineHeight * rows)
-			label.TextSize = if phone then 15 elseif Ui.isGamepad() then 25 else 20
+			label.TextSize = textSize
 			label.TextWrapped = rows > 1
 			label.Visible = true
 			nextY += lineHeight * rows
 			index += 1
+		end
+		-- お知らせは幅に収まれば1行、収まらなければ2行で折り返す。
+		for _, entry in entries do
+			if entry.color == yellow then
+				entry.rows = if measure(entry.text, textSize, labels[1].Font, width) > width then 2 else 1
+			end
 		end
 		local first, usedRows = #entries + 1, 0
 		for i = #entries, 1, -1 do
@@ -177,7 +201,8 @@ function Overlay.start()
 
 		money.Position = UDim2.new(0, 8, 0.5, 0)
 		money.Visible = not lobby
-		money.Size = UDim2.fromOffset(if size.X < 700 then 80 else 124, 36)
+		money.Size = UDim2.fromOffset(if size.X < 700 then 100 else 150, 28)
+		money.TextSize = if phone then 15 elseif gamepad then 22 else 18
 		money.Text = amount
 		local ok, active = pcall(function()
 			return StarterGui:GetCore("ChatActive")
