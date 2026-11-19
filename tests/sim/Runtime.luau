@@ -1247,6 +1247,7 @@ function Runtime.new(options)
 	signalProperty("TextButton", "SelectionGained")
 	signalProperty("TextButton", "MouseLeave")
 	signalProperty("TextBox", "FocusLost")
+	signalProperty("TextBox", "ReturnPressedFromOnScreenKeyboard")
 	local propertySignals = setmetatable({}, { __mode = "k" })
 	roblox.implementMethod("Instance", "GetPropertyChangedSignal", function(self, prop)
 		local signals = propertySignals[self]

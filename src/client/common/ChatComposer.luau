@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local Chat = game:GetService("TextChatService")
 local Input = game:GetService("UserInputService")
+local CAS = game:GetService("ContextActionService")
 local StarterGui = game:GetService("StarterGui")
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Locale = require(Shared.Locale)
@@ -44,8 +45,8 @@ function Composer.start(gui: ScreenGui)
 		allowed = ok and can == true
 	end)
 	local sending = false
-	box.FocusLost:Connect(function(enterPressed)
-		if not enterPressed or not allowed or sending or not box.Text:match("%S") then
+	local function send()
+		if not allowed or sending or not box.Text:match("%S") then
 			return
 		end
 		local channel = Destination.target()
@@ -68,12 +69,42 @@ function Composer.start(gui: ScreenGui)
 				Ui.toast("common.network", "error")
 			end
 		end)
+	end
+	box.FocusLost:Connect(function(enterPressed)
+		if enterPressed then
+			send()
+		end
 	end)
+	-- 画面キーボードの確定は、FocusLostのEnter判定と別に届く端末がある。
+	box.ReturnPressedFromOnScreenKeyboard:Connect(send)
+	local hint = Ui.text(row, "", {
+		Name = "ChatGamepadHint",
+		Position = UDim2.fromOffset(0, -27),
+		Size = UDim2.new(1, -100, 0, 25),
+		TextSize = 18,
+		Active = false,
+		Selectable = false,
+		TextWrapped = false,
+	})
+	CAS:BindActionAtPriority("GuildChatCompose", function(_, state, input)
+		-- 編集中の方向入力は画面キーボードへ渡す。閉じた後の右で送信できる。
+		if not allowed or not row.Visible or Ui.inputBlocked(box) or Input:GetFocusedTextBox() then
+			return Enum.ContextActionResult.Pass
+		end
+		if state == Enum.UserInputState.Begin then
+			if input.KeyCode == Enum.KeyCode.DPadLeft then
+				box:CaptureFocus()
+			else
+				send()
+			end
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value + 25, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
 	Input.InputBegan:Connect(function(input, processed)
 		if processed or not allowed or not row.Visible or Ui.inputBlocked() or Input:GetFocusedTextBox() then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.ButtonL3 then
+		if input.KeyCode == Enum.KeyCode.Return then
 			box:CaptureFocus()
 		end
 	end)
@@ -102,6 +133,8 @@ function Composer.start(gui: ScreenGui)
 			local color = if kind == "public" or kind == nil then Color3.new(1, 1, 1) else Color3.fromRGB(110, 240, 135)
 			target.TextColor3, border.Color = color, color
 			-- 11/18ユーザー指示：入力欄は案内の文字を出さず空白のままにする。
+			hint.Text = Locale.t("chat.padComposeSend")
+			hint.Visible = allowed and Ui.isGamepad()
 			box.PlaceholderText = ""
 			box.Visible = allowed
 			box.TextSize = if Ui.isGamepad() then 22 elseif Ui.isTouch() then 14 else 18

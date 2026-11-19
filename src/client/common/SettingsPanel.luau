@@ -29,7 +29,7 @@ function SettingsPanel.open(screen: ScreenGui)
 			titleLabel.Text = L("settings.title")
 		end
 		local s = ClientSettings.get()
-		if workspace:FindFirstChild("Lobby") and game:GetService("Players").LocalPlayer:GetAttribute("StudioBattle") ~= true then
+		do
 			Ui.button(list, L("settings.quickPhrases"), function()
 				require(script.Parent.QuickPhrasePanel).open(screen)
 			end, { Name = "SettingsQuickPhrases", LayoutOrder = 997 })
@@ -76,12 +76,6 @@ function SettingsPanel.open(screen: ScreenGui)
 			copy.postEffects = not copy.postEffects
 			ClientSettings.save(copy)
 		end, { Name = "PostEffectsToggle", LayoutOrder = order, BackgroundColor3 = if s.postEffects then T.accent2 else T.panel2 })
-		order += 1
-		Ui.button(list, L("settings.routeGuide") .. ": " .. L(if s.routeGuide then "settings.on" else "settings.off"), function()
-			local copy = table.clone(ClientSettings.get())
-			copy.routeGuide = not copy.routeGuide
-			ClientSettings.save(copy)
-		end, { Name = "RouteGuideToggle", LayoutOrder = order, BackgroundColor3 = if s.routeGuide then T.accent2 else T.panel2 })
 
 		order += 1
 		local row = Ui.frame(list, { Size = UDim2.new(1, -8, 0, 44), BackgroundTransparency = 1, LayoutOrder = order })

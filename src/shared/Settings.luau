@@ -15,7 +15,6 @@ export type Settings = {
 	music: number,
 	language: string,
 	postEffects: boolean,
-	routeGuide: boolean,
 	buttonOrder: { number },
 	quickPhrases: { string },
 }
@@ -38,7 +37,6 @@ function Settings.default(): Settings
 		music = 0.5,
 		language = "auto",
 		postEffects = true,
-		routeGuide = true,
 		buttonOrder = { 1, 2, 3, 4 },
 		quickPhrases = { "", "", "", "", "", "", "", "" },
 	}
@@ -110,7 +108,6 @@ function Settings.sanitize(input: any): Settings
 		music = clamp(input.music, "music", d.music),
 		language = if typeof(input.language) == "string" and table.find(Settings.Languages, input.language) then input.language else d.language,
 		postEffects = if typeof(input.postEffects) == "boolean" then input.postEffects else d.postEffects,
-		routeGuide = if typeof(input.routeGuide) == "boolean" then input.routeGuide else d.routeGuide,
 		buttonOrder = Settings.cleanOrder(input.buttonOrder),
 		quickPhrases = Settings.cleanQuickPhrases(input.quickPhrases),
 	}

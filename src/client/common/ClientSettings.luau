@@ -27,7 +27,6 @@ local function same(a: Settings.Settings, b: Settings.Settings): boolean
 		and a.music == b.music
 		and a.language == b.language
 		and a.postEffects == b.postEffects
-		and a.routeGuide == b.routeGuide
 		and table.concat(a.buttonOrder, ",") == table.concat(b.buttonOrder, ",")
 		and table.concat(a.quickPhrases, "\0") == table.concat(b.quickPhrases, "\0")
 end

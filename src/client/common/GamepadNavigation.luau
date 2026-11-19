@@ -121,9 +121,13 @@ local function recover()
 	GuiService.SelectedObject = first(if m then m.root else Players.LocalPlayer:WaitForChild("PlayerGui"))
 end
 
-function Navigation.blocked(): boolean
+function Navigation.blocked(ignoreSelection: GuiObject?): boolean
 	local selected = GuiService.SelectedObject
-	return top() ~= nil or browsing or (selected ~= nil and eligible(selected)) or UIS:GetFocusedTextBox() ~= nil or GuiService.MenuIsOpen == true
+	return top() ~= nil
+		or (browsing and (ignoreSelection == nil or selected ~= ignoreSelection))
+		or (selected ~= nil and selected ~= ignoreSelection and eligible(selected))
+		or UIS:GetFocusedTextBox() ~= nil
+		or GuiService.MenuIsOpen == true
 end
 
 function Navigation.modal(root: GuiObject, close: (() -> ())?)

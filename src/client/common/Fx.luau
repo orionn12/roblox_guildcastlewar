@@ -814,7 +814,8 @@ handlers.hit = function(d)
 	if d.structure then
 		color = Color3.fromRGB(200, 170, 120)
 	end
-	local text = if isCrit then `💥 {amount}` else tostring(amount)
+	local displayed = if amount > 0 then math.max(1, math.floor(amount + 0.5)) else 0
+	local text = if isCrit then `💥 {displayed}` else tostring(displayed)
 	floatingText(d.pos, text, color, size, isCrit)
 	-- 技ごとの当たりの演出と音（#177・#178）
 	SkillLooks.hit(d)

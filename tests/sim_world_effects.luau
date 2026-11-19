@@ -35,10 +35,7 @@ do
 	assert(store.get(p).settings.postEffects == false, "disabled setting persists")
 	assert(not rt.workspace.Lobby:FindFirstChild("NewbieRoute"), "Unwanted floor arrows stay hidden")
 	local guide = ctx.playerGui:FindFirstChild("RouteGuideToggle", true)
-	assert(guide, "route guide can be disabled")
-	rt:click(guide)
-	rt:run(1.5)
-	assert(not rt.workspace.Lobby:FindFirstChild("NewbieRoute") and not store.get(p).settings.routeGuide, "route disappears and setting persists")
+	assert(not guide and store.get(p).settings.routeGuide == nil, "使われていない道しるべ項目と設定値を廃止")
 	assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 end
 print("✓ PC/スマホの画面効果・弱化・設定解除・保存 OK")

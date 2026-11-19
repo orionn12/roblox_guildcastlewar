@@ -28,6 +28,10 @@ for _, child in screen:GetDescendants() do
 		)
 	end
 end
+local note = screen:FindFirstChild("PlusBonusNote", true)
+local daily = screen:FindFirstChild("DailyFirstBattle", true)
+assert(note.Font == ui.Theme.bold and daily.LayoutOrder > note.LayoutOrder, "Plusは太字、初出撃は一番下")
+assert(daily.Text == "初出撃ボーナス\n未取得（お金2割増し）", "初出撃は他のクエストと同じ2行")
 local join = screen:FindFirstChild("RobloxPlusJoin", true)
 assert(join and join.Selectable and screen:FindFirstChild("PlusBonusNote", true), "board offers Plus with its battle benefit")
 rt:click(join)
@@ -39,7 +43,10 @@ guiService.IsTenFootInterface = function()
 end
 state.Changed:Fire("profile")
 rt:run(0.2)
-assert(not screen:FindFirstChild("RobloxPlusJoin", true), "console never offers unsupported subscription purchase")
+assert(
+	not screen:FindFirstChild("RobloxPlusJoin", true) and not screen:FindFirstChild("PlusBonusNote", true),
+	"console never offers unsupported subscription purchase"
+)
 guiService.IsTenFootInterface = oldTenFoot
 state.profile.hasRobloxPlus = true
 state.Changed:Fire("profile")

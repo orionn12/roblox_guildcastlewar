@@ -44,6 +44,8 @@ try {
     Invoke-Check lune @('run', 'tests/sim_bot_continuous.luau')
     Invoke-Check lune @('run', 'tests/sim_respawn_gamepad.luau')
     Invoke-Check lune @('run', 'tests/sim_mobile_layout.luau')
+    Invoke-Check lune @('run', 'tests/sim_settings_parity.luau')
+    Invoke-Check lune @('run', 'tests/sim_poison_numbers.luau')
     Invoke-Check lune @('run', 'tests/sim_chat_overlay.luau')
     Invoke-Check lune @('run', 'tests/sim_chat_overlay.luau', 'restricted')
     Invoke-Check lune @('run', 'tests/sim_fullscreen_actions.luau')

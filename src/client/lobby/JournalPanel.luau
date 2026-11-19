@@ -4,7 +4,7 @@ local Locale = require(Shared.Locale)
 local Ui = require(game:GetService("ReplicatedStorage").ClientCommon.Ui)
 local State = require(script.Parent.State)
 local Journal = {}
-function Journal.open(screen: ScreenGui, kind: string)
+function Journal.open(screen: ScreenGui, kind: string, focusPlus: boolean?)
 	local connection: RBXScriptConnection? = nil
 	local _, body = Ui.panel(screen, Locale.t("bar." .. kind), function()
 		if connection then
@@ -17,18 +17,18 @@ function Journal.open(screen: ScreenGui, kind: string)
 		Ui.clear(list)
 		if kind == "quests" then
 			local profile = State.getProfile()
-			Ui.text(list, Locale.t("board.dailyBonusTitle"), { Font = Ui.Theme.bold, TextColor3 = Ui.Theme.accent })
-			Ui.text(
-				list,
-				Locale.t(if profile.dailyBattleAvailable ~= false then "board.dailyBattleAvailable" else "board.dailyBattleClaimed"),
-				{ TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y }
-			)
-			Ui.text(list, Locale.t("board.plusBonus"), { Name = "PlusBonusNote", TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y })
 			local ok, tenFoot = pcall(function()
 				return game:GetService("GuiService"):IsTenFootInterface()
 			end)
+			if ok and not tenFoot and not game:GetService("UserInputService").VREnabled then
+				Ui.text(
+					list,
+					Locale.t("board.plusBonus"),
+					{ Name = "PlusBonusNote", Font = Ui.Theme.bold, LayoutOrder = 1000, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y }
+				)
+			end
 			if profile.hasRobloxPlus then
-				Ui.text(list, Locale.t("board.plusSubscribed"))
+				Ui.text(list, Locale.t("board.plusSubscribed"), { LayoutOrder = 1001 })
 			elseif ok and not tenFoot and not game:GetService("UserInputService").VREnabled then
 				Ui.button(list, Locale.t("board.plusJoin"), function()
 					local success = pcall(function()
@@ -37,7 +37,7 @@ function Journal.open(screen: ScreenGui, kind: string)
 					if not success then
 						Ui.toast("board.plusUnavailable", "info")
 					end
-				end, { Name = "RobloxPlusJoin" })
+				end, { Name = "RobloxPlusJoin", LayoutOrder = 1001 })
 			end
 			for _, quest in State.getProfile().quests or {} do
 				Ui.text(
@@ -56,6 +56,32 @@ function Journal.open(screen: ScreenGui, kind: string)
 						TextSize = 18,
 					}
 				)
+			end
+			Ui.text(
+				list,
+				Locale.t("board.dailyFirstTitle")
+					.. "\n"
+					.. Locale.t(if profile.dailyBattleAvailable ~= false then "board.dailyFirstReady" else "board.dailyFirstClaimed"),
+				{
+					Name = "DailyFirstBattle",
+					LayoutOrder = 2000,
+					Size = UDim2.new(1, -8, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					TextSize = 18,
+				}
+			)
+			if focusPlus then
+				task.delay(0.1, function()
+					if not list.Parent then
+						return
+					end
+					local note = list:FindFirstChild("PlusBonusNote") :: TextLabel?
+					if note then
+						pcall(function()
+							list.CanvasPosition = Vector2.new(0, math.max(0, note.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y))
+						end)
+					end
+				end)
 			end
 		else
 			for _, weekly in { false, true } do

@@ -12,6 +12,19 @@ assert(rt:invokeServer("LobbyRequest", p, "tutorialDone").ok, "案内を閉じ�
 local ctx = rt:createClient(p, { touch = true })
 rt:runClientScript(ctx, "StarterPlayerScripts.LobbyClient")
 rt:run(1)
+local shortcut = ctx.playerGui.LobbyUi.LobbyRobloxPlus
+local purchases = 0
+rt.services.MarketplaceService.PromptRobloxSubscriptionPurchase = function()
+	purchases += 1
+end
+assert(shortcut.PlusGoldMultiplier.Text == "💰×1.2", "Plusの右下にお金の倍率")
+rt:click(shortcut)
+rt:run(0.3)
+assert(
+	purchases == 0 and ctx.playerGui.LobbyUi:FindFirstChild("RobloxPlusJoin", true),
+	"ショートカットは購入ではなくクエストの加入欄を開く"
+)
+rt:require(ctx, rt.game.ReplicatedStorage.ClientCommon.Ui).closePanels(ctx.playerGui.LobbyUi)
 local bar = ctx.playerGui.LobbyUi.LobbyBar
 for _, size in { roblox.Vector2.new(568, 320), roblox.Vector2.new(640, 360), roblox.Vector2.new(844, 390), roblox.Vector2.new(1024, 768) } do
 	rt.workspace.CurrentCamera.ViewportSize = size

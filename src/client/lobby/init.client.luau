@@ -123,13 +123,18 @@ SettingsPanel.button(screen, top, {
 })
 
 local plus = Ui.button(screen, L("board.plusJoinShort"), function()
-	local ok = pcall(function()
-		(game:GetService("MarketplaceService") :: any):PromptRobloxSubscriptionPurchase(player)
-	end)
-	if not ok then
-		Ui.toast("board.plusUnavailable", "info")
-	end
+	Ui.closePanels(screen)
+	JournalPanel.open(screen, "quests", true)
 end, { Name = "LobbyRobloxPlus", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4), Size = UDim2.fromOffset(132, 30), TextSize = 14 })
+Ui.text(plus, "💰×1.2", {
+	Name = "PlusGoldMultiplier",
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -2, 1, 0),
+	Size = UDim2.fromOffset(58, 12),
+	TextSize = 11,
+	TextXAlignment = Enum.TextXAlignment.Right,
+})
+plus.TextYAlignment = Enum.TextYAlignment.Top
 local function fitPlus()
 	local ok, console = pcall(function()
 		return game:GetService("GuiService"):IsTenFootInterface()
