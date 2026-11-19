@@ -59,7 +59,7 @@ do
 	check(ui ~= nil, "ロビー: 画面がない")
 	-- 最初の職業選び（5 職）→ マジシャンを押す
 	check(ui ~= nil and findText(ui, "最初の職業を選ぼう") ~= nil, "ロビー: 最初の職業選びが出ていない")
-	check(ui ~= nil and findText(ui, "×") == nil, "ロビー: 必須の初期職業選択を閉じて行き詰まらない")
+	check(ui ~= nil and ui:FindFirstChild("PanelClose", true) == nil, "ロビー: 必須の初期職業選択を閉じて行き詰まらない")
 	local mage = ui and findText(ui, "マジシャン")
 	check(mage ~= nil, "ロビー: 職業の候補にマジシャンがない")
 	if mage then
@@ -241,9 +241,10 @@ do
 		bp:SetAttribute("Opens", "quests")
 		ctx.prompt:Fire(bp)
 		rt:run(1)
-		check(findText(ui, "🎁 ボーナス") ~= nil, "ロビー: クエスト画面にボーナス枠がない")
+		check(findText(ui, "🎁 ボーナス") == nil, "ロビー: 廃止したボーナス見出しを出さない")
 		check(findText(ui, "初出撃ボーナス") ~= nil, "ロビー: クエスト画面に初出撃ボーナスの案内がない")
-		check(findText(ui, "🎁") ~= nil, "ロビー: 下部バーまたはクエスト画面にデイリーボーナスのギフトアイコンがない")
+		local daily = ui:FindFirstChild("DailyFirstBattle", true)
+		check(daily ~= nil and daily.Text:find("\n", 1, true) ~= nil and daily.LayoutOrder == 2000, "ロビー: 初出撃を一番下の2行に表示")
 	end
 	-- C-56: 掲示板の手動更新ボタンの検証
 	do
@@ -535,7 +536,7 @@ do
 		p2:SetAttribute("Opens", "quests")
 		ctx.prompt:Fire(p2)
 		rt:run(1)
-		check(findText(ui, "Quests") ~= nil and findText(ui, "Bonuses") ~= nil, "ロビー: 言語を English にしても英語にならない")
+		check(findText(ui, "Quests") ~= nil and findText(ui, "First battle bonus") ~= nil, "ロビー: 言語を English にしても英語にならない")
 		-- 日本語に戻す（後の確認のため）
 		local gear2 = topUi and topUi:FindFirstChild("SettingsButton", true)
 		if gear2 then

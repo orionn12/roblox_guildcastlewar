@@ -43,6 +43,14 @@ rt:run(0.05)
 assert(pinsSent == 2, "G/Hから攻撃・危険ピンを送れる")
 rt:require(ctx, modules.QuickChat).start()
 local gear = ctx.playerGui.BattleSettings.SettingsButton
+rt:require(ctx, rep.ClientCommon.Controls).start()
+rt:click(gear)
+rt:run(0.1)
+assert(
+	ctx.playerGui.BattleSettingsPanel.DisplayOrder > ctx.playerGui.SkillBar.DisplayOrder,
+	"戦場の設定は技ボタンの上に表示して入力を受ける"
+)
+ui.closePanels(ctx.playerGui.BattleSettingsPanel)
 local help = ctx.playerGui.HudTop.HelpButton
 assert(gear.Position.X.Offset <= help.Position.X.Offset - help.Size.X.Offset - 3, "設定はヘルプの左")
 local layout = rt:require(ctx, rep.ClientCommon.BattleHudLayout)

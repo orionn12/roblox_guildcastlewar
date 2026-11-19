@@ -5,7 +5,7 @@ local Ui = require(Common.Ui)
 local Layout = require(Common.BattleHudLayout)
 local QuickChat = {}
 function QuickChat.start()
-	local gui = Ui.screen("BattleSettingsPanel", 4)
+	local gui = Ui.screen("BattleSettingsPanel", 8)
 	local settingsGui = Ui.topbarScreen("BattleSettings", 4)
 	if Layout.isConsole() then
 		settingsGui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
