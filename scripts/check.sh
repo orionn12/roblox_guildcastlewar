@@ -11,6 +11,7 @@ python tests/test_client_processes.py
 
 echo "== テスト (Lune)"
 "$T/lune" run tests/run.luau
+"$T/lune" run tests/sim_saved_language.luau
 for EnglishDevice in pc phone pad; do
     "$T/lune" run tests/sim_english.luau "$EnglishDevice"
 done

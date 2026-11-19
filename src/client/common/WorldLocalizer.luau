@@ -53,6 +53,14 @@ local function watch(inst: Instance)
 end
 
 function WorldLocalizer.start()
+	-- 設定で言語を変えたら、入口の案内・看板などを付け直す（11/19 ユーザー実機）。
+	require(script.Parent.ClientSettings).Changed:Connect(function()
+		for inst in watched do
+			if inst.Parent then
+				apply(inst)
+			end
+		end
+	end)
 	for _, d in workspace:GetDescendants() do
 		watch(d)
 	end

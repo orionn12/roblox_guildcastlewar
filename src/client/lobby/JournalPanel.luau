@@ -24,11 +24,11 @@ function Journal.open(screen: ScreenGui, kind: string, focusPlus: boolean?)
 				Ui.text(
 					list,
 					Locale.t("board.plusBonus"),
-					{ Name = "PlusBonusNote", Font = Ui.Theme.bold, LayoutOrder = 1000, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y }
+					{ Name = "PlusBonusNote", Font = Ui.Theme.bold, LayoutOrder = -20, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y }
 				)
 			end
 			if profile.hasRobloxPlus then
-				Ui.text(list, Locale.t("board.plusSubscribed"), { LayoutOrder = 1001 })
+				Ui.text(list, Locale.t("board.plusSubscribed"), { LayoutOrder = -19 })
 			elseif ok and not tenFoot and not game:GetService("UserInputService").VREnabled then
 				Ui.button(list, Locale.t("board.plusJoin"), function()
 					local success = pcall(function()
@@ -37,7 +37,7 @@ function Journal.open(screen: ScreenGui, kind: string, focusPlus: boolean?)
 					if not success then
 						Ui.toast("board.plusUnavailable", "info")
 					end
-				end, { Name = "RobloxPlusJoin", LayoutOrder = 1001 })
+				end, { Name = "RobloxPlusJoin", LayoutOrder = -19 })
 			end
 			for _, quest in State.getProfile().quests or {} do
 				Ui.text(

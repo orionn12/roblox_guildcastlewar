@@ -13,6 +13,7 @@ try {
     & python tests/test_client_processes.py
     if ($LASTEXITCODE -ne 0) { throw 'Client process tests failed' }
     Invoke-Check lune @('run', 'tests/run.luau')
+    Invoke-Check lune @('run', 'tests/sim_saved_language.luau')
     foreach ($EnglishDevice in @('pc', 'phone', 'pad')) {
         Invoke-Check lune @('run', 'tests/sim_english.luau', $EnglishDevice)
     }

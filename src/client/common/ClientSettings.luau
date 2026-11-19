@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Settings = require(Shared.Settings)
 local Net = require(Shared.Net)
+local Locale = require(Shared.Locale)
 
 local ClientSettings = {}
 
@@ -31,6 +32,24 @@ local function same(a: Settings.Settings, b: Settings.Settings): boolean
 		and table.concat(a.quickPhrases, "\0") == table.concat(b.quickPhrases, "\0")
 end
 
+-- 11/19 ユーザー実機：Changed の受け手の呼ばれる順はRobloxでは決まっていない。文字を付け直す受け手が
+-- 言語の切り替えより先に動くと、日本語のまま残った。言語は Changed を出す前にここで切り替えておく。
+local function applyLanguage(s: Settings.Settings)
+	if s.language == "ja" or s.language == "en" then
+		Locale.setLanguage(s.language)
+		return
+	end
+	local ok, localeId = pcall(function()
+		return game:GetService("LocalizationService").RobloxLocaleId
+	end)
+	Locale.setLanguage(Locale.fromLocaleId(if ok then localeId else nil))
+end
+
+local function fire()
+	applyLanguage(current)
+	changed:Fire(current)
+end
+
 local function read()
 	local json = Players.LocalPlayer:GetAttribute("Settings")
 	if typeof(json) ~= "string" then
@@ -43,7 +62,7 @@ local function read()
 	s.quickPhrases = current.quickPhrases
 	if not same(s, current) then
 		current = s
-		changed:Fire(current)
+		fire()
 	end
 end
 
@@ -60,7 +79,7 @@ function ClientSettings.start()
 		copy.quickPhrases = Settings.cleanQuickPhrases(phrases)
 		if not same(copy, current) then
 			current = copy
-			changed:Fire(current)
+			fire()
 		end
 	end
 	Net.event("PrivateSettings").OnClientEvent:Connect(private)
@@ -87,7 +106,7 @@ function ClientSettings.save(s: Settings.Settings)
 		return
 	end
 	current = s
-	changed:Fire(current)
+	fire()
 	saveToken += 1
 	local token = saveToken
 	task.delay(SAVE_DELAY, function()

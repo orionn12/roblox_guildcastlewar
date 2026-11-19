@@ -31,7 +31,8 @@ local Illustration = require(ClientCommon.Illustration)
 local JournalPanel = require(script.JournalPanel)
 local SettingsPanel = require(ClientCommon.SettingsPanel)
 
-Ui.setupLanguage()
+-- 保存した言語が届くまで最大6秒待ってから画面を作る（11/19 ユーザー実機）。
+Ui.setupLanguage(6)
 require(ClientCommon.TravelScreen).start()
 Ui.setupScreen()
 require(ClientCommon.FriendInviteClient).start()
@@ -132,7 +133,7 @@ local plus = Ui.button(screen, "", function()
 	Ui.closePanels(screen)
 	JournalPanel.open(screen, "quests", true)
 end, { Name = "LobbyRobloxPlus", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4), Size = UDim2.fromOffset(132, 30), TextSize = 14 })
-Ui.text(plus, L("board.plusJoinShort"), {
+local plusLabel = Ui.text(plus, L("board.plusJoinShort"), {
 	Name = "PlusJoinLabel",
 	Position = UDim2.fromOffset(3, 1),
 	Size = UDim2.new(1, -6, 0, 16),
@@ -140,6 +141,10 @@ Ui.text(plus, L("board.plusJoinShort"), {
 	TextWrapped = false,
 	TextXAlignment = Enum.TextXAlignment.Center,
 })
+-- 設定で言語を変えたら付け直す（11/19 ユーザー実機）。
+ClientSettings.Changed:Connect(function()
+	plusLabel.Text = L("board.plusJoinShort")
+end)
 Ui.text(plus, "💰×1.2", {
 	Name = "PlusGoldMultiplier",
 	AnchorPoint = Vector2.new(1, 1),

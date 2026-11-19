@@ -1360,8 +1360,9 @@ function Runtime.new(options)
 			RenderStepped = heartbeat,
 			PreSimulation = heartbeat,
 			Stepped = heartbeat,
+			-- clientOptions.live：本番の端末（Studioではない）として動かす（11/19 保存した言語の待ち合わせの検査用）
 			IsStudio = function()
-				return true
+				return not (clientOptions ~= nil and clientOptions.live == true)
 			end,
 			IsServer = function()
 				return false

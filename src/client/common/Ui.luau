@@ -2,6 +2,7 @@
 -- UI の小さな部品集（ロビーと戦場で共通）。スマホで押しやすい大きさを基本にする。
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 local LocalizationService = game:GetService("LocalizationService")
@@ -15,7 +16,28 @@ local Ui = {}
 
 -- 画面の言語を、プレイヤーの Roblox の言語設定に合わせる（日本語以外は英語）
 -- 設定で言語を選んでいたら、そちらを使う（設計書 11.8 U-1）。変えたときは開き直した画面から反映される
-function Ui.setupLanguage()
+function Ui.setupLanguage(waitSeconds: number?)
+	-- 11/19 ユーザー実機（Robloxは日本語・設定は英語）：保存した言語はサーバーが入室後に属性で届ける。
+	-- 届く前に画面を作ると、作り直さない部品（招待/Plus/操作の案内/出撃の案内/入口の案内など）が日本語のまま残る。
+	-- 本番では、画面を作る前に設定が届くのを少しだけ待つ（届かなければRobloxの言語のまま進む）。
+	local player = Players.LocalPlayer
+	if waitSeconds and player and player:GetAttribute("Settings") == nil and not RunService:IsStudio() then
+		local arrived = Instance.new("BindableEvent")
+		local finished = false
+		local function finish()
+			if not finished then
+				finished = true
+				arrived:Fire()
+			end
+		end
+		local connection = player:GetAttributeChangedSignal("Settings"):Connect(finish)
+		task.delay(waitSeconds, finish)
+		if player:GetAttribute("Settings") == nil then
+			arrived.Event:Wait()
+		end
+		finished = true
+		connection:Disconnect()
+	end
 	ClientSettings.start()
 	local function apply()
 		local chosen = ClientSettings.get().language
@@ -201,6 +223,57 @@ function Ui.topbarScreen(name: string, order: number?): ScreenGui
 	local g = Ui.screen(name, order)
 	pcall(function()
 		g.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+	end)
+	-- 11/19 ユーザー実機：出撃直後は上の帯の高さがまだ決まらず、画面全体が帯とみなされて
+	-- 帯の中央にそろえた地図・残り時間などが画面の中ほどに出た。帯の高さが決まるまで隠す。
+	-- （ゲーム機は帯の画面を別の安全領域に替えるので対象外。大きさが読めない環境では何もしない）
+	-- 隠すのは最初だけ。帯の高さが一度決まったら見張りをやめ、ほかの処理の表示切り替えには触れない。
+	local hidden = false
+	local connections: { RBXScriptConnection } = {}
+	local function guard(force: boolean?)
+		pcall(function()
+			local height = g.AbsoluteSize.Y
+			if height <= 0 and not force then
+				return -- まだ並べていない（大きさ0）。決まるまで待つ。
+			end
+			local settled = force == true or g.ScreenInsets ~= Enum.ScreenInsets.TopbarSafeInsets or GuiService:IsTenFootInterface() or height <= 120
+			if not settled then
+				if not hidden and g.Enabled then
+					hidden = true
+					g.Enabled = false
+				end
+				return
+			end
+			if hidden then
+				hidden = false
+				g.Enabled = true
+			end
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+			table.clear(connections)
+		end)
+	end
+	pcall(function()
+		table.insert(
+			connections,
+			g:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+				guard()
+			end)
+		)
+		table.insert(
+			connections,
+			g:GetPropertyChangedSignal("ScreenInsets"):Connect(function()
+				guard()
+			end)
+		)
+	end)
+	guard()
+	-- 10秒たっても帯の高さが決まらない端末では、隠したままにせず元に戻す。
+	task.delay(10, function()
+		if #connections > 0 then
+			guard(true)
+		end
 	end)
 	return g
 end

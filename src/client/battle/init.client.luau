@@ -22,7 +22,8 @@ pcall(function()
 	StarterGui:SetCore("ResetButtonCallback", false)
 end)
 
-Ui.setupLanguage()
+-- 保存した言語が届くまで最大6秒待ってから画面を作る（11/19 ユーザー実機）。
+Ui.setupLanguage(6)
 Ui.setupScreen()
 require(ClientCommon.FriendInviteClient).start()
 -- 操作の案内は Ui.setupScreen で左下に置く（右上は残り時間とミニマップ）。

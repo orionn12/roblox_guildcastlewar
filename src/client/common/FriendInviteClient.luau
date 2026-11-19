@@ -113,6 +113,10 @@ function Invite.start()
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	label.ZIndex = icon.ZIndex + 1
+	-- 設定で言語を変えたら付け直す（11/19 ユーザー実機）。
+	require(script.Parent.ClientSettings).Changed:Connect(function()
+		label.Text = Locale.t("friend.invite")
+	end)
 	local busy = false
 	local join = Ui.button(gui, "", function()
 		if busy then
