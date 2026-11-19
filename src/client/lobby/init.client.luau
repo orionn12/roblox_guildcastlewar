@@ -122,19 +122,27 @@ SettingsPanel.button(screen, top, {
 	TextSize = 18,
 })
 
-local plus = Ui.button(screen, L("board.plusJoinShort"), function()
+local plus = Ui.button(screen, "", function()
 	Ui.closePanels(screen)
 	JournalPanel.open(screen, "quests", true)
 end, { Name = "LobbyRobloxPlus", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4), Size = UDim2.fromOffset(132, 30), TextSize = 14 })
+Ui.text(plus, L("board.plusJoinShort"), {
+	Name = "PlusJoinLabel",
+	Position = UDim2.fromOffset(3, 1),
+	Size = UDim2.new(1, -6, 0, 16),
+	TextScaled = true,
+	TextWrapped = false,
+	TextXAlignment = Enum.TextXAlignment.Center,
+})
 Ui.text(plus, "💰×1.2", {
 	Name = "PlusGoldMultiplier",
 	AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(1, -2, 1, 0),
 	Size = UDim2.fromOffset(58, 12),
 	TextSize = 11,
+	TextScaled = true,
 	TextXAlignment = Enum.TextXAlignment.Right,
 })
-plus.TextYAlignment = Enum.TextYAlignment.Top
 local function fitPlus()
 	local ok, console = pcall(function()
 		return game:GetService("GuiService"):IsTenFootInterface()
