@@ -27,8 +27,9 @@ function ExchangePanel.open(screen: ScreenGui)
 			conn:Disconnect()
 		end
 	end)
-	local pointsLabel = Ui.text(body, "", { Font = T.bold, TextSize = 18, Size = UDim2.new(1, 0, 0, 28) })
-	local list = Ui.scroll(body, { Position = UDim2.new(0, 0, 0, 34), Size = UDim2.new(1, 0, 1, -34) })
+	local pointsHeight = if Ui.isGamepad() then 40 else 28
+	local pointsLabel = Ui.text(body, "", { Font = T.bold, TextSize = 18, Size = UDim2.new(1, 0, 0, pointsHeight) })
+	local list = Ui.scroll(body, { Position = UDim2.new(0, 0, 0, pointsHeight + 6), Size = UDim2.new(1, 0, 1, -pointsHeight - 6) })
 	Ui.list(list, 6)
 	local page, selectedSystem = "categories", ""
 
@@ -96,7 +97,7 @@ function ExchangePanel.open(screen: ScreenGui)
 			Ui.corner(row, 8)
 			Ui.text(row, `[{L("exchange.kind." .. e.kind)}] {nameOf(e)}`, {
 				Position = UDim2.new(0, 10, 0, 0),
-				Size = UDim2.new(1, -150, 1, 0),
+				Size = UDim2.new(1, if Ui.isGamepad() then -180 else -150, 1, 0),
 				Font = T.bold,
 				TextTruncate = Enum.TextTruncate.AtEnd,
 			})
@@ -126,7 +127,7 @@ function ExchangePanel.open(screen: ScreenGui)
 				end, {
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.new(1, -6, 0.5, 0),
-					Size = UDim2.new(0, 130, 0, 38),
+					Size = UDim2.new(0, if Ui.isGamepad() then 160 else 130, 0, 38),
 					BackgroundColor3 = if enough then T.accent else T.panel2,
 					TextColor3 = if enough then Color3.new(0, 0, 0) else T.subtext,
 				})

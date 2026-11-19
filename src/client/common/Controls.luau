@@ -298,7 +298,8 @@ local function layoutButtons()
 		hint.Visible = not touch and next(buttons) ~= nil
 		hint.Text = Locale.t(if Ui.isGamepad() then "controls.padHint" else "controls.mouseHint")
 		hint.Position = UDim2.new(1, -margin, 1, -(margin + 2 * (size + gap + 16) + 6))
-		hint.Size = UDim2.fromOffset(2 * size + gap + 40, 18)
+		-- コントローラー表示は文字が大きく、英語の案内は2行に折り返すので2行分の高さにする。
+		hint.Size = UDim2.fromOffset(2 * size + gap + 40, if Ui.isGamepad() then 56 else 18)
 	end
 end
 

@@ -37,6 +37,7 @@ type Bot = {
 	side: string,
 	job: string,
 	name: string,
+	number: number,
 	loadout: Loadout.JobLoadout,
 	deaths: number?,
 	respawnAt: number?,
@@ -131,6 +132,8 @@ local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previous: Bot?)
 		return false
 	end
 	m.Name = if retained and previous then previous.name else `守備兵{counter}（{Jobs.byId[job].name}）`
+	local guardNumber = if retained and previous then previous.number else counter
+	m:SetAttribute("GuardNumber", guardNumber)
 	local cf = MatchService.spawnCFrameFor(side.id) or CFrame.new(0, 5, 20)
 	m:PivotTo(cf + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
 	m.Parent = workspace
@@ -152,9 +155,11 @@ local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previous: Bot?)
 		actives = lo.actives,
 		passives = lo.passives,
 	})
+	entity.guardNumber = guardNumber
 	MatchService.decorate(m, side.id, nil, job) -- 頭上の札にボットの職業を出す（2026-10-20：全員ウォーリアーと表示されていた）
 	table.insert(bots, {
 		model = m,
+		number = guardNumber,
 		entity = entity,
 		side = side.id,
 		job = job,

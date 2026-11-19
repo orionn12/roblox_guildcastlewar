@@ -32,7 +32,8 @@ local recordCache: { guildId: string, at: number, value: { [string]: any } }? = 
 local bouncing: { [Player]: boolean } = {}
 local function disconnectDenied(player: Player)
 	if player.Parent and bouncing[player] then
-		player:Kick(Locale.t("room.returnFailed", nil, Locale.fromLocaleId(player.LocaleId)))
+		local data = PlayerStore.get(player)
+		player:Kick(Locale.t("room.returnFailed", nil, Locale.preferredLanguage(data and data.settings and data.settings.language, player.LocaleId)))
 	end
 end
 local function bounce(player: Player)

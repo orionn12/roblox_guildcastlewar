@@ -268,7 +268,7 @@ local roomPanel: Frame? = nil
 local matchMoney = 0
 
 local function flagName(g: { [string]: any }): string
-	return Locale.flagName(g.name, g.temporary)
+	return Locale.flagName(g.name, g.temporary, nil, g.id)
 end
 
 local function showBanner(text: string, color: Color3?)
@@ -304,13 +304,14 @@ end
 
 local function addFeed(text: string, color: Color3?)
 	local l = Ui.text(feedList, text, {
-		Size = UDim2.new(1, 0, 0, 20),
+		-- コントローラー表示は文字が大きく、英語の名前（守備兵の職業など）が1行に入らないので2行まで折り返す。
+		Size = UDim2.new(1, 0, 0, if Ui.isGamepad() then 56 else 20),
 		TextXAlignment = if Ui.isTouch() then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
 		TextSize = 14,
 		Font = T.bold,
 		TextColor3 = color or T.text,
 		TextStrokeTransparency = 0.4,
-		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextTruncate = if Ui.isGamepad() then Enum.TextTruncate.None else Enum.TextTruncate.AtEnd,
 	})
 	task.delay(7, function()
 		if l.Parent then
@@ -435,11 +436,18 @@ local function showResult(r: { [string]: any })
 				TextSize = 28,
 				Font = Enum.Font.GothamBlack,
 				TextXAlignment = Enum.TextXAlignment.Center,
-				Size = UDim2.new(1, 0, 0, 36),
+				Size = UDim2.new(1, 0, 0, if Ui.isGamepad() then 60 else 36),
 				TextColor3 = if r.won then T.accent else T.text,
 			})
 			if summary.winnerName then
-				Ui.text(panel, L("result.owner", { name = summary.winnerName }), { TextXAlignment = Enum.TextXAlignment.Center })
+				local winnerName = summary.winnerName
+				for _, guild in summary.ranking or {} do
+					if guild.name == winnerName then
+						winnerName = flagName(guild)
+						break
+					end
+				end
+				Ui.text(panel, L("result.owner", { name = winnerName }), { TextXAlignment = Enum.TextXAlignment.Center })
 			end
 			if r.reason == "hold" or r.reason == "time" or r.reason == "forfeit" or r.reason == "idle" then
 				Ui.text(
@@ -461,7 +469,7 @@ local function showResult(r: { [string]: any })
 			for i, g in summary.ranking or {} do
 				Ui.text(
 					panel,
-					L("result.rank", { rank = i, name = Locale.flagName(g.name, g.temporary), points = g.points }),
+					L("result.rank", { rank = i, name = Locale.flagName(g.name, g.temporary, nil, g.id), points = g.points }),
 					{ Name = "ResultRank_" .. g.id, TextSize = 15, TextColor3 = relationColor(g.id), TextStrokeTransparency = 0.5 }
 				)
 			end
@@ -496,7 +504,7 @@ local function showResult(r: { [string]: any })
 				local widths = { 0.44, 0.12, 0.12, 0.16, 0.16 }
 				local function row(cells: { string }, color: Color3, bold: boolean, highlight: boolean)
 					local f = Ui.frame(panel, {
-						Size = UDim2.new(1, 0, 0, 20),
+						Size = UDim2.new(1, 0, 0, if Ui.isGamepad() then 32 else 20),
 						BackgroundColor3 = T.accent,
 						BackgroundTransparency = if highlight then 0.75 else 1,
 					})
@@ -573,7 +581,7 @@ local function showResult(r: { [string]: any })
 				local dWidths = { 0.30, 0.16, 0.14, 0.14, 0.12, 0.14 }
 				local function dRow(cells: { string }, color: Color3, bold: boolean, highlight: boolean)
 					local f = Ui.frame(panel, {
-						Size = UDim2.new(1, 0, 0, 20),
+						Size = UDim2.new(1, 0, 0, if Ui.isGamepad() then 32 else 20),
 						BackgroundColor3 = T.accent,
 						BackgroundTransparency = if highlight then 0.75 else 1,
 					})
@@ -663,6 +671,8 @@ local function showRoom()
 		end
 	end, {
 		Name = "RoomLoadoutButton",
+		TextScaled = true,
+		TextWrapped = false,
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -24, 1, -24),
 		Size = UDim2.fromOffset(180, 52),
@@ -673,7 +683,7 @@ local function showRoom()
 			if lastPersonalResult then
 				showResult(lastPersonalResult)
 			end
-		end, { Name = "RoomResultButton", Position = UDim2.new(0, 24, 1, -76), Size = UDim2.fromOffset(180, 52) })
+		end, { Name = "RoomResultButton", Position = UDim2.new(0, 24, 1, -76), Size = UDim2.fromOffset(180, 52), TextScaled = true, TextWrapped = false })
 	end
 	-- 2026-10-20 会社：戦場から戻る前からロビーの曲が鳴っていた。本番ではこのあとロビーへ移動するので、
 	-- ロビーの曲はロビーに着いてから鳴らす（Studio では同じ場所の雑談ルームに残るので切り替える）
@@ -756,6 +766,23 @@ local function onState(s: { [string]: any })
 end
 
 local function onFeed(d: { [string]: any })
+	-- 配信データを変更せず、この画面の言語で自動生成の名前だけを表示する。
+	d = table.clone(d)
+	if d.killer then
+		d.killer = Locale.actorName(d.killer, d.killerGuardNumber, d.killerGuardJob)
+	end
+	if d.victim then
+		d.victim = Locale.actorName(d.victim, d.victimGuardNumber, d.victimJob)
+	end
+	if d.by then
+		d.by = Locale.actorName(d.by, d.byGuardNumber, d.byJob)
+	end
+	if d.guild then
+		d.guild = Locale.flagName(d.guild, false, nil, d.guildId)
+	end
+	if d.killerGuildName then
+		d.killerGuildName = Locale.flagName(d.killerGuildName, false, nil, d.killerGuildId)
+	end
 	if d.t == "kill" then
 		if d.killer then
 			local myGuild = player:GetAttribute("GuildId")
@@ -1139,7 +1166,7 @@ function Hud.start()
 		-- PC は左下（右下は技ボタン）。スマホは左上
 		AnchorPoint = if Ui.isTouch() then Vector2.new(0, 0) else Vector2.new(0, 1),
 		Position = if Ui.isTouch() then UDim2.new(0, 10, 0, 118) else UDim2.new(0, 10, 1, -12),
-		Size = UDim2.new(0, if Ui.isTouch() then 240 else 280, 0, if Ui.isTouch() then 88 else 150),
+		Size = UDim2.new(0, if Ui.isTouch() then 240 else 280, 0, if Ui.isTouch() then 88 elseif Ui.isGamepad() then 210 else 150),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 	})
@@ -1165,10 +1192,11 @@ function Hud.start()
 	bannerLimit.Parent = banner
 	-- 出撃前の操作の案内（設計書 4.10：新規プレイヤーの導入）
 	-- 下の中央（キャラに重ねない。2026-10-08 に自分の HP を頭の上へ移したので空いた場所）
-	hintLabel = Ui.text(gui, if Ui.isTouch() then L("hint.touch") else L("hint.pc"), {
+	hintLabel = Ui.text(gui, if Ui.isTouch() then L("hint.touch") elseif Ui.isGamepad() then L("hint.pad") else L("hint.pc"), {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -16),
-		Size = UDim2.new(0.8, 0, 0, 48),
+		-- コントローラーの英語の案内は3行になるので3行分の高さにする。
+		Size = UDim2.new(0.8, 0, 0, if Ui.isGamepad() then 108 else 48),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextSize = 15,
 		Font = T.bold,

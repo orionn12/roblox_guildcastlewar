@@ -108,9 +108,15 @@ local statusLabel = Ui.text(top, L("common.loadingShort"), {
 	Position = UDim2.new(0, 10, 0, 0),
 	Size = UDim2.new(1, -56, 1, 0),
 	TextSize = 14,
+	TextScaled = true,
+	TextWrapped = false,
 	Font = T.bold,
 	TextTruncate = Enum.TextTruncate.AtEnd,
 })
+local statusTextLimit = Instance.new("UITextSizeConstraint")
+statusTextLimit.MinTextSize = 10
+statusTextLimit.MaxTextSize = 14
+statusTextLimit.Parent = statusLabel
 local limit = Instance.new("UISizeConstraint")
 limit.MaxSize = Vector2.new(620, 36)
 limit.Parent = top

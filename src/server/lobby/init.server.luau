@@ -3,6 +3,7 @@
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared.Net)
+local Locale = require(Shared.Locale)
 Net.setup() -- make remotes available before slow module/API startup
 
 local Common = game:GetService("ServerScriptService"):WaitForChild("Common")
@@ -50,7 +51,7 @@ Travel.start()
 if not room and not postLobby and not game:GetService("RunService"):IsStudio() and game.PrivateServerId ~= "" then
 	local function leaveUnknownReservation(player: Player)
 		if not Travel.toLobby({ player }) then
-			player:Kick("This reserved lobby is unavailable. Please rejoin the game.")
+			player:Kick(Locale.t("kick.reservedLobbyUnavailable", nil, Locale.fromLocaleId(player.LocaleId)))
 		end
 	end
 	game:GetService("Players").PlayerAdded:Connect(leaveUnknownReservation)

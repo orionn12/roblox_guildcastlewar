@@ -42,7 +42,7 @@ function ProfilePanel.open(screen: ScreenGui)
 			LayoutOrder = 4,
 		})
 		local gridLayout = Instance.new("UIGridLayout")
-		gridLayout.CellSize = UDim2.new(0.32, -4, 0, 58)
+		gridLayout.CellSize = UDim2.new(0.32, -4, 0, if Ui.isGamepad() then 80 else 58)
 		gridLayout.CellPadding = UDim2.fromOffset(4, 4)
 		gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		gridLayout.Parent = statsGrid
@@ -64,14 +64,14 @@ function ProfilePanel.open(screen: ScreenGui)
 			Ui.stroke(card, T.panel2, 1)
 			Ui.text(card, `{sc.icon} {sc.num}`, {
 				Position = UDim2.new(0, 6, 0, 4),
-				Size = UDim2.new(1, -12, 0, 24),
+				Size = UDim2.new(1, -12, 0, if Ui.isGamepad() then 34 else 24),
 				Font = T.bold,
 				TextSize = 16,
 				TextColor3 = sc.color,
 			})
 			Ui.text(card, sc.label, {
-				Position = UDim2.new(0, 6, 0, 30),
-				Size = UDim2.new(1, -12, 0, 20),
+				Position = UDim2.new(0, 6, 0, if Ui.isGamepad() then 42 else 30),
+				Size = UDim2.new(1, -12, 0, if Ui.isGamepad() then 30 else 20),
 				TextSize = 11,
 				TextColor3 = T.subtext,
 			})

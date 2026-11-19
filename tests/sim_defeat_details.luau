@@ -70,6 +70,7 @@ local model = attacker.Character:Clone()
 model.Parent = rt.workspace
 local bot =
 	combat.register(model, { player = nil, name = "Trap Scout", guildId = "DETAIL_ATTACKER", job = "scout", actives = {}, passives = {}, noProtection = true })
+bot.guardNumber = 7
 bot.humanoid.Health = 0
 model:Destroy()
 local poison = table.clone(weapons.byId.dagger_poison)
@@ -86,5 +87,6 @@ assert(
 	botMessage and botMessage.killerJob == "scout" and botMessage.killerSkill == "dagger_poison",
 	"a dead bot's lingering damage retains its class and original skill"
 )
+assert(botMessage.killerGuardNumber == 7 and botMessage.killerGuardJob == "scout", "dead guard keeps localization metadata after its model is destroyed")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS defeat details: guild, display/account name, class, lethal skill, snapshot and unattributed fallback")

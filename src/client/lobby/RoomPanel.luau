@@ -63,7 +63,7 @@ function RoomPanel.open(screen: ScreenGui)
 			end, { Name = "RoomLeave", Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = T.accent2, LayoutOrder = 100 })
 		end
 		-- ギルドルーム
-		Ui.text(list, L("room.guildTitle"), { Font = T.bold, TextSize = 15, LayoutOrder = 200, Size = UDim2.new(1, 0, 0, 24) })
+		Ui.text(list, L("room.guildTitle"), { Font = T.bold, TextSize = 15, LayoutOrder = 200, Size = UDim2.new(1, 0, 0, if Ui.isGamepad() then 34 else 24) })
 		Ui.text(
 			list,
 			L("room.guildNote"),
@@ -73,7 +73,7 @@ function RoomPanel.open(screen: ScreenGui)
 			State.request("guildRoom")
 		end, { Name = "GuildRoomButton", Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = T.accent, TextColor3 = T.bg, LayoutOrder = 202 })
 		-- プライベートルーム
-		Ui.text(list, L("room.privateTitle"), { Font = T.bold, TextSize = 15, LayoutOrder = 300, Size = UDim2.new(1, 0, 0, 24) })
+		Ui.text(list, L("room.privateTitle"), { Font = T.bold, TextSize = 15, LayoutOrder = 300, Size = UDim2.new(1, 0, 0, if Ui.isGamepad() then 34 else 24) })
 		Ui.text(
 			list,
 			L("room.privateNote"),

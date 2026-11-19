@@ -111,11 +111,11 @@ local data = {
 		light_phantom = { name = "Phantom Garb", desc = "Light as a shadow." },
 	},
 	jobs = {
-		warrior = { name = "Warrior", role = "Frontline", desc = "Holds the front with sword and shield." },
-		mage = { name = "Magician", role = "Area damage", desc = "Overwhelm foes with powerful two-handed staff magic." },
-		archer = { name = "Archer", role = "Ranged", desc = "Shoots from behind high ground and gates." },
-		scout = { name = "Thief", role = "Ambush", desc = "Disrupt foes with dagger ambushes, poison and stealthy tricks." },
-		healer = { name = "Healer", role = "Recovery / support", desc = "Protects and restores allies with healing staves." },
+		warrior = { name = "Warrior", role = "Frontline", desc = "Switch between a nimble one-handed sword and wide-reaching two-handed sword attacks." },
+		mage = { name = "Magician", role = "Magic", desc = "Overwhelm foes with powerful two-handed staff magic." },
+		archer = { name = "Archer", role = "Ranged / traps", desc = "Attack from afar with a bow and hold foes in place with traps." },
+		scout = { name = "Thief", role = "Ambush / disruption", desc = "Disrupt foes with dagger ambushes, poison and stealthy tricks." },
+		healer = { name = "Healer", role = "Healing / buffs", desc = "Heal allies with prayers and support them with scripture buffs and barriers." },
 		engineer = { name = "Engineer", role = "Fortifier", desc = "Builds barricades and traps to make places easy to hold." },
 		bannerman = { name = "Bannerman", role = "Support / recruiting", desc = "Rallies allies with banners. Can recruit in the lobby." },
 		monk = { name = "Monk", role = "Sturdy support", desc = "Stands in front with fists and shield, healing allies with vestments." },
@@ -185,7 +185,7 @@ local basicEnglish: { [string]: { string } } = {
 	trap_p3 = { "Reassurance", "Every 10 seconds heal 1% maximum HP per remaining placeable. Each activation also heals 1%." },
 	trap_p4 = { "Raging Placeables", "Activate remaining placeables every 20 seconds." },
 	dagger_p1 = { "Evasion Master", "50% chance to evade physical attacks. Evading heals 3% maximum HP." },
-	dagger_p2 = { "Poison Master", "Visible foes suffer poison every second. Cure poison on yourself and nearby allies after 3 seconds." },
+	dagger_p2 = { "Poison Master", "Poison on visible foes ticks every second. Cure poison on yourself and nearby allies after 3 seconds." },
 	dagger_p3 = { "Sticky Fingers", "Each skill hit has a 30% chance to steal one enemy buff." },
 	dagger_p4 = { "Spreading Poison", "Each attack hit has a 10% chance to poison. When a visible poisoned foe dies, spread poison nearby." },
 	stealth_p1 = { "Lurker", "Hide after 10 stationary seconds. While hidden, ignore physical hits and their ailments, except from foes with true sight." },
@@ -198,5 +198,12 @@ local basicEnglish: { [string]: { string } } = {
 }
 for id, v in basicEnglish do
 	data.passives[id] = { name = v[1], desc = v[2] }
+end
+-- 技別の採用設定で更新された説明も、翻訳表の最終値にそろえる。
+for _, weapon in require("./Data/Weapons").list do
+	local entry = data.weapons[weapon.id]
+	if entry and weapon.englishDescription then
+		entry.desc = weapon.englishDescription
+	end
 end
 return data

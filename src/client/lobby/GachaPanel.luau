@@ -30,7 +30,7 @@ function GachaPanel.open(screen: ScreenGui)
 	local list = Ui.scroll(body)
 	Ui.list(list, 8)
 
-	local goldLabel = Ui.text(list, "", { Font = T.bold, TextSize = 18, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 28) })
+	local goldLabel = Ui.text(list, "", { Font = T.bold, TextSize = 18, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, if Ui.isGamepad() then 40 else 28) })
 	Ui.text(
 		list,
 		L("gacha.note"),

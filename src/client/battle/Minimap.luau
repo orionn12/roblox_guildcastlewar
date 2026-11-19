@@ -310,7 +310,7 @@ local function showPin(d: { [string]: any })
 	local pointer = Ui.frame(gui, {
 		Name = "PinPointer",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(48, 48),
+		Size = if Ui.isGamepad() then UDim2.fromOffset(64, 68) else UDim2.fromOffset(48, 48),
 		BackgroundTransparency = 1,
 		Visible = false,
 		ZIndex = 8,
@@ -339,8 +339,8 @@ local function showPin(d: { [string]: any })
 	Ui.text(pointer, "", {
 		Name = "Distance",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.65, 0),
-		Size = UDim2.fromOffset(56, 14),
+		Position = UDim2.new(0.5, 0, if Ui.isGamepad() then 0.55 else 0.65, 0),
+		Size = UDim2.fromOffset(56, if Ui.isGamepad() then 28 else 14),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextSize = 11,
 		Font = Enum.Font.GothamBold,

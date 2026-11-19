@@ -74,6 +74,10 @@ for i = 1, 16 do
 		if p:IsA("TextLabel") and p.Name ~= "GuildName" then
 			assert(p.Text ~= "🛡️", "empty room has no default guild crest")
 		end
+		if p:IsA("TextLabel") and p.Name == "GuildName" then
+			-- 11/19 #411：空き部屋の旗の文字は見る人の言語で出す（日本語の「空き」を直接入れない）。
+			assert(p:GetAttribute("LocKey") == "lobby.roomVacant", "vacant room banner text is localized per viewer")
+		end
 	end
 	local room = lobby["FlagRoom" .. i]
 	local tableCollider = room.ConversationSpace:FindFirstChild("FurnitureCollider", true)

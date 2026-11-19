@@ -79,8 +79,8 @@ function Composer.start(gui: ScreenGui)
 	box.ReturnPressedFromOnScreenKeyboard:Connect(send)
 	local hint = Ui.text(row, "", {
 		Name = "ChatGamepadHint",
-		Position = UDim2.fromOffset(0, -27),
-		Size = UDim2.new(1, -100, 0, 25),
+		Position = UDim2.fromOffset(0, -38),
+		Size = UDim2.new(1, -100, 0, 36),
 		TextSize = 18,
 		Active = false,
 		Selectable = false,

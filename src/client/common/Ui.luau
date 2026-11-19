@@ -377,16 +377,11 @@ function Ui.panel(screen: ScreenGui, title: string, onClose: (() -> ())?, closab
 	local releaseChat = Ui.holdChat()
 	-- 閉じる関数を通らずに消された場合（画面ごと消えたなど）も、チャット欄を戻す
 	shade.Destroying:Connect(releaseChat)
-	local topInset = 0
-	pcall(function()
-		if not screen.IgnoreGuiInset then
-			topInset = GuiService:GetGuiInset().Y
-		end
-	end)
 	local win = Ui.frame(shade, {
 		Name = "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, -topInset / 2),
+		-- ScreenGuiの安全領域内で中央に置く。上端の余白を二重に差し引かない。
+		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.new(0.94, 0, 0.88, 0),
 		BackgroundColor3 = T.bg,
 		ZIndex = 11,

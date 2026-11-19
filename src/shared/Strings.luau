@@ -6,6 +6,25 @@
 type Entry = { ja: string, en: string }
 
 local S: { [string]: Entry } = {
+	["hint.pad"] = {
+		ja = "左スティック：移動、右：照準。LB/RB/LT/RT：技1〜4。\n城の奥の象徴を壊して奪取！十字キー上：攻撃ピン、下：定型文。",
+		en = "Left stick: move; right stick: aim. LB/RB/LT/RT: skills 1–4.\nBreak the Keepheart to capture the castle! D-pad up: Attack ping; down: quick chat.",
+	},
+	["kick.reservedLobbyUnavailable"] = {
+		ja = "この専用ロビーには入れません。ゲームに入り直してください。",
+		en = "This reserved lobby is unavailable. Please rejoin the game.",
+	},
+	["kick.matchParticipantsOnly"] = {
+		ja = "このロビーは試合参加者専用です。ゲームに入り直してください。",
+		en = "This lobby is reserved for match participants. Please rejoin the game.",
+	},
+	["kick.invalidLobbyTeam"] = {
+		ja = "試合後のロビーの参加先を確認できません。ゲームに入り直してください。",
+		en = "Invalid match lobby team. Please rejoin the game.",
+	},
+	["guard.name"] = { ja = "守備兵{n}（{job}）", en = "Guard {n} ({job})" },
+	["guard.guildName"] = { ja = "守備兵団", en = "Castle Guard" },
+	["lobby.roomVacant"] = { ja = "空き", en = "Vacant" },
 	["board.plusJoinShort"] = { ja = "Roblox Plus に加入", en = "Join Roblox Plus" },
 	["profile.messageTitle"] = { ja = "メッセージ", en = "Profile message" },
 	-- 11/13 Claude（A実機v162）：設定に「メッセージ」（意見・要望）と同じ名前のボタンが2つ並んだ

@@ -204,11 +204,15 @@ local function renderGuildDetail(list: Instance, g: { [string]: any }, nextOrder
 	Ui.corner(head, 8)
 	local markInfo = g.mark or { symbol = 1, bg = 1, color = g.colorIndex or 1 }
 	local markIcon = GUILD_SYMBOLS[markInfo.symbol] or "🛡️"
-	Ui.text(
-		head,
-		`{markIcon} {g.name}`,
-		{ Position = UDim2.new(0, 12, 0, 4), Size = UDim2.new(1, -140, 0, 32), TextSize = 22, Font = Enum.Font.GothamBlack, TextStrokeTransparency = 0.3 }
-	)
+	Ui.text(head, `{markIcon} {g.name}`, {
+		Position = UDim2.new(0, 12, 0, 4),
+		Size = UDim2.new(1, -140, 0, 32),
+		TextSize = 22,
+		TextScaled = true,
+		TextWrapped = false,
+		Font = Enum.Font.GothamBlack,
+		TextStrokeTransparency = 0.3,
+	})
 	Ui.text(head, `({L("guild.role." .. g.myRole)})`, {
 		Position = UDim2.new(0, 12, 0, 38),
 		Size = UDim2.new(1, -140, 0, 22),
@@ -224,7 +228,11 @@ local function renderGuildDetail(list: Instance, g: { [string]: any }, nextOrder
 			BackgroundColor3 = T.good,
 		})
 		Ui.corner(badge, 6)
-		Ui.text(badge, `★ {L("guild.selected")}`, { Size = UDim2.new(1, 0, 1, 0), Font = T.bold, TextSize = 13, TextColor3 = Color3.new(0, 0, 0) })
+		Ui.text(
+			badge,
+			`★ {L("guild.selected")}`,
+			{ Size = UDim2.new(1, 0, 1, 0), Font = T.bold, TextSize = 13, TextScaled = true, TextWrapped = false, TextColor3 = Color3.new(0, 0, 0) }
+		)
 	else
 		Ui.button(head, L("guild.switch"), function()
 			State.request("switchGuild", g.id)
@@ -709,7 +717,7 @@ local function renderBoard(list: Instance, nextOrder: () -> number, profile: any
 	section(list, L("guild.boardTitle"), nextOrder())
 
 	local searchBar = Ui.frame(list, {
-		Size = UDim2.new(1, 0, 0, 36),
+		Size = UDim2.new(1, 0, 0, if Ui.isGamepad() then 44 else 36),
 		BackgroundColor3 = T.panel,
 		LayoutOrder = nextOrder(),
 	})
@@ -717,7 +725,7 @@ local function renderBoard(list: Instance, nextOrder: () -> number, profile: any
 
 	local searchInput = Instance.new("TextBox")
 	searchInput.Name = "GuildSearchInput"
-	searchInput.Size = UDim2.new(1, -200, 1, 0)
+	searchInput.Size = UDim2.new(1, if Ui.isGamepad() then -330 else -200, 1, 0)
 	searchInput.Position = UDim2.new(0, 8, 0, 0)
 	searchInput.BackgroundTransparency = 1
 	searchInput.TextColor3 = T.text
@@ -884,8 +892,8 @@ local function renderBoard(list: Instance, nextOrder: () -> number, profile: any
 		loadBoard(currentQuery)
 	end, {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -132, 0.5, 0),
-		Size = UDim2.new(0, 60, 0, 28),
+		Position = UDim2.new(1, if Ui.isGamepad() then -224 else -132, 0.5, 0),
+		Size = UDim2.new(0, if Ui.isGamepad() then 100 else 60, 0, if Ui.isGamepad() then 36 else 28),
 		BackgroundColor3 = T.accent,
 		TextSize = 12,
 	})
@@ -896,8 +904,8 @@ local function renderBoard(list: Instance, nextOrder: () -> number, profile: any
 		loadBoard("")
 	end, {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -70, 0.5, 0),
-		Size = UDim2.new(0, 58, 0, 28),
+		Position = UDim2.new(1, if Ui.isGamepad() then -116 else -70, 0.5, 0),
+		Size = UDim2.new(0, if Ui.isGamepad() then 104 else 58, 0, if Ui.isGamepad() then 36 else 28),
 		BackgroundColor3 = T.panel2,
 		TextSize = 12,
 	})
@@ -907,7 +915,7 @@ local function renderBoard(list: Instance, nextOrder: () -> number, profile: any
 	end, {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -4, 0.5, 0),
-		Size = UDim2.new(0, 62, 0, 28),
+		Size = UDim2.new(0, if Ui.isGamepad() then 108 else 62, 0, if Ui.isGamepad() then 36 else 28),
 		BackgroundColor3 = T.accent2,
 		TextSize = 12,
 	})
@@ -1055,6 +1063,8 @@ local function renderBody(list: ScrollingFrame)
 			render(list)
 		end, {
 			Name = "GuildTab_" .. tab.id,
+			TextScaled = true,
+			TextWrapped = false,
 			Size = UDim2.new(0.235, 0, 1, 0),
 			BackgroundColor3 = if active then T.accent else T.panel,
 			TextColor3 = if active then Color3.new(0, 0, 0) else T.text,

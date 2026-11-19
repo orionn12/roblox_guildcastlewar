@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local Teams = game:GetService("Teams")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Locale = require(Shared.Locale)
 local LobbyLayout = require(Shared.LobbyLayout)
 local Bridge = require(script.Parent.MatchBridge)
 local Travel = require(script.Parent.Travel)
@@ -80,7 +81,7 @@ function PostLobby.admit(player: Player): boolean
 	end
 	if not gid then
 		-- 追従して来た部外者を、移動の再試行中も専用ロビーに残さない。
-		player:Kick("This lobby is reserved for match participants. Please rejoin the game.")
+		player:Kick(Locale.t("kick.matchParticipantsOnly", nil, Locale.fromLocaleId(player.LocaleId)))
 		return false
 	end
 	local t: TeamInfo? = nil
@@ -91,7 +92,7 @@ function PostLobby.admit(player: Player): boolean
 		end
 	end
 	if not t then
-		player:Kick("Invalid match lobby team.")
+		player:Kick(Locale.t("kick.invalidLobbyTeam", nil, Locale.fromLocaleId(player.LocaleId)))
 		return false
 	end
 	local teamInfo = t :: TeamInfo

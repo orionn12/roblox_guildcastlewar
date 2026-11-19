@@ -43,10 +43,8 @@ function Panel.open(screen: ScreenGui, source: any)
 		end
 	end)
 	window.Size = UDim2.new(0.94, 0, 0.98, 0)
-	local overviewParent: Instance = body
-	if not Ui.isTouch() then
-		overviewParent = Ui.scroll(body, { Name = "SystemOverviewScroll" })
-	end
+	-- 低い横画面でも8枠をつぶさず、説明までスクロールして読めるようにする。
+	local overviewParent = Ui.scroll(body, { Name = "SystemOverviewScroll" })
 	local list = Ui.frame(overviewParent, { Name = "SystemOverview", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	local function ownedItems(profile: any): { [string]: boolean }
 		local owned: { [string]: boolean } = {}
@@ -254,11 +252,9 @@ function Panel.open(screen: ScreenGui, source: any)
 	local function render()
 		closePicker()
 		Ui.clear(list)
-		if not Ui.isTouch() then
-			local minimum = Instance.new("UISizeConstraint")
-			minimum.MinSize = Vector2.new(0, if Ui.isGamepad() then 560 else 500)
-			minimum.Parent = list
-		end
+		local minimum = Instance.new("UISizeConstraint")
+		minimum.MinSize = Vector2.new(0, if Ui.isGamepad() then 560 else 500)
+		minimum.Parent = list
 		local profile = source.getProfile()
 		if not profile or not Jobs.byId[profile.job] then
 			return

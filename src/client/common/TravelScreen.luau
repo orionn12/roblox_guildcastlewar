@@ -52,10 +52,14 @@ function Screen.show(): ScreenGui
 	gui:SetAttribute("HintId", hint.id)
 	current = gui
 	local bg = Ui.frame(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(23, 20, 25) })
+	local topInset = 0
+	pcall(function()
+		topInset = game:GetService("GuiService"):GetGuiInset().Y
+	end)
 	local panel = Ui.frame(bg, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.86, 0.84),
+		Position = UDim2.new(0.5, 0, 0.5, topInset / 2),
+		Size = UDim2.new(0.86, 0, 0.84, -topInset),
 		BackgroundColor3 = Color3.fromRGB(53, 43, 38),
 	})
 	Ui.corner(panel, 12)

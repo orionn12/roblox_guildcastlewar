@@ -306,7 +306,9 @@ local function updateFlags()
 		MedievalArt.setBanner(banner, if g then { name = g.name, color = g.color, symbolIcon = icon, imageId = g.mark and g.mark.image } else nil)
 	end
 	for _, label in built.flagLabels do
-		if g and g.temporary and string.sub(g.id, 1, 4) == "tmp_" then
+		if g and g.id == Defenders.GuildId then
+			WorldText.set(label, "guard.guildName")
+		elseif g and g.temporary and string.sub(g.id, 1, 4) == "tmp_" then
 			WorldText.set(label, "flag.tempName", { name = g.name })
 		elseif g then
 			WorldText.raw(label, g.name)
@@ -772,7 +774,7 @@ local function onPlayerAdded(player: Player)
 		notifyEvent:FireClient(player, { key = "notify.cannotJoinBattle" }, "error")
 		task.wait(2)
 		if not Travel.toLobby({ player }) then
-			player:Kick(Locale.t("kick.noBattle", nil, Locale.fromLocaleId(player.LocaleId)))
+			player:Kick(Locale.t("kick.noBattle", nil, Locale.preferredLanguage(data.settings and data.settings.language, player.LocaleId)))
 		end
 		return
 	end
@@ -904,7 +906,15 @@ local function capture(attacker: CombatService.Entity, cause: string?)
 	symbol.invulnerableUntil = t + Config.Symbol.InvulnerableSeconds
 	attacker.contribution.captures += 1
 	local g = guilds[attacker.guildId]
-	feed({ t = "capture", guild = g.name, color = g.color, by = attacker.name, guildId = attacker.guildId })
+	feed({
+		t = "capture",
+		guild = g.name,
+		color = g.color,
+		by = attacker.name,
+		guildId = attacker.guildId,
+		byGuardNumber = attacker.guardNumber,
+		byJob = attacker.job,
+	})
 	-- 設計書 11.1b G-4: 象徴が割られたら、割ったギルド以外の全員をスタート地点（無敵エリア）に戻す
 	if built then
 		for _, player in Players:GetPlayers() do
@@ -1000,6 +1010,10 @@ local function onDeath(victim: CombatService.Entity, killer: CombatService.Entit
 	feed({
 		t = "kill",
 		killer = if killer then killer.name else nil,
+		killerGuardNumber = if killer then killer.guardNumber else nil,
+		killerGuardJob = if killer then killer.job else nil,
+		victimGuardNumber = victim.guardNumber,
+		victimJob = victim.job,
 		-- 自分かどうかは ID で見分ける（表示名は同じ人がいることがある）。bot は nil
 		killerId = if killer and killer.player then killer.player.UserId else nil,
 		victimId = if victim.player then victim.player.UserId else nil,
@@ -1016,7 +1030,7 @@ local function onDeath(victim: CombatService.Entity, killer: CombatService.Entit
 	})
 	for _, a in assisters do
 		if a.player then
-			feedEvent:FireClient(a.player, { t = "assist", victim = victim.name })
+			feedEvent:FireClient(a.player, { t = "assist", victim = victim.name, victimGuardNumber = victim.guardNumber, victimJob = victim.job })
 		end
 	end
 	if victim.player then

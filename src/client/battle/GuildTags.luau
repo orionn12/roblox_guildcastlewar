@@ -32,6 +32,10 @@ local function apply(tag: BillboardGui)
 		StealthView.apply(model)
 		local humanoid = model:FindFirstChildOfClass("Humanoid")
 		if humanoid then
+			local number = model:GetAttribute("GuardNumber")
+			if typeof(number) == "number" then
+				humanoid.DisplayName = Locale.actorName(model.Name, number, tag:GetAttribute("Job") :: string?)
+			end
 			humanoid.HealthDisplayType = if ally then Enum.HumanoidHealthDisplayType.AlwaysOn else Enum.HumanoidHealthDisplayType.AlwaysOff
 		end
 		if not head then

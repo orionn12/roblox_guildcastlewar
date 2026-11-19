@@ -17,8 +17,8 @@ function Panel.open(screen: ScreenGui, r: { [string]: any }, closed: (() -> ())?
 	-- 臨時ギルドは保存名が「A」なので、戦場の画面と同じく「臨時ギルドA」と出す
 	local ownerName = r.winnerName
 	for _, guild in r.ranking or {} do
-		if ownerName and guild.temporary and guild.name == r.winnerName then
-			ownerName = Locale.flagName(ownerName, true)
+		if ownerName and guild.name == r.winnerName then
+			ownerName = Locale.flagName(ownerName, guild.temporary, nil, guild.id)
 			break
 		end
 	end
@@ -37,7 +37,7 @@ function Panel.open(screen: ScreenGui, r: { [string]: any }, closed: (() -> ())?
 		line(Locale.t("result.moneyLine", { label = Locale.t(money.key), amount = money.amount }), Ui.Theme.subtext)
 	end
 	for i, guild in r.ranking or {} do
-		line(Locale.t("result.rank", { rank = i, name = Locale.flagName(tostring(guild.name or ""), guild.temporary), points = guild.points }))
+		line(Locale.t("result.rank", { rank = i, name = Locale.flagName(tostring(guild.name or ""), guild.temporary, nil, guild.id), points = guild.points }))
 	end
 	for _, member in r.board or {} do
 		line(

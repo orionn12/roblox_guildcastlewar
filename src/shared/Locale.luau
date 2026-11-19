@@ -36,6 +36,10 @@ function Locale.setLanguage(lang: Lang)
 	current = lang
 end
 
+function Locale.preferredLanguage(preference: string?, localeId: string?): Lang
+	return if preference == "ja" or preference == "en" then preference else Locale.fromLocaleId(localeId)
+end
+
 function Locale.language(): Lang
 	return current
 end
@@ -160,13 +164,24 @@ function Locale.guildTitle(level: number, lang: Lang?): string
 end
 
 -- フラッグの表示名（ギルド未所属の臨時フラッグは「〜の臨時旗」）
-function Locale.flagName(name: string, temporary: boolean?, lang: Lang?): string
+function Locale.flagName(name: string, temporary: boolean?, lang: Lang?, guildId: string?): string
+	if guildId == "CASTLE_GUARD" then
+		return Locale.t("guard.guildName", nil, lang)
+	end
 	-- 臨時ギルド A〜E（設計書 4.11）は「臨時ギルドA」
 	if temporary and string.match(name, "^[A-E]$") then
 		return Locale.t("flag.tempGuild", { letter = name }, lang)
 	end
 	if temporary then
 		return Locale.t("flag.tempName", { name = name }, lang)
+	end
+	return name
+end
+
+-- 人が付けた名前は翻訳しない。守備兵の表示だけ、サーバーの番号と職業IDから組み立てる。
+function Locale.actorName(name: string, number: number?, job: string?, lang: Lang?): string
+	if number and job then
+		return Locale.t("guard.name", { n = number, job = Locale.jobName(job, lang) }, lang)
 	end
 	return name
 end

@@ -135,7 +135,8 @@ function GachaReveal.show(screen: ScreenGui, results: { Result }, onClosed: (() 
 	local count = #results
 	local cols = if count <= 1 then 1 elseif count <= 5 then count else 5
 	local rows = math.ceil(count / cols)
-	local cardW, cardH = if count <= 1 then 220 else 132, if count <= 1 then 250 else 150
+	local cardW = if count <= 1 or Ui.isGamepad() then 220 else 132
+	local cardH = if count <= 1 then 280 else 200
 	local gap = 10
 	local topInset = 0
 	pcall(function()
@@ -205,7 +206,9 @@ function GachaReveal.show(screen: ScreenGui, results: { Result }, onClosed: (() 
 		limit.Parent = nameLabel
 		Ui.text(inner, kind, {
 			Position = UDim2.new(0, 0, 0, if count <= 1 then 168 else 106),
-			Size = UDim2.new(1, 0, 0, 16),
+			Size = UDim2.new(1, 0, 0, if count <= 1 then 60 else 42),
+			TextScaled = true,
+			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextSize = if count <= 1 then 16 else 14,
 			TextColor3 = Color3.fromRGB(110, 86, 60),
@@ -215,7 +218,9 @@ function GachaReveal.show(screen: ScreenGui, results: { Result }, onClosed: (() 
 			Name = "CardTag",
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, 0),
-			Size = UDim2.new(0.8, 0, 0, if count <= 1 then 28 else 20),
+			Size = UDim2.new(0.8, 0, 0, if count <= 1 then 32 else 28),
+			TextScaled = true,
+			TextWrapped = false,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextSize = if count <= 1 then 18 else 13,
 			Font = T.bold,

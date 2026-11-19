@@ -64,6 +64,7 @@ export type Entity = {
 	root: BasePart,
 	player: Player?,
 	name: string,
+	guardNumber: number?, -- 自動生成の名前を各クライアントで翻訳するための番号。
 	guildId: string,
 	job: string?,
 	strength: number?,

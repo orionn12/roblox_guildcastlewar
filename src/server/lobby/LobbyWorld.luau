@@ -180,6 +180,14 @@ function LobbyWorld.setFlagRooms(teams: { any })
 			imageId = if mark then mark.image elseif team then team.image else nil,
 			symbolIcon = if definition then definition.icon elseif not team then "—" else nil,
 		})
+		-- 空き部屋の旗の文字は見る人の言語で出す（ギルド名はそのまま）。
+		for _, label in banner.names do
+			if team then
+				WorldText.raw(label, team.name)
+			else
+				WorldText.set(label, "lobby.roomVacant")
+			end
+		end
 	end
 end
 
