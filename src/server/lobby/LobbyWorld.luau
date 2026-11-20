@@ -82,7 +82,7 @@ local function entrance(parent: Instance, index: number, pos: Vector3): Entrance
 	local prompt = Instance.new("ProximityPrompt")
 	WorldText.prompt(prompt, "world.entranceAction", "world.entranceObject")
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonA
 	prompt.HoldDuration = 0.3
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
@@ -369,7 +369,7 @@ function LobbyWorld.setRankBanners(list: { any }, weekly: boolean?) -- GuildStor
 				assert(anchor, "ranking banner has a prompt anchor")
 				local created = Instance.new("ProximityPrompt")
 				created.Name, created.MaxActivationDistance, created.RequiresLineOfSight = "RankInspect", 12, false
-				created.KeyboardKeyCode, created.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
+				created.KeyboardKeyCode, created.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonA
 				created.Parent = anchor
 				prompt = created
 			end
@@ -415,6 +415,7 @@ function LobbyWorld.setEntrance(index: number, flag: { guildId: string, name: st
 		WorldText.set(l, "world.deployGate")
 	end
 	e.prompt.Enabled = true
+	e.prompt.HoldDuration = 0 -- 出撃だけは端末を問わず押すだけ。ほかの入口の長押しは維持。
 	WorldText.prompt(e.prompt, "world.open", "world.deployGate")
 	return
 end

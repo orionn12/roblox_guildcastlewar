@@ -1,0 +1,65 @@
+--!strict
+-- #415：ピン3種/A入口の優先制御/出撃だけ短押し。既存の味方への配信条件は維持する。
+local Runtime = require("./sim/Runtime")
+local R = require("@lune/roblox")
+local rt = Runtime.new()
+rt:mountProject("battle.project.json")
+local rep = rt.game.ReplicatedStorage
+local net = rt.requireInstance(rep.Shared.Net)
+net.setup()
+local p = rt:addPlayer("ControllerLayout")
+p:LoadCharacterAsync()
+local ctx = rt:createClient(p, { gamepad = true })
+local ui = rt:require(ctx, rep.ClientCommon.Ui)
+ui.setupScreen()
+rt:require(ctx, rep.ClientCommon.SeatControls).start()
+rt:require(ctx, rt.game.StarterPlayer.StarterPlayerScripts.BattleClient.Minimap).start()
+local pins = {}
+net.event("PlacePin").OnServerEvent:Connect(function(_, kind)
+	table.insert(pins, kind)
+end)
+for _, key in { R.Enum.KeyCode.DPadUp, R.Enum.KeyCode.DPadLeft, R.Enum.KeyCode.DPadRight } do
+	rt:pressKey(key)
+end
+assert(table.concat(pins, ",") == "danger,attack,defend", "11/20：上危険/左攻撃/右守備")
+local screen = ui.screen("InputPriority")
+local panel = ui.frame(screen, { Size = R.UDim2.fromOffset(300, 200) })
+ui.modal(panel)
+rt:pressKey(R.Enum.KeyCode.ButtonA)
+assert(ctx.values.game:GetService("ProximityPromptService").Enabled == false, "メニュー決定のAでは入口を無効化")
+for _, key in { R.Enum.KeyCode.DPadUp, R.Enum.KeyCode.DPadLeft, R.Enum.KeyCode.DPadRight } do
+	rt:pressKey(key)
+end
+assert(#pins == 3, "メニューの方向入力はピンにしない")
+rt:run(0.1)
+local heldA = { KeyCode = R.Enum.KeyCode.ButtonA, UserInputType = R.Enum.UserInputType.Gamepad1, Position = R.Vector3.zero }
+ctx.uis.InputBegan:Fire(heldA, false)
+panel:Destroy()
+rt:run(0.1)
+assert(not ctx.values.game:GetService("ProximityPromptService").Enabled, "Aで窓が閉じても押している間は入口へ通さない")
+ctx.uis.InputEnded:Fire(heldA, false)
+rt:run(0.1)
+assert(ctx.values.game:GetService("ProximityPromptService").Enabled, "Aを離して次のフレームから入口を戻す")
+local box = R.Instance.new("TextBox")
+box.Parent = screen
+rt:setFocus(box, true)
+rt:pressKey(R.Enum.KeyCode.ButtonA)
+assert(not ctx.values.game:GetService("ProximityPromptService").Enabled, "入力中のAも入口へ通さない")
+rt:setFocus(box, false, false)
+rt:run(0.1)
+rt:pressKey(R.Enum.KeyCode.ButtonA)
+assert(ctx.values.game:GetService("ProximityPromptService").Enabled, "窓と入力を閉じたら入口を戻す")
+local ally = rt:addPlayer("Ally")
+local enemy = rt:addPlayer("Enemy")
+p:SetAttribute("GuildId", "G1")
+ally:SetAttribute("GuildId", "G1")
+enemy:SetAttribute("GuildId", "G2")
+rt.requireInstance(rt.game.ServerScriptService.Battle.PinService).start()
+for _, key in { R.Enum.KeyCode.DPadUp, R.Enum.KeyCode.DPadLeft, R.Enum.KeyCode.DPadRight } do
+	rt:run(4)
+	local count = #rt:remoteFired("Pin")
+	rt:pressKey(key)
+	assert(#rt:remoteFired("Pin") == count + 2, "3種類とも自分と同じギルドの味方だけへ配信")
+end
+assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
+print("PASS 上危険/左攻撃/右守備、メニュー/入力のA優先、解除後の復帰")

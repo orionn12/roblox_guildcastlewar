@@ -33,7 +33,7 @@ function Debug.start()
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText, prompt.ObjectText = Locale.t("debug.privateTitle"), Locale.t("debug.privateTitle")
 		prompt.RequiresLineOfSight, prompt.MaxActivationDistance = false, 12
-		prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
+		prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonA
 		prompt.Parent = portal
 		prompt.PromptShown:Connect(function()
 			titleGui.Enabled = false
@@ -59,7 +59,7 @@ function Debug.start()
 			label.Text, label.TextColor3, label.Parent = Locale.t("testAccount.title"), Color3.fromRGB(255, 220, 155), labelGui
 			local accountPrompt = Instance.new("ProximityPrompt")
 			accountPrompt.ActionText, accountPrompt.ObjectText = Locale.t("testAccount.open"), Locale.t("testAccount.object")
-			accountPrompt.KeyboardKeyCode, accountPrompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
+			accountPrompt.KeyboardKeyCode, accountPrompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonA
 			accountPrompt.RequiresLineOfSight, accountPrompt.MaxActivationDistance = false, 10
 			accountPrompt.Parent = stand
 			accountPrompt.PromptShown:Connect(function()

@@ -25,6 +25,10 @@ local function apply(inst: Instance)
 			inst.Text = Locale.t(key, argsOf(inst))
 		end
 	elseif inst:IsA("ProximityPrompt") then
+		inst.GamepadKeyCode = Enum.KeyCode.ButtonA
+		if inst:GetAttribute("Opens") == "board" then
+			inst.HoldDuration = 0
+		end
 		local action = inst:GetAttribute("LocAction")
 		local object = inst:GetAttribute("LocObject")
 		local args = argsOf(inst)

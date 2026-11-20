@@ -142,7 +142,7 @@ resultScreen:Destroy()
 rt:run(0.3)
 assert(not nav.blocked(), "結果と説明を閉じた後も歩ける")
 
--- 11/19：押し込みなしで入力し、画面キーボード確定か十字キー右で送る。
+-- 11/20ユーザー決定：Xで入力、画面キーボード確定で送信。左右はピンに戻す。
 local chat = rt.game:GetService("TextChatService")
 local channels = roblox.Instance.new("Folder")
 channels.Name, channels.Parent = "TextChannels", chat
@@ -157,21 +157,25 @@ local box = composerScreen.ChatComposer.ChatInput
 press(E.KeyCode.ButtonL3)
 press(E.KeyCode.ButtonR3)
 assert(not box:IsFocused(), "L3/R3は入力を開始しない")
-press(E.KeyCode.DPadLeft)
-assert(box:IsFocused(), "十字キー左で入力を開始")
+press(E.KeyCode.ButtonX)
+assert(box:IsFocused(), "Xで入力を開始")
 box.Text = "controller chat"
 press(E.KeyCode.DPadRight)
 assert(#rt.chatSends == 0, "画面キーボード内の右は送信に使わない")
-rt:setFocus(box, false)
+rt:setFocus(box, false, false)
 guiService.SelectedObject = box
 press(E.KeyCode.DPadRight)
 rt:run(0.1)
-assert(
-	#rt.chatSends == 1 and rt.chatSends[1].text == "controller chat" and box.Text == "",
-	"入力欄が選択されたままでも閉じた後の右で送信"
-)
+assert(#rt.chatSends == 0 and box.Text == "controller chat", "取消と右では送信せず下書きを残す")
+press(E.KeyCode.ButtonX)
+assert(box:IsFocused(), "入力欄が選択されたままでもXで下書きへ戻る")
+box.ReturnPressedFromOnScreenKeyboard:Fire()
+box.FocusLost:Fire(true)
+rt:setFocus(box, false)
+rt:run(0.1)
+assert(#rt.chatSends == 1 and rt.chatSends[1].text == "controller chat" and box.Text == "", "Xで再編集して確定すると1通だけ送信")
 guiService.SelectedObject = nil
-press(E.KeyCode.DPadLeft)
+press(E.KeyCode.ButtonX)
 box.Text = "keyboard confirmed"
 box.ReturnPressedFromOnScreenKeyboard:Fire()
 box.FocusLost:Fire(true)
@@ -183,8 +187,9 @@ ui.modal(modal)
 box.Text = "do not send"
 press(E.KeyCode.DPadRight)
 press(E.KeyCode.DPadLeft)
+press(E.KeyCode.ButtonX)
 rt:run(0.1)
-assert(#rt.chatSends == 2 and not box:IsFocused(), "別のメニューの左右は奪わず誤送信しない")
+assert(#rt.chatSends == 2 and not box:IsFocused(), "別のメニューのXや左右を奪わず誤送信しない")
 modal:Destroy()
 box.Text = ""
 guiService.SelectedObject = nil

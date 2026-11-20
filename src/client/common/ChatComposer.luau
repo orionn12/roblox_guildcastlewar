@@ -45,8 +45,12 @@ function Composer.start(gui: ScreenGui)
 		allowed = ok and can == true
 	end)
 	local sending = false
+	local submitted = false
+	box.Focused:Connect(function()
+		submitted = false
+	end)
 	local function send()
-		if not allowed or sending or not box.Text:match("%S") then
+		if not allowed or sending or submitted or not box.Text:match("%S") then
 			return
 		end
 		local channel = Destination.target()
@@ -55,6 +59,7 @@ function Composer.start(gui: ScreenGui)
 			return
 		end
 		local text = box.Text
+		submitted = true
 		sending = true
 		task.spawn(function()
 			local ok, message = pcall(function()
@@ -86,20 +91,16 @@ function Composer.start(gui: ScreenGui)
 		Selectable = false,
 		TextWrapped = false,
 	})
-	CAS:BindActionAtPriority("GuildChatCompose", function(_, state, input)
-		-- 編集中の方向入力は画面キーボードへ渡す。閉じた後の右で送信できる。
+	CAS:BindActionAtPriority("GuildChatCompose", function(_, state)
+		-- Xは入力だけ。確定イベントで送信し、取消で残った文も次のXで編集できる。
 		if not allowed or not row.Visible or Ui.inputBlocked(box) or Input:GetFocusedTextBox() then
 			return Enum.ContextActionResult.Pass
 		end
 		if state == Enum.UserInputState.Begin then
-			if input.KeyCode == Enum.KeyCode.DPadLeft then
-				box:CaptureFocus()
-			else
-				send()
-			end
+			box:CaptureFocus()
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.ContextActionPriority.High.Value + 25, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
+	end, false, Enum.ContextActionPriority.High.Value + 25, Enum.KeyCode.ButtonX)
 	Input.InputBegan:Connect(function(input, processed)
 		if processed or not allowed or not row.Visible or Ui.inputBlocked() or Input:GetFocusedTextBox() then
 			return

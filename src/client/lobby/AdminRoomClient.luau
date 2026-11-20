@@ -47,7 +47,7 @@ function Room.start()
 			local p = piece(name, Vector3.new(5, 3, 3), pos, Color3.fromRGB(85, 62, 45))
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.ActionText, prompt.ObjectText = Locale.t(name), Locale.t("admin.title")
-			prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
+			prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonA
 			prompt.RequiresLineOfSight, prompt.MaxActivationDistance, prompt.Parent = false, 12, p
 			prompt.Triggered:Connect(callback)
 			local bb = Instance.new("BillboardGui")

@@ -263,6 +263,7 @@ function Runtime.new(options)
 	end)
 	roblox.implementMethod("TextBox", "CaptureFocus", function(self)
 		self:SetAttribute("__simFocused", true)
+		self.Focused:Fire()
 	end)
 	roblox.implementMethod("TextChannel", "SendAsync", function(self, text, metadata)
 		table.insert(rt.chatSends, { channel = self, text = text, metadata = metadata })
@@ -1247,6 +1248,7 @@ function Runtime.new(options)
 	signalProperty("TextButton", "SelectionGained")
 	signalProperty("TextButton", "MouseLeave")
 	signalProperty("TextBox", "FocusLost")
+	signalProperty("TextBox", "Focused")
 	signalProperty("TextBox", "ReturnPressedFromOnScreenKeyboard")
 	local propertySignals = setmetatable({}, { __mode = "k" })
 	roblox.implementMethod("Instance", "GetPropertyChangedSignal", function(self, prop)
@@ -1467,11 +1469,13 @@ function Runtime.new(options)
 	roblox.implementMethod("TextBox", "IsFocused", function(self)
 		return self:GetAttribute("__simFocused") == true
 	end)
-	function rt:setFocus(box, focused)
+	function rt:setFocus(box, focused, enterPressed)
 		box:SetAttribute("__simFocused", if focused then true else nil)
-		if not focused then
+		if focused then
+			box.Focused:Fire()
+		else
 			local s = box.FocusLost
-			s:Fire(true)
+			s:Fire(enterPressed ~= false)
 			if rt.clientUis then
 				rt.clientUis.TextBoxFocusReleased:Fire(box)
 			end

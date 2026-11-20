@@ -49,6 +49,8 @@ done
 "$T/lune" run tests/sim_settings_parity.luau
 "$T/lune" run tests/sim_poison_numbers.luau
 "$T/lune" run tests/sim_chat_overlay.luau
+"$T/lune" run tests/sim_notice_language.luau
+"$T/lune" run tests/sim_controller_layout.luau
 "$T/lune" run tests/sim_chat_overlay.luau restricted
 "$T/lune" run tests/sim_fullscreen_actions.luau
 "$T/lune" run tests/sim_bot_patrol.luau

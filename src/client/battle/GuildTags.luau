@@ -52,22 +52,33 @@ local function apply(tag: BillboardGui)
 	if plate:IsA("Frame") then
 		local flag = Progression.FlagColors[tonumber(tag:GetAttribute("MarkColor")) or 1] or Progression.FlagColors[1]
 		plate.BackgroundColor3 = Color3.fromRGB(flag.rgb[1], flag.rgb[2], flag.rgb[3])
-		plate.BackgroundTransparency = 0
+		plate.BackgroundTransparency = 1
 	end
 	side.Text = Locale.t(if ally then "tag.ally" else "tag.enemy")
-	local stroke = plate:FindFirstChild("AllyStroke") :: UIStroke?
+	local stroke = plate:FindFirstChild("AllyStroke", true) :: UIStroke?
 	if ally and not stroke then
 		local s = Instance.new("UIStroke")
 		s.Name = "AllyStroke"
 		s.Color = Color3.new(1, 1, 1)
 		s.Thickness = 2
-		s.Parent = plate
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Parent = plate:FindFirstChild("Mark") or plate
 	elseif not ally and stroke then
 		stroke:Destroy()
 	end
 	-- ギルドの画像（#180・2.2）：そのギルドが決めた図柄と色を大きく1つ。画像を登録していれば MarkImage が上に重なる
 	local markLabel = plate:FindFirstChild("Mark") :: TextLabel?
 	if markLabel then
+		-- Keep the job badge in its existing position; only the flag uses a square.
+		markLabel.AnchorPoint = Vector2.new(1, 0)
+		markLabel.Position = UDim2.fromScale(1, 0)
+		markLabel.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		local image = plate:FindFirstChild("MarkImage")
+		if image and image:IsA("ImageLabel") then
+			image.AnchorPoint = markLabel.AnchorPoint
+			image.Position = markLabel.Position
+			image.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		end
 		local old = markLabel:FindFirstChild("Illustration")
 		if old then
 			old:Destroy()

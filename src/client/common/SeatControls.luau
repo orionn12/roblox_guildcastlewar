@@ -17,6 +17,7 @@ function Controls.start()
 	end
 	started = true
 	local player = Players.LocalPlayer
+	local prompts = game:GetService("ProximityPromptService")
 	local function seated(): boolean
 		local h = if player.Character then player.Character:FindFirstChildOfClass("Humanoid") else nil
 		return h ~= nil and h.Health > 0 and h.Sit
@@ -66,7 +67,25 @@ function Controls.start()
 	end)
 	local lastStand = -math.huge
 	local last = ""
+	local promptPressBlocked = false
+	local function updatePrompts()
+		prompts.Enabled = not promptPressBlocked and not seated() and not Ui.inputBlocked() and Input:GetFocusedTextBox() == nil
+	end
+	CAS:BindActionAtPriority("GuildPromptGuard", function(_, state)
+		-- Aの決定と同じ押下で入口まで反応させない。GUIの決定自体には通す。
+		if state == Enum.UserInputState.Begin then
+			promptPressBlocked = not prompts.Enabled or seated() or Ui.inputBlocked() or Input:GetFocusedTextBox() ~= nil
+		elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			-- 確定で窓が閉じても、同じAを離した時の入口発火まで防ぐ。
+			task.defer(function()
+				promptPressBlocked = false
+			end)
+		end
+		updatePrompts()
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.ContextActionPriority.High.Value + 35, Enum.KeyCode.ButtonA)
 	RunService.Heartbeat:Connect(function()
+		updatePrompts()
 		local h = if player.Character then player.Character:FindFirstChildOfClass("Humanoid") else nil
 		local moving = (h and h.MoveDirection.Magnitude > 0.05) or (controls and controls:GetMoveVector().Magnitude > 0.05)
 		if seated() and not Ui.inputBlocked() and (moving or move.Magnitude > 0.15) and os.clock() - lastStand > 0.5 then

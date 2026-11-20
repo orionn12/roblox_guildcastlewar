@@ -492,7 +492,7 @@ function MatchService.decorate(model: Model, guildId: string, _title: string?, j
 	bg.Name = "Plate"
 	bg.Size = UDim2.fromScale(1, 1)
 	bg.BackgroundColor3 = Color3.fromRGB(40, 44, 50)
-	bg.BackgroundTransparency = 0.25
+	bg.BackgroundTransparency = 1
 	bg.BorderSizePixel = 0
 	bg.Parent = tag
 	local corner = Instance.new("UICorner")
@@ -512,8 +512,10 @@ function MatchService.decorate(model: Model, guildId: string, _title: string?, j
 	local markLabel = Instance.new("TextLabel")
 	markLabel.Name = "Mark"
 	markLabel.BackgroundTransparency = 1
-	markLabel.Position = UDim2.fromOffset(0, 0)
+	markLabel.AnchorPoint = Vector2.new(1, 0)
+	markLabel.Position = UDim2.fromScale(1, 0)
 	markLabel.Size = UDim2.fromScale(1, 1)
+	markLabel.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	markLabel.Text = ""
 	markLabel.TextColor3 = Color3.new(1, 1, 1)
 	markLabel.TextStrokeTransparency = 0.3
@@ -527,7 +529,9 @@ function MatchService.decorate(model: Model, guildId: string, _title: string?, j
 		markImage.Name = "MarkImage"
 		markImage.BackgroundTransparency = 1
 		markImage.Position = markLabel.Position
+		markImage.AnchorPoint = markLabel.AnchorPoint
 		markImage.Size = markLabel.Size
+		markImage.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		markImage.ScaleType = Enum.ScaleType.Crop
 		markImage.Image = `rbxthumb://type=Asset&id={imageId}&w=48&h=48`
 		markImage.ZIndex = markLabel.ZIndex + 1

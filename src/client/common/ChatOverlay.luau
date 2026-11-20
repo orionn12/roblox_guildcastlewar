@@ -12,7 +12,7 @@ local Ui = require(script.Parent.Ui)
 local ClientSettings = require(script.Parent.ClientSettings)
 local Overlay = {}
 local started = false
-local entries: { { text: string, color: Color3, rows: number } } = {}
+local entries: { { text: string, color: Color3, rows: number, message: any?, argsByLanguage: { [string]: any }? } } = {}
 local seen: { [string]: boolean } = {}
 local ids: { string } = {}
 local refresh = function() end
@@ -41,12 +41,14 @@ local function measure(text: string, size: number, font: Enum.Font, width: numbe
 	return math.min(length * size, width * 3)
 end
 
-local function append(text: string, kind: string)
+local function append(text: string, kind: string, message: any?, argsByLanguage: { [string]: any }?)
 	if text == "" or not text:match("%S") then
 		return
 	end
 	table.insert(entries, {
 		text = text:gsub("[\r\n]", " "),
+		message = message,
+		argsByLanguage = argsByLanguage,
 		color = if kind == "notice" then yellow elseif kind == "public" then white else green,
 		-- 11/18ユーザー指示：短いお知らせは1行に詰め、会話と離れて見えないようにする（行数は表示時に測る）。
 		rows = if kind == "notice" then 2 else 1,
@@ -59,6 +61,15 @@ end
 -- CrossChatのサーバーフィルター済み本文と運営のお知らせも同じ受信順へ入れる。
 function Overlay.add(text: string, kind: string)
 	append(text, kind)
+	refresh()
+end
+
+-- お知らせは表示済みの文ではなくキー/引数で残す。会話本文は翻訳しない。
+function Overlay.notice(message: any)
+	local stored = if typeof(message) == "table"
+		then { key = message.key, args = if typeof(message.args) == "table" then table.clone(message.args) else nil }
+		else message
+	append(Locale.msg(stored), "notice", stored)
 	refresh()
 end
 
@@ -139,7 +150,7 @@ function Overlay.start()
 	})
 	amountLabel = money
 	local lastNotice = ""
-	local guideLanguage = ""
+	local guideAdded = false
 	refresh = function()
 		local lobby = workspace:FindFirstChild("Lobby") ~= nil and Players.LocalPlayer:GetAttribute("StudioBattle") ~= true
 		local phone = Ui.isTouch()
@@ -153,16 +164,22 @@ function Overlay.start()
 		log.Position = UDim2.fromOffset(12, y)
 		log.Size = UDim2.fromOffset(width, 8 * lineHeight)
 		local language = Locale.language()
-		if lobby and guideLanguage ~= language then
-			guideLanguage = language
-			append(Locale.t("lobby.mission"), "notice")
+		if lobby and not guideAdded then
+			guideAdded = true
+			append(Locale.t("lobby.mission"), "notice", { key = "lobby.mission" })
 		end
 		local custom = ReplicatedStorage:GetAttribute(if language == "ja" then "OperationsNoticeJa" else "OperationsNoticeEn")
 		local notice = if lobby then (if typeof(custom) == "string" then custom else Config.OperationsNotice[language]) else ""
-		if notice ~= lastNotice then
-			lastNotice = notice
+		local argsByLanguage = {}
+		for _, lang in { "ja", "en" } do
+			local value = ReplicatedStorage:GetAttribute(if lang == "ja" then "OperationsNoticeJa" else "OperationsNoticeEn")
+			argsByLanguage[lang] = { message = if typeof(value) == "string" then value else Config.OperationsNotice[lang] }
+		end
+		local noticeId = if lobby then argsByLanguage.ja.message .. "\0" .. argsByLanguage.en.message else ""
+		if noticeId ~= lastNotice then
+			lastNotice = noticeId
 			if notice and notice:match("%S") then
-				append(Locale.t("lobby.operationsNotice", { message = notice }), "notice")
+				append(Locale.t("lobby.operationsNotice", { message = notice }), "notice", { key = "lobby.operationsNotice" }, argsByLanguage)
 			end
 		end
 		local nextY = 0
@@ -184,6 +201,10 @@ function Overlay.start()
 		-- お知らせは幅に収まれば1行、収まらなければ2行で折り返す。
 		for _, entry in entries do
 			if entry.color == yellow then
+				if entry.message then
+					local message = if entry.argsByLanguage then { key = entry.message.key, args = entry.argsByLanguage[language] } else entry.message
+					entry.text = Locale.msg(message):gsub("[\r\n]", " ")
+				end
 				entry.rows = if measure(entry.text, textSize, labels[1].Font, width) > width then 2 else 1
 			end
 		end
@@ -211,11 +232,7 @@ function Overlay.start()
 	end
 	Chat.MessageReceived:Connect(Overlay.receive)
 	require(Shared.Net).event("Notify").OnClientEvent:Connect(function(message: any)
-		local text = if typeof(message) == "table" and typeof(message.key) == "string"
-			then Locale.t(message.key, message.args)
-			elseif typeof(message) == "string" then Locale.t(message)
-			else ""
-		Overlay.add(text, "notice")
+		Overlay.notice(message)
 	end)
 	ClientSettings.Changed:Connect(refresh)
 	task.spawn(function()

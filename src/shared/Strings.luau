@@ -7,8 +7,8 @@ type Entry = { ja: string, en: string }
 
 local S: { [string]: Entry } = {
 	["hint.pad"] = {
-		ja = "左スティック：移動、右：照準。LB/RB/LT/RT：技1〜4。\n城の奥の象徴を壊して奪取！十字キー上：攻撃ピン、下：定型文。",
-		en = "Left stick: move; right stick: aim. LB/RB/LT/RT: skills 1–4.\nBreak the Keepheart to capture the castle! D-pad up: Attack ping; down: quick chat.",
+		ja = "左スティック：移動、右：照準。LB/RB/LT/RT：技1〜4。\n城の奥の象徴を壊して奪取！十字キー上：危険ピン、左：攻撃、右：守備、下：定型文。",
+		en = "Left stick: move; right stick: aim. LB/RB/LT/RT: skills 1–4.\nBreak the Keepheart to capture the castle! D-pad up: Danger; left: Attack; right: Defend; down: quick chat.",
 	},
 	["kick.reservedLobbyUnavailable"] = {
 		ja = "この専用ロビーには入れません。ゲームに入り直してください。",
@@ -502,7 +502,7 @@ local S: { [string]: Entry } = {
 		en = "No records yet. Earn merit in battles to appear here.",
 	},
 	["board.points"] = { ja = "{n} 点", en = "{n} pts" },
-	["chat.padComposeSend"] = { ja = "← 入力　→ 送信", en = "← Type   → Send" },
+	["chat.padComposeSend"] = { ja = "X / □：入力・確定で送信", en = "X / □: type, confirm to send" },
 	["board.dailyFirstTitle"] = { ja = "初出撃ボーナス", en = "First battle bonus" },
 	["board.dailyFirstReady"] = { ja = "未取得（お金2割増し）", en = "Available (+20% gold)" },
 	["board.dailyFirstClaimed"] = { ja = "取得済み", en = "Claimed" },
@@ -1322,12 +1322,12 @@ local S: { [string]: Entry } = {
 	},
 	["controls.touchMenu"] = { ja = "左：移動\n技ボタン：方向を選んで離す", en = "Left: move\nSkills: drag direction and release" },
 	["controls.padMenu"] = {
-		ja = "Y / △：メニュー\nA / ×：決定\nB / ○：戻る\nX / □：入口",
-		en = "Y / △: menu\nA / ×: select\nB / ○: back\nX / □: interact",
+		ja = "Y / △：メニュー\nA / ×：決定・入口・離席\nB / ○：戻る\nX / □：チャット入力",
+		en = "Y / △: menu\nA / ×: select / interact / stand\nB / ○: back\nX / □: type chat",
 	},
 	["help.guidePad"] = {
-		ja = "【コントローラー操作】\n・左スティック：移動、右スティック：照準\n・LB/L1、RB/R1、LT/L2、RT/R2：技1〜4\n・照準：右スティックで方向を指定（距離は固定）\n・Y/△：画面のメニューを選ぶ・選択を終了\n・十字キー：項目移動、A/×：決定、B/○：戻る\n・X/□：近くの入口を開く\n・十字キー左：一行チャット入力、画面キーボードを閉じて右：送信（許可された端末）\n・移動で椅子から立ちます。ジャンプなし\n・戦闘中の十字キー上：攻撃ピン、下：定型文\n・設定・装備・掲示板もメニューから選べます",
-		en = "[Controller Controls]\n• Left stick: move; right stick: aim\n• LB/L1, RB/R1, LT/L2, RT/R2: skills 1–4\n• Aim: choose direction with right stick (fixed distance)\n• Y/△: select menus / leave selection\n• D-pad: navigate; A/×: select; B/○: back\n• X/□: interact with nearby entrances\n• D-pad left: type chat; close keyboard, then right: send (where permitted)\n• Move to stand from chairs; no jumping\n• In combat: D-pad up: attack ping; down: quick chat\n• Settings, equipment and board work from menus",
+		ja = "【コントローラー操作】\n・左スティック：移動、右スティック：照準\n・LB/L1、RB/R1、LT/L2、RT/R2：技1〜4\n・照準：右スティックで方向を指定（距離は固定）\n・Y/△：画面のメニューを選ぶ・選択を終了\n・十字キー：項目移動、A/×：決定、B/○：戻る\n・A/×：近くの入口を開く・椅子から立つ\n・X/□：一行チャット入力、画面キーボードの確定で即送信（許可された端末）\n・移動で椅子から立ちます。ジャンプなし\n・戦闘中の十字キー上：危険ピン、左：攻撃、右：守備、下：定型文\n・設定・装備・掲示板もメニューから選べます",
+		en = "[Controller Controls]\n• Left stick: move; right stick: aim\n• LB/L1, RB/R1, LT/L2, RT/R2: skills 1–4\n• Aim: choose direction with right stick (fixed distance)\n• Y/△: select menus / leave selection\n• D-pad: navigate; A/×: select; B/○: back\n• A/×: interact with nearby entrances / stand from chairs\n• X/□: type chat; confirm the on-screen keyboard to send (where permitted)\n• Move to stand from chairs; no jumping\n• In combat: D-pad up: Danger; left: Attack; right: Defend; down: quick chat\n• Settings, equipment and board work from menus",
 	},
 	["help.guidePc"] = {
 		ja = "【PC操作ガイド】\n・WASD / 矢印キー: 移動\n・左 / 右クリック: 技1 / 2\n・1〜4 / Q E R F: 技1〜4\n・中ボタンドラッグ: 見回し\n・マウス移動: 照準の方向を指定。範囲・設置技はその方向の固定距離に発動\n・Gキー: 「攻めろ」ピン合図\n・Hキー: 「危険」ピン合図\n・Enter: 一行チャット入力・送信\n・Tキー: 定型文（選択中の送り先へ）\n・ミニマップクリック: 戦術合図（ピン）を打つ\n・左側味方リストクリック: その仲間の方向をカメラ注視\n・城の最奥にある象徴キープハート◆を破壊して城主になれ！ 象徴の部屋に攻め込むと少しずつ削れる",

@@ -55,7 +55,7 @@ function Scene.build(parent: Instance, screen: ScreenGui)
 		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText, prompt.ObjectText = Locale.t("ops.showcase"), Catalog.name(item, Locale.language())
-		prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
+		prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonA
 		prompt.RequiresLineOfSight, prompt.MaxActivationDistance, prompt.Parent = false, 20, stand
 		prompt.Triggered:Connect(function()
 			require(script.Parent.OperationsPanel).review(screen, item)

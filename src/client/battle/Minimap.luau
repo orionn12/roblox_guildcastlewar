@@ -505,11 +505,12 @@ function Minimap.start()
 				local g = ground or (root.Position + root.CFrame.LookVector * 15)
 				sendPin(if input.KeyCode == Enum.KeyCode.G then "attack" else "danger", g)
 			end
-		elseif input.KeyCode == Enum.KeyCode.DPadUp then
+		elseif input.KeyCode == Enum.KeyCode.DPadUp or input.KeyCode == Enum.KeyCode.DPadLeft or input.KeyCode == Enum.KeyCode.DPadRight then
 			local c = player.Character
 			local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
-				sendPin("attack", root.Position + root.CFrame.LookVector * 20)
+				local kind = if input.KeyCode == Enum.KeyCode.DPadUp then "danger" elseif input.KeyCode == Enum.KeyCode.DPadLeft then "attack" else "defend"
+				sendPin(kind, root.Position + root.CFrame.LookVector * 20)
 			end
 		end
 	end)

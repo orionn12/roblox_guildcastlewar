@@ -57,7 +57,10 @@ back()
 assert(closed == 1 and service.SelectedObject == beforeReveal, "B/丸でガチャを閉じて掲示板に復帰")
 for _, prompt in rt.workspace.Lobby:GetDescendants() do
 	if prompt:IsA("ProximityPrompt") then
-		assert(prompt.GamepadKeyCode == roblox.Enum.KeyCode.ButtonX, "施設はX/四角で開く")
+		assert(prompt.GamepadKeyCode == roblox.Enum.KeyCode.ButtonA, "11/20の配置：施設はA/×で開く")
+		if prompt:GetAttribute("Opens") == "board" then
+			assert(prompt.HoldDuration == 0, "出撃入口だけ長押しを廃止")
+		end
 	end
 end
 commonUi.closePanels(ui)
