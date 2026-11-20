@@ -41,6 +41,11 @@ local sign = R.Instance.new("TextLabel")
 sign.Parent, surface.Parent, part.Parent = surface, part, rt.workspace
 rt.requireInstance(rep.Shared.WorldText).set(sign, "lobby.roomVacant")
 rt:require(earlyCtx, rep.ClientCommon.WorldLocalizer).start()
+-- 11/20 A/B実機：試合後のロビーで、保存した言語より先に結果の画面が開くと日本語のまま残った
+local resultScreen = rt:require(earlyCtx, rep.ClientCommon.Ui).screen("ResultLanguage")
+rt:require(earlyCtx, rep.ClientCommon.MatchResultPanel).open(resultScreen, { won = true, winnerName = "Guild", money = 4, ranking = {}, board = {} })
+local resultTitle = resultScreen:FindFirstChild("PanelTitle", true) :: TextLabel
+assert(resultTitle and resultTitle.Text == "勝利！", "結果の画面は最初Robloxの言語: " .. tostring(resultTitle and resultTitle.Text))
 assert(sign.Text == "空き", "最初はRobloxの言語（日本語）: " .. sign.Text)
 for step = 1, 80 do
 	rt:run(0.1)
@@ -69,5 +74,13 @@ assert(fallback.locale.language() == "ja", "届かなければRobloxの言語（
 assert(hintOf(fallback):find("[\227-\233]"), "届かなかった人は日本語の案内")
 assert(fallback.readyAt >= 5.9 and fallback.readyAt < 7, "待つのは最大6秒: " .. fallback.readyAt)
 assert(seen == "en", "先に付けた受け手にも、切り替え後の言語で届く: " .. tostring(seen))
+assert(resultTitle.Text == "Victory!", "言語が変わったら結果の見出しも作り直す: " .. resultTitle.Text)
+for _, label in resultScreen:GetDescendants() do
+	if label:IsA("TextLabel") then
+		assert(not label.Text:find("[\227-\233]"), "結果の中身も英語: " .. label.Text)
+	end
+end
 assert(sign.Text == "Vacant", "言語が変わったら3Dの文字も付け直す: " .. sign.Text)
-print("PASS 保存した言語が届いてから画面を作る・受け手の順に関係なく切り替え後の言語・3Dの文字も付け直す")
+print(
+	"PASS 保存した言語が届いてから画面を作る・受け手の順に関係なく切り替え後の言語・3Dの文字と結果の画面も付け直す"
+)
