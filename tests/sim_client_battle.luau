@@ -437,6 +437,15 @@ do
 		check(textLabel ~= nil, "戦場: 観戦バーに観戦先テキスト（SpectateText）がない")
 
 		-- 死亡時の観戦バー表示と味方切り替え検証
+		-- 11/20 基本HP300：守備兵に倒される時刻がずれ、この検査の途中で復活して体が入れ替わることがあった。
+		-- 生きているAliceから始める（倒されていれば、サーバーの復活を待つ。最大60秒）。
+		for _ = 1, 600 do
+			local current = alice.Character and alice.Character:FindFirstChildOfClass("Humanoid")
+			if current and current.Health > 0 then
+				break
+			end
+			rt:run(0.1, 0.1)
+		end
 		local aHum = alice.Character and alice.Character:FindFirstChildOfClass("Humanoid")
 		if aHum and textLabel then
 			-- Keep two live allies for this isolated spectator-input check.
@@ -469,11 +478,16 @@ do
 					string.find(textLabel.Text, watching, 1, true) ~= nil,
 					`戦場: ほかの味方が倒れたら観戦先が替わった（{textLabel.Text}）`
 				)
-				otherHum.Health = keep
+				-- 前の死亡の復活が先に来て体が入れ替わっていたら、戻す必要はない（新しい体は満タン）。
+				if otherHum.Parent then
+					otherHum.Health = keep
+				end
 				rt:run(0.2, 0.1)
 			end
 			-- 復活復帰
-			aHum.Health = oldHealth
+			if aHum.Parent then
+				aHum.Health = oldHealth
+			end
 			alice:SetAttribute("RespawnAt", 0)
 			rt:run(0.2, 0.1)
 			check(spectateBar.Visible == false, "戦場: 復活後に観戦バーが非表示に戻らない")

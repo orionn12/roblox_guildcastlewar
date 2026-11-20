@@ -107,7 +107,7 @@ Config.Score = {
 Config.Camera = { Height = 41.6, Back = 24, FieldOfView = 50, Aspect = 16 / 9 }
 
 Config.Character = {
-	BaseHp = 200,
+	BaseHp = 300, -- 11/20 ユーザー決定：200→300（1回で倒されにくくする）
 	BaseWalkSpeed = 18,
 	CastSpeedMultiplier = 0.15, -- 10/07会社決定：通常の1〜2割。中間値を仮決定。
 }

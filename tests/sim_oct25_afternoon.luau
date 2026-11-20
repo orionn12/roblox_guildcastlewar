@@ -111,10 +111,14 @@ owner.root.CFrame = C(origin + V(30, 0, 0))
 foe.root.CFrame = C(decoy.CFrame.Position + V(0, 0, 6))
 combat.updateLoadout(foe, { "sword_bash" }, {})
 local before = foe.humanoid.Health
-for _ = 1, 2 do
+-- 11/20 基本HP300：人形のHPは最大HPの半分（150）になり、2回では壊れない。壊れるまで攻撃する。
+for _ = 1, 5 do
 	foe.cooldowns[1], foe.gcdUntil = 0, 0
 	assert(combat.useSkill(foe, 1, dir), "人形へ攻撃")
 	rt:run(0.1)
+	if not decoy.Parent then
+		break
+	end
 end
 assert(not decoy.Parent and before - foe.humanoid.Health == 45, "破壊時のみ1回・質アップでも45ダメージ")
 local ctx = rt:createClient(owner.player)

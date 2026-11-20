@@ -273,7 +273,8 @@ enemy.humanoid.Health = 200
 assert(service.useSkill(caster, 1, direction))
 rt:run(0.1)
 service.damageEntity(enemy, caster, weapons.byId.sword_slash, 20)
-assert(not caster.casting and caster.humanoid.Health == 40, "被弾中断時5%回復（50-20+10）")
+-- 11/20 ユーザー決定で基本HPを300にしたので、5%は最大HPから求める。
+assert(not caster.casting and caster.humanoid.Health == 50 - 20 + caster.humanoid.MaxHealth * 0.05, "被弾中断時5%回復（50-20+最大HPの5%）")
 caster.passives = { "twohand_staff_p2" }
 caster.humanoid.Health = 200
 caster.actives = { "gstaff_quake" }
