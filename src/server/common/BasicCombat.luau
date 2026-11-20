@@ -162,8 +162,9 @@ function B.new(h: any): any
 		if w.mechanic == "snipe" and controlled(target) then
 			base *= 6
 		end
+		-- 11/20 ユーザー決定：暗殺剣は足止め中1.2倍・潜伏中1.2倍（両方なら1.44倍）。旧：足止め中25・潜伏1.5倍
 		if w.mechanic == "assassinate" and controlled(target) then
-			base = 25
+			base *= 1.2
 		end
 		if w.mechanic == "impale" then
 			if w.fromStealth then
@@ -173,7 +174,7 @@ function B.new(h: any): any
 			end
 		end
 		if w.fromStealth then
-			base *= 1.5
+			base *= if w.mechanic == "assassinate" then 1.2 else 1.5
 		end
 		if w.placement and has(attacker, "placement_quality") then
 			base *= 1.2

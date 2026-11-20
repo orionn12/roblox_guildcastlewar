@@ -328,8 +328,8 @@ local settings: { [string]: any } = {
 		damage = 15,
 		countMin = 1,
 		countMax = 10,
-		description = "チャージに応じて1〜10回攻撃。1撃は威力15、足止め中の相手には25。潜伏・影縛りから接続でき、詠唱中も維持し攻撃時に解除。潜伏中の攻撃は威力50%アップ",
-		englishDescription = "Attack 1 to 10 times according to the charge: 15 damage per hit, or 25 against controlled foes. Keep stealth and Shadow Bind through casting, releasing them on attack. Attacks from stealth deal 50% more damage.",
+		description = "チャージに応じて1〜10回攻撃。1撃は威力15、足止め中の相手には1.2倍。潜伏・影縛りから接続でき、詠唱中も維持し攻撃時に解除。潜伏中の攻撃は1.2倍（足止め中と合わせて1.44倍）",
+		englishDescription = "Attack 1 to 10 times according to the charge: 15 damage per hit, ×1.2 against controlled foes. Keep stealth and Shadow Bind through casting, releasing them on attack. Attacks from stealth deal ×1.2 damage (×1.44 with control).",
 	},
 	impale = {
 		cooldown = 15.0,

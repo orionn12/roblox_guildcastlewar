@@ -201,7 +201,23 @@ user.cooldowns = { [1] = rt.workspace:GetServerTimeNow() - 40 }
 foe.statuses.root = { endsAt = rt.workspace:GetServerTimeNow() + 10, immuneUntil = 0 }
 assert(combat.useSkill(user, 1, dir))
 rt:run(2)
-assert(foe.humanoid.Health == 4750, "暗殺剣10段・足止め中25×10")
+-- 11/20 ユーザー決定で足止め中は25から1.2倍（18）へ変更。
+assert(foe.humanoid.Health == 4820, "暗殺剣10段・足止め中15×1.2＝18×10")
+reset()
+user.actives = { "dagger_combo" }
+user.cooldowns = { [1] = rt.workspace:GetServerTimeNow() - 40 }
+user.stealthUntil = math.huge
+assert(combat.useSkill(user, 1, dir))
+rt:run(2)
+assert(foe.humanoid.Health == 4820, "暗殺剣10段・足止めなし潜伏から15×1.2＝18×10")
+reset()
+user.actives = { "dagger_combo" }
+user.cooldowns = { [1] = rt.workspace:GetServerTimeNow() - 40 }
+user.stealthUntil = math.huge
+foe.statuses.root = { endsAt = rt.workspace:GetServerTimeNow() + 10, immuneUntil = 0 }
+assert(combat.useSkill(user, 1, dir))
+rt:run(2)
+assert(foe.humanoid.Health == 4780, "暗殺剣10段・足止め＋潜伏15×1.44＝22×10")
 reset()
 user.stealthUntil = math.huge
 use("dagger_stab", 1.5)
@@ -497,7 +513,8 @@ for _, finisher in { "dagger_combo", "dagger_stab" } do
 	assert(user.model:GetAttribute("ShadowActive") and foe.statuses.root, "bind remains throughout finisher casting")
 	rt:run(weapons.byId[finisher].castTime + 0.4)
 	assert(not user.model:GetAttribute("ShadowActive"), "finisher releases the bind on attack")
-	assert(foe.humanoid.Health == 5000 - (if finisher == "dagger_combo" then 25 else 45), "combo deals the expected finisher damage")
+	-- 11/20 ユーザー決定：暗殺剣の足止め中は25から15×1.2＝18へ。
+	assert(foe.humanoid.Health == 5000 - (if finisher == "dagger_combo" then 18 else 45), "combo deals the expected finisher damage")
 	reset()
 	use("stealth_hide", 0.1)
 	user.actives, user.cooldowns, user.gcdUntil = { finisher }, {}, 0
