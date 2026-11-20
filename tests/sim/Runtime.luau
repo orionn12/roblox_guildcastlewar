@@ -265,6 +265,12 @@ function Runtime.new(options)
 		self:SetAttribute("__simFocused", true)
 		self.Focused:Fire()
 	end)
+	roblox.implementMethod("TextBox", "ReleaseFocus", function(self, enterPressed)
+		if self:GetAttribute("__simFocused") then
+			self:SetAttribute("__simFocused", false)
+			self.FocusLost:Fire(enterPressed == true)
+		end
+	end)
 	roblox.implementMethod("TextChannel", "SendAsync", function(self, text, metadata)
 		table.insert(rt.chatSends, { channel = self, text = text, metadata = metadata })
 		if rt.onChatSend then

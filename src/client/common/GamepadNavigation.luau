@@ -121,6 +121,17 @@ local function recover()
 	GuiService.SelectedObject = first(if m then m.root else Players.LocalPlayer:WaitForChild("PlayerGui"))
 end
 
+function Navigation.finishTextInput(box: TextBox)
+	local selected = GuiService.SelectedObject
+	if selected == nil or selected == box then
+		browsing = false
+		if selected == box then
+			GuiService.SelectedObject = nil
+		end
+		recover()
+	end
+end
+
 function Navigation.blocked(ignoreSelection: GuiObject?): boolean
 	local selected = GuiService.SelectedObject
 	return top() ~= nil

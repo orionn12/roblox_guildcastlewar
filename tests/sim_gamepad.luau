@@ -157,19 +157,26 @@ local box = composerScreen.ChatComposer.ChatInput
 press(E.KeyCode.ButtonL3)
 press(E.KeyCode.ButtonR3)
 assert(not box:IsFocused(), "L3/R3は入力を開始しない")
+press(E.KeyCode.ButtonY)
+guiService.SelectedObject = box
 press(E.KeyCode.ButtonX)
 assert(box:IsFocused(), "Xで入力を開始")
 box.Text = "controller chat"
 press(E.KeyCode.DPadRight)
 assert(#rt.chatSends == 0, "画面キーボード内の右は送信に使わない")
-rt:setFocus(box, false, false)
 guiService.SelectedObject = box
+rt:setFocus(box, false, false)
+assert(guiService.SelectedObject == nil and not ui.inputBlocked(), "取消したら選択も入力ロックも解除")
 press(E.KeyCode.DPadRight)
 rt:run(0.1)
 assert(#rt.chatSends == 0 and box.Text == "controller chat", "取消と右では送信せず下書きを残す")
 press(E.KeyCode.ButtonX)
 assert(box:IsFocused(), "入力欄が選択されたままでもXで下書きへ戻る")
 box.ReturnPressedFromOnScreenKeyboard:Fire()
+assert(
+	not box:IsFocused() and guiService.SelectedObject == nil and not ui.inputBlocked(),
+	"画面キーボードの確定でもフォーカスと操作ロックを解除"
+)
 box.FocusLost:Fire(true)
 rt:setFocus(box, false)
 rt:run(0.1)

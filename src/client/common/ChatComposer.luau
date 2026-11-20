@@ -75,13 +75,28 @@ function Composer.start(gui: ScreenGui)
 			end
 		end)
 	end
+	local function finishEditing()
+		if box:IsFocused() then
+			box:ReleaseFocus(false)
+		end
+		require(script.Parent.GamepadNavigation).finishTextInput(box)
+		task.defer(function()
+			if not box:IsFocused() then
+				require(script.Parent.GamepadNavigation).finishTextInput(box)
+			end
+		end)
+	end
 	box.FocusLost:Connect(function(enterPressed)
 		if enterPressed then
 			send()
 		end
+		finishEditing()
 	end)
 	-- 画面キーボードの確定は、FocusLostのEnter判定と別に届く端末がある。
-	box.ReturnPressedFromOnScreenKeyboard:Connect(send)
+	box.ReturnPressedFromOnScreenKeyboard:Connect(function()
+		send()
+		finishEditing()
+	end)
 	local hint = Ui.text(row, "", {
 		Name = "ChatGamepadHint",
 		Position = UDim2.fromOffset(0, -38),
