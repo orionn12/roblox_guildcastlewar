@@ -791,11 +791,6 @@ local MOTIFS: { [string]: (Pen) -> () } = {
 	end,
 }
 
--- 絵のモチーフ名（装備・ガチャで同じ絵が二つないことを検査に使う）
-function Art.motif(id: string): string?
-	return if MOTIFS[id] then id else nil
-end
-
 function Art.has(id: string): boolean
 	return Catalog[id] ~= nil
 end

@@ -927,11 +927,6 @@ function Hud.symbolRatio(): number
 	return 1
 end
 
--- 告知欄に 1 行足す（定型文チャットなど、ほかのモジュールから使う）
-function Hud.addFeed(text: string, color: Color3?)
-	addFeed(text, color)
-end
-
 local helpModal: Frame? = nil
 
 local function toggleHelp()

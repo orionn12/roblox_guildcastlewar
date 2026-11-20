@@ -48,21 +48,6 @@ function Scoring.capture(s: State, guildId: string, now: number)
 end
 
 -- いまの城主が壊されずに守っている秒数（城主がいなければ 0）
--- 城主がいなくなった（G-6）：空き城に戻す。それまでの保持の得点は残る
-function Scoring.abandon(s: State, now: number)
-	Scoring.tick(s, now)
-	s.owner = nil
-	s.ownerSince = now
-	s.heldSince = 0
-end
-
--- 不戦勝（G-7）：残ったギルドを勝者にする（占領数には数えない）
-function Scoring.forfeitTo(s: State, guildId: string, now: number)
-	Scoring.tick(s, now)
-	s.owner = guildId
-	s.ownerSince = now
-end
-
 function Scoring.heldFor(s: State, now: number): number
 	if not s.owner then
 		return 0

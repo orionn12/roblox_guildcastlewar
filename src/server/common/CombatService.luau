@@ -393,13 +393,6 @@ end
 
 CombatService.newContribution = newContribution
 
-function CombatService.getEntity(model: Instance?): Entity?
-	if model and model:IsA("Model") then
-		return entities[model]
-	end
-	return nil
-end
-
 function CombatService.entityOf(player: Player): Entity?
 	local c = player.Character
 	return if c then entities[c] else nil

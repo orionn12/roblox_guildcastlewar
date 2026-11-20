@@ -105,11 +105,6 @@ function Locale.armorName(id: string, lang: Lang?): string
 	return dataText("armors", id, "name", a and a.name, lang)
 end
 
-function Locale.armorDesc(id: string, lang: Lang?): string
-	local a = Armors.byId[id]
-	return dataText("armors", id, "desc", a and a.description, lang)
-end
-
 -- 武器でも防具でも
 function Locale.passiveName(id: string, lang: Lang?): string
 	local p = Passives.byId[id]
@@ -142,14 +137,6 @@ end
 function Locale.jobDesc(id: string, lang: Lang?): string
 	local j = Jobs.byId[id]
 	return dataText("jobs", id, "desc", j and j.description, lang)
-end
-
-function Locale.categoryName(category: string, lang: Lang?): string
-	return Locale.t("category." .. category, nil, lang)
-end
-
-function Locale.armorTypeName(armorType: string, lang: Lang?): string
-	return Locale.t("armorType." .. armorType, nil, lang)
 end
 
 -- ギルドの称号（レベルから）

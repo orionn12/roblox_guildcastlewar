@@ -40,22 +40,6 @@ local function stairs(parent: Instance, rails: Instance, foot: Vector3, directio
 	end
 end
 
-function Terrain.platform(high: Instance, rails: Instance, pos: Vector3, approach: number)
-	local height = 6
-	local platform = part(high, "HighGround", Vector3.new(11, height, 11), CFrame.new(pos + Vector3.new(0, height / 2, 0)), STONE)
-	platform:SetAttribute("HighGround", true)
-	-- 階段は中央の十字通路を空けて四隅の区画内に収める。
-	local foot = pos + Vector3.new(0, 0, -approach * 10.9)
-	stairs(high, rails, foot, Vector3.new(0, 0, approach), height, 5.4, 5)
-	for _, x in { -5.3, 5.3 } do
-		part(rails, "PlatformRail", Vector3.new(0.5, 2.2, 11), CFrame.new(pos + Vector3.new(x, height + 1.1, 0)), STONE)
-	end
-	part(rails, "PlatformRail", Vector3.new(11, 2.2, 0.5), CFrame.new(pos + Vector3.new(0, height + 1.1, approach * 5.3)), STONE)
-	for _, x in { -4.05, 4.05 } do
-		part(rails, "PlatformRail", Vector3.new(2.4, 2.2, 0.5), CFrame.new(pos + Vector3.new(x, height + 1.1, -approach * 5.3)), STONE)
-	end
-end
-
 -- 高台（2026-10-08 ユーザー指示：置物のような小さな台ではなく、もっと広く）。
 -- マスまるごとを高さ 6 の石の広場にする。入口のある辺には内側へ下りる階段（狭い門は幅 8、開いた辺は幅 16 の大階段）。
 -- 階段の両脇は高台の続き。開いた辺の崖には低い石の手すり（落ちないように。遠距離攻撃は越える）。
@@ -155,34 +139,6 @@ function Terrain.plateau(high: Instance, rails: Instance, map: MapGen.Map, dims:
 	end
 	if cx == map.width then
 		rail(east - 0.5, east, north, south)
-	end
-end
-
--- 中央の縦横の通路はつなぎ、両側の低い手すりで脇の区画を仕切る。
-function Terrain.railed(rails: Folder, map: MapGen.Map, dims: MapGeometry.Dims, cx: number, cy: number)
-	local x, z = MapGeometry.cellCenter(dims, cx, cy)
-	local ns = (if MapGen.edge(map, cx, cy, cx, cy + 1) then 1 else 0) + (if MapGen.edge(map, cx, cy, cx, cy - 1) then 1 else 0)
-	local ew = (if MapGen.edge(map, cx, cy, cx + 1, cy) then 1 else 0) + (if MapGen.edge(map, cx, cy, cx - 1, cy) then 1 else 0)
-	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, if ew > ns then math.pi / 2 else 0, 0)
-	local reach = dims.cellSize * 0.28
-	for _, side in { -1, 1 } do
-		-- Long diagonal fences occupy opposite quarters, preserving the central
-		-- cross used by all map edges and bot paths. Both ends remain accessible.
-		local fenceCF = cf * CFrame.new(side * dims.cellSize / 4, 0, side * dims.cellSize / 4) * CFrame.Angles(0, math.pi / 4, 0)
-		local rail = part(rails, "CorridorRail", Vector3.new(1.1, 2.5, reach * 2), fenceCF * CFrame.new(0, 1.25, 0), RAIL_STONE)
-		rail.Material = Enum.Material.Cobblestone
-		rail:SetAttribute("RailedCell", `{cx},{cy}`)
-		local cap = part(rails, "StoneBalustradeCap", Vector3.new(1.5, 0.4, reach * 2 + 0.5), fenceCF * CFrame.new(0, 2.7, 0), PLATEAU_STONE)
-		cap.Material = Enum.Material.Slate
-
-		-- A continuous collider prevents stepping, climbing or sprinting over the fence.
-		local blocker = part(rails, "CorridorRailBlocker", Vector3.new(0.8, 12, reach * 2), fenceCF * CFrame.new(0, 6, 0), RAIL_STONE)
-		blocker.Transparency = 1
-		blocker:SetAttribute("RailedCell", `{cx},{cy}`)
-		for _, endZ in { -reach, reach } do
-			local post = part(rails, "CorridorRailPost", Vector3.new(1.7, 3.4, 1.7), fenceCF * CFrame.new(0, 1.7, endZ), PLATEAU_STONE)
-			post.Material = Enum.Material.Cobblestone
-		end
 	end
 end
 

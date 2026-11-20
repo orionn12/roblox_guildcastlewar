@@ -87,17 +87,6 @@ function Combat.segmentDistance(a: Vec, b: Vec, p: Vec): number
 	return Combat.len(Combat.sub(p, closest))
 end
 
--- 地面設置・範囲技の位置を射程内に収める
-function Combat.clampToRange(origin: Vec, target: Vec, range: number): Vec
-	local to = Combat.sub(target, origin)
-	local d = Combat.len(to)
-	if d <= range then
-		return target
-	end
-	local n = Combat.normalize(to)
-	return { x = origin.x + n.x * range, z = origin.z + n.z * range }
-end
-
 -- ダメージ計算
 --  base         : 技の威力
 --  damageBonus  : 攻撃側の与ダメージ上乗せ（旗の鼓舞など）

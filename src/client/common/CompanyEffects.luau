@@ -474,47 +474,4 @@ function Effects.startVision()
 	end)
 end
 
-function Effects.startAilments()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local Locale = require(Shared.Locale)
-	local Stealth = require(script.Parent.StealthView)
-	local labels: { [Model]: BillboardGui } = {}
-	local nextUpdate = 0
-	RunService.RenderStepped:Connect(function()
-		if os.clock() < nextUpdate then
-			return
-		end
-		nextUpdate = os.clock() + 0.2
-		for model, gui in labels do
-			local ok, parent = pcall(function()
-				return model.Parent
-			end)
-			local human = if ok and parent then model:FindFirstChildOfClass("Humanoid") else nil
-			if not human or human.Health <= 0 or not model:GetAttribute("Poisoned") then
-				gui:Destroy()
-				labels[model] = nil
-			else
-				gui.Enabled = Stealth.visible(model)
-			end
-		end
-		for _, model in workspace:GetChildren() do
-			if model:IsA("Model") and model:GetAttribute("Combatant") and model:GetAttribute("Poisoned") and not labels[model] then
-				local body = model:FindFirstChild("HumanoidRootPart") :: BasePart?
-				local human = model:FindFirstChildOfClass("Humanoid")
-				if not body or not human or human.Health <= 0 then
-					continue
-				end
-				local gui = Instance.new("BillboardGui")
-				gui.Name, gui.Adornee, gui.Size, gui.StudsOffset = "PoisonIndicator", body, UDim2.fromOffset(80, 28), Vector3.new(0, 3.5, 0)
-				gui.MaxDistance, gui.AlwaysOnTop, gui.Enabled = 70, false, Stealth.visible(model)
-				local text = Instance.new("TextLabel")
-				text.BackgroundTransparency, text.Size, text.TextSize = 1, UDim2.fromScale(1, 1), 22
-				text.Text, text.TextColor3, text.TextStrokeTransparency = Locale.t("effect.poison"), Color3.fromRGB(140, 235, 100), 0.2
-				text.Parent = gui
-				gui.Parent = workspace:FindFirstChild("LocalFx") or workspace
-				labels[model] = gui
-			end
-		end
-	end)
-end
 return Effects
