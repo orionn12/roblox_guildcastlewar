@@ -148,6 +148,13 @@ do
 					"戦場: ギルドの画像が全ギルド共通の盾の絵になっていない"
 				)
 				check(plate and not plate:FindFirstChild("GuildName"), "戦場: 頭上に重複するギルド名がない")
+				-- 11/21ユーザー指摘：旗が右へ寄ってHPゲージ・キャラと左右がそろわない
+				check(d.Size.X.Offset == d.Size.Y.Offset, `戦場: 頭上の札は旗と同じ真四角（{d.Size.X.Offset}×{d.Size.Y.Offset}）`)
+				check(markLabel.AnchorPoint.X == 0.5 and markLabel.Position.X.Scale == 0.5, "戦場: 旗は札の左右の中央")
+				check(
+					jobLabel.AnchorPoint.X == 1 and jobLabel.AnchorPoint.Y == 1 and math.abs(jobLabel.Size.X.Scale - 0.55) < 1e-4,
+					"戦場: 職業の印は旗の右下の角・大きさは従来どおり"
+				)
 			end
 		end
 	end

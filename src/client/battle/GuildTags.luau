@@ -69,9 +69,9 @@ local function apply(tag: BillboardGui)
 	-- ギルドの画像（#180・2.2）：そのギルドが決めた図柄と色を大きく1つ。画像を登録していれば MarkImage が上に重なる
 	local markLabel = plate:FindFirstChild("Mark") :: TextLabel?
 	if markLabel then
-		-- Keep the job badge in its existing position; only the flag uses a square.
-		markLabel.AnchorPoint = Vector2.new(1, 0)
-		markLabel.Position = UDim2.fromScale(1, 0)
+		-- 旗は札の中央の真四角。職業の印は従来どおり旗の右下の角（大きさも同じ）。
+		markLabel.AnchorPoint = Vector2.new(0.5, 0)
+		markLabel.Position = UDim2.fromScale(0.5, 0)
 		markLabel.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		local image = plate:FindFirstChild("MarkImage")
 		if image and image:IsA("ImageLabel") then
@@ -182,10 +182,10 @@ local function updateTagLod(tag: BillboardGui, camPos: Vector3)
 	--   スマホ（タッチ）：画面が小さく札がキャラを隠すので小さく（元の約6割）
 	--   PC（キーボード・マウス）：元の大きさ
 	--   Xbox（パッド）：離れたテレビで見るので大きめ（元の約1.2倍）
-	local size = if Ui.isTouch()
-		then (if compact then UDim2.fromOffset(40, 28) else UDim2.fromOffset(52, 36))
-		elseif Ui.isGamepad() then (if compact then UDim2.fromOffset(76, 52) else UDim2.fromOffset(104, 72))
-		else (if compact then UDim2.fromOffset(64, 44) else UDim2.fromOffset(88, 60))
+	-- 11/21ユーザー指摘：旗を真四角にした後も札が横長のままだと、旗が右へ寄って頭上のHPゲージやキャラと
+	-- 左右がそろわない。札も旗と同じ真四角（高さは従来のまま）にして、中央に置く。
+	local edge = if Ui.isTouch() then (if compact then 28 else 36) elseif Ui.isGamepad() then (if compact then 52 else 72) else (if compact then 44 else 60)
+	local size = UDim2.fromOffset(edge, edge)
 	tag.Size = size
 	-- 自分のHPバー（頭上・高さ13、パッドでは22。SizeOffset 1.5）のすぐ上に札を置き、重ならないようにする
 	local height = size.Y.Offset
