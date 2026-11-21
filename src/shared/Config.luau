@@ -17,6 +17,8 @@ Config.Presentation = {
 Config.ContentRelease = { items = {} :: { [string]: string }, jobs = {} :: { [string]: string } }
 
 -- プレイス（公開後に実際の PlaceId を入れる。0 のままだと Studio 単独テスト扱い）
+-- 強化鯖（V2）：今は本鯖のID（検査の前提のため）。V2の体験は中身のない仮のプレースで先に作り、
+-- そのIDをここへ入れてからこの版を公開する。本鯖のIDのままV2へ公開しない（公開前に必ず照合する。9章）。
 Config.LobbyPlaceId = 121335238701774
 Config.BattlePlaceId = 102033014751775
 
@@ -25,6 +27,8 @@ Config.BattlePlaceId = 102033014751775
 Config.PaidGachaEnabled = false -- β期間だけ停止。本公開時にtrueへ戻す。無料抽選・購入済みレシートは維持。
 
 Config.Products = {
+	-- 強化鯖（V2）：有料ガチャは止めている（上のPaidGachaEnabled）ので購入画面は出ない。本鯖の有料ガチャを再開する前に、
+	-- V2ではここを0にする（9章）。今0にすると本鯖のレシート処理の検査が通らないため、本鯖の値のまま。
 	GachaOnce = { productId = 3718119482, robux = 10, draws = 1 },
 	GachaEleven = { productId = 3722244880, robux = 100, draws = 11 },
 }
