@@ -27,6 +27,10 @@ local names = {
 	ButtonR1 = "RB",
 	ButtonL2 = "LT",
 	ButtonR2 = "RT",
+	ButtonLB = "LB",
+	ButtonRB = "RB",
+	ButtonLT = "LT",
+	ButtonRT = "RT",
 }
 local cached: { [string]: string } = {}
 local untilAt = 0

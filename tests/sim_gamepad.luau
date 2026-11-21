@@ -27,7 +27,8 @@ ctx.uis.GetStringForKeyCode = function(_, key)
 		ButtonX = "ButtonSquare",
 		ButtonY = "ButtonTriangle",
 	}
-	return if platform == "ps" then ps[key.Name] or key.Name else key.Name
+	local xbox = { ButtonL1 = "ButtonLB", ButtonR1 = "ButtonRB", ButtonL2 = "ButtonLT", ButtonR2 = "ButtonRT" }
+	return if platform == "ps" then ps[key.Name] or key.Name else xbox[key.Name] or key.Name
 end
 ctx.uis.GetConnectedGamepads = function()
 	return {}
