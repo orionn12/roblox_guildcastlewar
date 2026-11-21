@@ -147,6 +147,24 @@ close()
 rt:run(0.3)
 assert(not nav.blocked(), "閉じた窓の入力ロックを解除")
 
+-- PCで説明を開いたままキーボード/別窓へ切り替え、パッドで閉じる。
+press(E.KeyCode.ButtonY)
+local previousSelection = guiService.SelectedObject
+assert(previousSelection ~= nil, "説明を開く前のメニュー選択")
+local switched = ui.frame(screen, {})
+ui.button(switched, "Close", function() end)
+nav.modal(switched, function()
+	-- この隔離枠では、親が消える前に来るネイティブのDestroyingを明示配送する。
+	switched.Destroying:Fire()
+	switched:Destroy()
+end)
+rt:run(0.3)
+ctx.uis.InputBegan:Fire({ KeyCode = E.KeyCode.Q, UserInputType = E.UserInputType.Keyboard }, true)
+rt:run(0.1)
+press(E.KeyCode.ButtonB)
+rt:run(0.3)
+assert(not switched.Parent and guiService.SelectedObject == nil and not nav.blocked(), "入力切替後に窓を閉じても古い選択を復元しない")
+
 local resultScreen = ui.screen("ResultPriority", 30)
 local result = ui.frame(resultScreen, {})
 local resultButton = ui.button(result, "Result", function() end)

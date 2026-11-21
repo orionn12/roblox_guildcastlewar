@@ -156,7 +156,9 @@ function Navigation.modal(root: GuiObject, close: (() -> ())?)
 			table.remove(modals, i)
 		end
 		if wasTop then
-			GuiService.SelectedObject = if m.previous and eligible(m.previous) then m.previous else nil
+			-- 別入力へ切り替えて閲覧を終えた場合、背後の古い選択で移動をロックしない。
+			-- 下の窓が残る場合は、その選択への復帰を維持する。
+			GuiService.SelectedObject = if (browsing or top() ~= nil) and m.previous and eligible(m.previous) then m.previous else nil
 			recover()
 		end
 	end)
