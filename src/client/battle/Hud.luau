@@ -245,7 +245,7 @@ local function buildJobChooser(sets: { { index: number, job: string, label: stri
 			end, {
 				Name = "Set_" .. s.index,
 				LayoutOrder = s.index,
-				Size = UDim2.fromOffset(if Ui.isTouch() then 96 else 114, 40),
+				Size = UDim2.fromOffset(if Ui.layoutTouch() then 96 else 114, 40),
 				TextSize = 12,
 				BackgroundColor3 = if isSel then T.accent else T.panel2,
 				TextColor3 = if isSel then Color3.new(0, 0, 0) else T.text,
@@ -306,7 +306,7 @@ local function addFeed(text: string, color: Color3?)
 	local l = Ui.text(feedList, text, {
 		-- コントローラー表示は文字が大きく、英語の名前（守備兵の職業など）が1行に入らないので2行まで折り返す。
 		Size = UDim2.new(1, 0, 0, if Ui.isGamepad() then 56 else 20),
-		TextXAlignment = if Ui.isTouch() then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
+		TextXAlignment = if Ui.layoutTouch() then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right,
 		TextSize = 14,
 		Font = T.bold,
 		TextColor3 = color or T.text,
@@ -939,7 +939,7 @@ local function toggleHelp()
 		Name = "HelpModal",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(0, if Ui.isTouch() then 320 else 440, 0, if Ui.isTouch() then 250 else 280),
+		Size = UDim2.new(0, if Ui.layoutTouch() then 320 else 440, 0, if Ui.layoutTouch() then 250 else 280),
 		BackgroundColor3 = Color3.fromRGB(20, 22, 32),
 		ZIndex = 50,
 	})
@@ -971,7 +971,10 @@ local function toggleHelp()
 		ZIndex = 52,
 	})
 
-	local bodyText = if Ui.isGamepad() then L("help.guidePad") elseif Ui.isTouch() then L("help.guideTouch") else L("help.guidePc")
+	local bodyText = if Ui.isGamepad()
+		then require(game.ReplicatedStorage.ClientCommon.PadHints).text("help.guidePad")
+		elseif Ui.isTouch() then L("help.guideTouch")
+		else L("help.guidePc")
 	Ui.text(modal, bodyText, {
 		Position = UDim2.new(0, 14, 0, 42),
 		Size = UDim2.new(1, -28, 1, -88),
@@ -1121,7 +1124,7 @@ function Hud.start()
 	-- 左上：この試合で入ったお金と戦功
 
 	-- 味方ギルドメンバーのヘルスフレーム（C-49）
-	local compactAllies = Ui.isTouch()
+	local compactAllies = Ui.layoutTouch()
 	allyFrame = Ui.frame(gui, {
 		Name = "AllyFrames",
 		AnchorPoint = if compactAllies then Vector2.new(0.5, 1) else Vector2.zero,
@@ -1159,16 +1162,16 @@ function Hud.start()
 	feedList = Ui.frame(gui, {
 		Name = "FeedList",
 		-- PC は左下（右下は技ボタン）。スマホは左上
-		AnchorPoint = if Ui.isTouch() then Vector2.new(0, 0) else Vector2.new(0, 1),
-		Position = if Ui.isTouch() then UDim2.new(0, 10, 0, 118) else UDim2.new(0, 10, 1, -12),
-		Size = UDim2.new(0, if Ui.isTouch() then 240 else 280, 0, if Ui.isTouch() then 88 elseif Ui.isGamepad() then 210 else 150),
+		AnchorPoint = if Ui.layoutTouch() then Vector2.new(0, 0) else Vector2.new(0, 1),
+		Position = if Ui.layoutTouch() then UDim2.new(0, 10, 0, 118) else UDim2.new(0, 10, 1, -12),
+		Size = UDim2.new(0, if Ui.layoutTouch() then 240 else 280, 0, if Ui.layoutTouch() then 88 elseif Ui.isGamepad() then 210 else 150),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 	})
 	Ui.list(feedList, 2)
 
 	-- スマホは左の戦功一覧・右のミニマップに重ならない幅に収め、長い文（英語など）は縮めて折り返す
-	local touch = Ui.isTouch()
+	local touch = Ui.layoutTouch()
 	banner = Ui.text(gui, "", {
 		Name = "Banner",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1187,24 +1190,28 @@ function Hud.start()
 	bannerLimit.Parent = banner
 	-- 出撃前の操作の案内（設計書 4.10：新規プレイヤーの導入）
 	-- 下の中央（キャラに重ねない。2026-10-08 に自分の HP を頭の上へ移したので空いた場所）
-	hintLabel = Ui.text(gui, if Ui.isTouch() then L("hint.touch") elseif Ui.isGamepad() then L("hint.pad") else L("hint.pc"), {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -16),
-		-- コントローラーの英語の案内は3行になるので3行分の高さにする。
-		Size = UDim2.new(0.8, 0, 0, if Ui.isGamepad() then 108 else 48),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextSize = 15,
-		Font = T.bold,
-		TextStrokeTransparency = 0.3,
-		Visible = false,
-	})
+	hintLabel = Ui.text(
+		gui,
+		if Ui.isTouch() then L("hint.touch") elseif Ui.isGamepad() then require(game.ReplicatedStorage.ClientCommon.PadHints).text("hint.pad") else L("hint.pc"),
+		{
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -16),
+			-- コントローラーの英語の案内は3行になるので3行分の高さにする。
+			Size = UDim2.new(0.8, 0, 0, if Ui.isGamepad() then 108 else 48),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextSize = 15,
+			Font = T.bold,
+			TextStrokeTransparency = 0.3,
+			Visible = false,
+		}
+	)
 	respawnLabel = Ui.text(gui, "", {
 		Name = "RespawnLabel",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.37),
-		Size = UDim2.new(0.84, 0, 0, if Ui.isTouch() then 106 else 120),
+		Size = UDim2.new(0.84, 0, 0, if Ui.layoutTouch() then 106 else 120),
 		TextXAlignment = Enum.TextXAlignment.Center,
-		TextSize = if Ui.isTouch() then 18 else 24,
+		TextSize = if Ui.layoutTouch() then 18 else 24,
 		TextWrapped = true,
 		TextStrokeTransparency = 0.4,
 		Font = T.bold,
@@ -1212,8 +1219,8 @@ function Hud.start()
 	})
 	respawnLabel.TextScaled = true
 	local deathTextLimit = Instance.new("UITextSizeConstraint")
-	deathTextLimit.MinTextSize = if Ui.isTouch() then 16 else 20
-	deathTextLimit.MaxTextSize = if Ui.isTouch() then 18 else 24
+	deathTextLimit.MinTextSize = if Ui.layoutTouch() then 16 else 20
+	deathTextLimit.MaxTextSize = if Ui.layoutTouch() then 18 else 24
 	deathTextLimit.Parent = respawnLabel
 	jobChooser = Ui.frame(gui, {
 		Name = "JobChooser",
@@ -1225,7 +1232,7 @@ function Hud.start()
 		Visible = false,
 	})
 	local jobLayout = Instance.new("UIGridLayout")
-	jobLayout.CellSize = UDim2.fromOffset(if Ui.isTouch() then 84 else 104, 36)
+	jobLayout.CellSize = UDim2.fromOffset(if Ui.layoutTouch() then 84 else 104, 36)
 	jobLayout.CellPadding = UDim2.fromOffset(6, 6)
 	jobLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	jobLayout.Parent = jobChooser
@@ -1238,8 +1245,8 @@ function Hud.start()
 		Name = "SpectateBar",
 		AnchorPoint = Vector2.new(0.5, 0),
 		-- スマホは右下の技のボタンにかからないよう、味方の枠と同じく少し左へ
-		Position = UDim2.new(0.5, if Ui.isTouch() then -40 else 0, 0.45, 76),
-		Size = UDim2.new(0, if Ui.isTouch() then 320 else 380, 0, 34),
+		Position = UDim2.new(0.5, if Ui.layoutTouch() then -40 else 0, 0.45, 76),
+		Size = UDim2.new(0, if Ui.layoutTouch() then 320 else 380, 0, 34),
 		BackgroundColor3 = Color3.fromRGB(20, 22, 32),
 		BackgroundTransparency = 0.2,
 		Visible = false,
@@ -1301,6 +1308,9 @@ function Hud.start()
 		if now - lastAllyUpdate >= 0.25 then
 			lastAllyUpdate = now
 			updateAllies()
+			hintLabel.Text = if Ui.isGamepad()
+				then require(game.ReplicatedStorage.ClientCommon.PadHints).text("hint.pad")
+				else L(if Ui.isTouch() then "hint.touch" else "hint.pc")
 		end
 		if state.endsAt then
 			timerLabel.Text = if state.phase == "rooms" then "" else Ui.formatTime(state.endsAt - now)

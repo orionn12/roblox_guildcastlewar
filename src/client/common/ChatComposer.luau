@@ -149,7 +149,7 @@ function Composer.start(gui: ScreenGui)
 			local color = if kind == "public" or kind == nil then Color3.new(1, 1, 1) else Color3.fromRGB(110, 240, 135)
 			target.TextColor3, border.Color = color, color
 			-- 11/18ユーザー指示：入力欄は案内の文字を出さず空白のままにする。
-			hint.Text = Locale.t("chat.padComposeSend")
+			require(script.Parent.PadHints).render(hint, "chat.padComposeSend", { Enum.KeyCode.ButtonX })
 			hint.Visible = allowed and Ui.isGamepad()
 			box.PlaceholderText = ""
 			box.Visible = allowed

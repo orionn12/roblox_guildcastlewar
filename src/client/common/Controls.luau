@@ -82,7 +82,7 @@ local enabled = true -- ロビーでは練習場の中だけ有効にする
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
 local ALT_KEYS = { Enum.KeyCode.Q, Enum.KeyCode.E, Enum.KeyCode.R, Enum.KeyCode.F }
 local PAD = { Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1, Enum.KeyCode.ButtonL2, Enum.KeyCode.ButtonR2 }
-local PAD_LABEL = { "LB/L1", "RB/R1", "LT/L2", "RT/R2" }
+local PadHints = require(script.Parent.PadHints)
 -- 技の種類は短い文字で表す（記号はフォントに無いことがあるので）。文字は翻訳表の kind.*
 
 local function root(): BasePart?
@@ -258,8 +258,9 @@ end
 
 -- スマホの技ボタン（右下 2 列）の横幅。ほかのボタンをその左に並べるのに使う
 local function clusterSize(): (number, number, number)
-	local base = if Ui.isTouch() then 66 elseif Ui.isGamepad() then 94 else 72
-	return math.floor(base * buttonScale()), if Ui.isTouch() then 8 else 14, if Ui.isTouch() then 12 else 18
+	local compact = Ui.layoutTouch()
+	local base = if compact then 66 elseif Ui.isGamepad() then 94 else 72
+	return math.floor(base * buttonScale()), if compact then 8 else 14, if compact then 12 else 18
 end
 
 -- 右下の技ボタンのかたまりの高さ（ミニマップなどを重ねないため）
@@ -274,7 +275,7 @@ function Controls.touchClusterWidth(): number
 end
 
 local function layoutButtons()
-	local touch = Ui.isTouch()
+	local touch = Ui.layoutTouch()
 	local size, gap, margin = clusterSize()
 	for slot, b in buttons do
 		-- 右下に 2 列 × 2 段（2026-10-08 ユーザー指示：PC もスマホと同じく右下）
@@ -295,7 +296,7 @@ local function layoutButtons()
 	end
 	local hint = mouseHint
 	if hint then
-		hint.Visible = not touch and next(buttons) ~= nil
+		hint.Visible = (Ui.isGamepad() or not touch) and next(buttons) ~= nil
 		hint.Text = Locale.t(if Ui.isGamepad() then "controls.padHint" else "controls.mouseHint")
 		hint.Position = UDim2.new(1, -margin, 1, -(margin + 2 * (size + gap + 16) + 6))
 		-- コントローラー表示は文字が大きく、英語の案内は2行に折り返すので2行分の高さにする。
@@ -447,7 +448,7 @@ local function rebuild()
 				})
 				Ui.corner(badge, 999)
 				Ui.stroke(badge, Color3.fromRGB(90, 60, 24), 1.5)
-				Ui.text(badge, if Ui.isGamepad() then PAD_LABEL[slot] else tostring(slot), {
+				Ui.text(badge, if Ui.isGamepad() then PadHints.name(PAD[slot]) else tostring(slot), {
 					Name = "KeyLabel",
 					Size = UDim2.fromScale(1, 1),
 					TextXAlignment = Enum.TextXAlignment.Center,
@@ -634,7 +635,7 @@ function Controls.start()
 				icon.Visible = Ui.isGamepad() and icon.Image ~= ""
 			end
 			if label then
-				label.Text = if Ui.isGamepad() then PAD_LABEL[slot] else tostring(slot)
+				label.Text = if Ui.isGamepad() then PadHints.name(PAD[slot]) else tostring(slot)
 				label.TextSize = if Ui.isGamepad() then 13 else 13
 				label.Visible = not (icon and icon.Visible)
 			end

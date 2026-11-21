@@ -84,5 +84,12 @@ function InputMode.icon(key: Enum.KeyCode): string
 	return if ok then value else ""
 end
 
+function InputMode.keyString(key: Enum.KeyCode): string
+	local ok, value = pcall(function()
+		return UIS:GetStringForKeyCode(key)
+	end)
+	return if ok and typeof(value) == "string" and value ~= "" then value else key.Name
+end
+
 InputMode.start()
 return InputMode

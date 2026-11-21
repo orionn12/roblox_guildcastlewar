@@ -10,6 +10,7 @@ local LocalizationService = game:GetService("LocalizationService")
 local Locale = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Locale"))
 local ClientSettings = require(script.Parent.ClientSettings)
 local InputMode = require(script.Parent.InputMode)
+local PadHints = require(script.Parent.PadHints)
 local Navigation = require(script.Parent.GamepadNavigation)
 
 local Ui = {}
@@ -71,7 +72,7 @@ function Ui.setupScreen()
 	Navigation.start()
 	if not Ui.playerGui():FindFirstChild("ControllerGuide") then
 		local guide = Ui.screen("ControllerGuide", 1)
-		local label = Ui.text(guide, Locale.t("controls.padMenu"), {
+		local label = Ui.text(guide, PadHints.text("controls.padMenu"), {
 			Name = "ControllerMenuHint",
 			-- 11/18：右上は招待/Plus/地図が並ぶので、ロビーも戦場も左下に置く（一行チャットはこの右から）。
 			AnchorPoint = Vector2.new(0, 1),
@@ -92,12 +93,24 @@ function Ui.setupScreen()
 		textLimit.Parent = label
 		local function refreshGuide()
 			guide.Enabled = true
-			label.Text = Locale.t(if Ui.isGamepad() then "controls.padMenu" elseif Ui.isTouch() then "controls.touchMenu" else "controls.pcMenu")
+			PadHints.render(
+				label,
+				if Ui.isGamepad() then "controls.padMenu" elseif Ui.isTouch() then "controls.touchMenu" else "controls.pcMenu",
+				if Ui.isGamepad() then { Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonX } else nil
+			)
 			label.Size = UDim2.fromOffset(if Ui.isTouch() then 165 else 230, if Ui.isTouch() then 48 else 100)
 		end
 		refreshGuide()
 		InputMode.Changed:Connect(refreshGuide)
 		ClientSettings.Changed:Connect(refreshGuide)
+		task.spawn(function()
+			while label.Parent do
+				if Ui.isGamepad() then
+					refreshGuide()
+				end
+				task.wait(0.5)
+			end
+		end)
 	end
 	pcall(function()
 		local gui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
@@ -141,6 +154,12 @@ end
 
 function Ui.isGamepad(): boolean
 	return InputMode.get() == "gamepad"
+end
+
+-- 入力機器を替えても、スマホの寸法/配置はスマホのままにする。
+function Ui.layoutTouch(): boolean
+	local input = game:GetService("UserInputService")
+	return Ui.isTouch() or (input.TouchEnabled and (not input.KeyboardEnabled or Ui.viewportSize(workspace.CurrentCamera :: Camera).Y <= 600))
 end
 
 Ui.modal = Navigation.modal

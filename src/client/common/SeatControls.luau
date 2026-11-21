@@ -99,11 +99,12 @@ function Controls.start()
 			jump.Visible = false
 		end
 		local key = if InputMode.get() == "gamepad" then "seat.pad" elseif InputMode.get() == "touch" then "seat.stand" else "seat.keyboard"
-		local label = Locale.t(key)
+		local label = require(script.Parent.PadHints).text(key)
 		if label ~= last then
 			last = label
 			button.Text = label
 		end
+		require(script.Parent.PadHints).render(button, key, if InputMode.get() == "gamepad" then { Enum.KeyCode.ButtonA } else nil)
 	end)
 	Input.InputBegan:Connect(function(input, processed)
 		if processed then

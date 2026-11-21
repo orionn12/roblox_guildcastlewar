@@ -20,6 +20,15 @@ ctx.uis.MouseEnabled = platform == "pc"
 ctx.uis.GetImageForKeyCode = function(_, key)
 	return "rbxasset://pad/" .. platform .. "/" .. key.Name
 end
+ctx.uis.GetStringForKeyCode = function(_, key)
+	local ps = {
+		ButtonA = "ButtonCross",
+		ButtonB = "ButtonCircle",
+		ButtonX = "ButtonSquare",
+		ButtonY = "ButtonTriangle",
+	}
+	return if platform == "ps" then ps[key.Name] or key.Name else key.Name
+end
 ctx.uis.GetConnectedGamepads = function()
 	return {}
 end
@@ -86,6 +95,25 @@ local icon = ctx.playerGui:FindFirstChild("PadKeyIcon", true)
 assert(icon and icon.Visible and string.find(icon.Image, platform, 1, true), "機器が返すパッドアイコンを表示")
 assert(icon.Parent.Visible, "タッチで開始しても、接続したパッドの操作札が表示される")
 
+local hints = rt:require(ctx, rep.ClientCommon.PadHints)
+local composeHint = hints.text("chat.padComposeSend")
+assert(composeHint:find(if platform == "ps" then "□" else "X", 1, true), "接続機器だけのチャットボタン名")
+assert(not composeHint:find("/", 1, true) and not composeHint:find("{", 1, true), "他機種のボタン名と未展開引数を残さない")
+assert(hints.text("hint.pad"):find(if platform == "ps" then "L1/R1/L2/R2" else "LB/RB/LT/RT", 1, true), "肩の案内も接続機器の表記だけを使う")
+assert(ui.layoutTouch() == (platform == "phone"), "パッドへ切り替えても画面配置は元の端末のまま")
+if platform == "phone" then
+	local viewport = rt.workspace.CurrentCamera.ViewportSize
+	rt.workspace.CurrentCamera.ViewportSize = roblox.Vector2.new(733, 391)
+	ctx.uis.KeyboardEnabled = true
+	assert(ui.layoutTouch(), "スマホ寸法はキーボード併用・Studioエミュレーターでも維持")
+	ctx.uis.KeyboardEnabled = false
+	rt.workspace.CurrentCamera.ViewportSize = viewport
+end
+local guideIcon = ctx.playerGui:FindFirstChild("HintIcon_ButtonX", true)
+assert(
+	guideIcon and guideIcon.Image:find(platform, 1, true) and not guideIcon.Active and not guideIcon.Selectable,
+	"案内の純正パッド画像は機器別・操作対象外"
+)
 local screen = ui.screen("PadMenus", 10)
 local board = ui.button(screen, "Board", function() end, { Name = "Bar_board" })
 press(E.KeyCode.ButtonY)

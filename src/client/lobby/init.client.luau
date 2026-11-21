@@ -179,8 +179,8 @@ barLayout.Parent = bar
 local function fitBar()
 	local viewport = Ui.viewportSize(workspace.CurrentCamera)
 	local tuning = Config.Presentation.LobbyMenu
-	local maxSide = if Ui.isTouch() then tuning.TouchMaxSide elseif Ui.isGamepad() then 92 else 76
-	local minSide = if Ui.isTouch() then 44 else 40
+	local maxSide = if Ui.layoutTouch() then tuning.TouchMaxSide elseif Ui.isGamepad() then 92 else 76
+	local minSide = if Ui.layoutTouch() then 44 else 40
 	-- 11/18ユーザー指示：招待を上のバーの横へ上げ、Plusの下から右下までを2列で埋める。
 	-- 高さが足りず押せる大きさを保てない画面だけ3列・4列へ戻す。
 	local top = 4 + (if plus.Visible then plus.Size.Y.Offset + 6 else 0)
@@ -282,7 +282,7 @@ local function refreshFlag(guild: any)
 	require(Shared.GuildMarkVisual).apply(crest, if mark then mark.symbol else 1)
 end
 local function fitHeader()
-	local phone = Ui.isTouch()
+	local phone = Ui.layoutTouch()
 	-- 右横に招待ボタン（コントローラーでは幅168）を置く余白を残す。
 	top.Size = UDim2.new(1, if Ui.isGamepad() then -204 else -168, 0, if phone then 36 else 44)
 	limit.MaxSize = Vector2.new(if phone then 620 else 980, if phone then 36 else 44)

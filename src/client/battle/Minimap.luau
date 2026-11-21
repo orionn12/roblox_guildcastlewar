@@ -51,7 +51,7 @@ local cellFrames: { [string]: Frame } = {}
 -- 1マスの大きさ。城が広い（縦12マス）ので、画面の高さに収まるよう小さくする（右下の設定・定型文のボタンに重ねない）
 local HudLayout = require(game:GetService("ReplicatedStorage").ClientCommon.BattleHudLayout)
 local function getCellSize(): number
-	local base = if Ui.isTouch() then 12 else 18
+	local base = if Ui.layoutTouch() then 12 else 18
 	local d = dims
 	if not d then
 		return base
