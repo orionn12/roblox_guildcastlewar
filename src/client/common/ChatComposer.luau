@@ -117,6 +117,12 @@ function Composer.start(gui: ScreenGui)
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.ContextActionPriority.High.Value + 25, Enum.KeyCode.ButtonX)
 	Input.InputBegan:Connect(function(input, processed)
+		-- PC＋パッドでは画面キーボードが開かず、BだけではFocusLostが来ない。
+		-- 入力中はprocessedでも受け取り、自分の欄だけを取り消す（本文は保持）。
+		if input.KeyCode == Enum.KeyCode.ButtonB and box:IsFocused() then
+			finishEditing()
+			return
+		end
 		if processed or not allowed or not row.Visible or Ui.inputBlocked() or Input:GetFocusedTextBox() then
 			return
 		end

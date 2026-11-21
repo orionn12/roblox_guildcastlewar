@@ -193,7 +193,9 @@ box.Text = "controller chat"
 press(E.KeyCode.DPadRight)
 assert(#rt.chatSends == 0, "画面キーボード内の右は送信に使わない")
 guiService.SelectedObject = box
-rt:setFocus(box, false, false)
+-- PCは画面キーボードが出ず、BでもエンジンがFocusLostを発火しない。
+press(E.KeyCode.ButtonB)
+assert(not box:IsFocused(), "processed扱いのBでも入力欄自身のフォーカスを解除")
 assert(guiService.SelectedObject == nil and not ui.inputBlocked(), "取消したら選択も入力ロックも解除")
 press(E.KeyCode.DPadRight)
 rt:run(0.1)
