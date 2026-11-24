@@ -9,10 +9,11 @@ if require("@lune/process").args[1] == "before" then
 end
 rt.requireInstance(rt.game.ReplicatedStorage.Shared.Net).setup()
 local match = rt.requireInstance(rt.game.ServerScriptService.Battle.MatchService)
-local present, ended = true, false
-local mode = require("@lune/process").args[1]
+local present, ended, humans = true, false, 0
+local args = require("@lune/process").args
+local mode = if args[1] == "before" then args[2] else args[1]
 match.soldierTeams = function()
-	return if present then { { id = "tmp_A", name = "Expedition Corps", color = R.Color3.fromRGB(200, 60, 60), humans = 0 } } else {}
+	return if present then { { id = "tmp_A", name = "Expedition Corps", color = R.Color3.fromRGB(200, 60, 60), humans = humans } } else {}
 end
 match.humanTeams = function()
 	return {}
@@ -58,6 +59,8 @@ combat.start({
 rt.services.Players.CreateHumanoidModelFromDescription = function(...)
 	if mode == "end" then
 		ended = true
+	elseif mode == "join" then
+		humans = 5 -- 生成を待つ間に人だけで定員を満たす。
 	else
 		present = false -- 生成を待つ間に、受け入れギルドとの統合が確定する。
 	end
@@ -65,8 +68,10 @@ rt.services.Players.CreateHumanoidModelFromDescription = function(...)
 end
 local bots = rt.requireInstance(rt.game.ServerScriptService.Battle.BotService)
 bots.reconcile()
+-- 次の調整処理が誤生成を片付ける前に確認する。
+assert(#combat.allEntities() == 0, "生成中の統合・満員・試合終了を最初のreconcileで検出し、兵士を登録しない")
 bots.reconcile()
 assert(resurrected == 0, "生成待ちの間に統合された兵団をensureGuildで復活させない")
 assert(#combat.allEntities() == 0, "統合済み陣営の兵士を後から登録しない")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-print("PASS アバター生成と兵団統合の競合で旧陣営を復活させない")
+print("PASS アバター生成中の統合・満員・試合終了で不要な兵士を一度も登録しない")

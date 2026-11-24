@@ -26,6 +26,7 @@ done
 "$T/lune" run tests/sim_corps_owner.luau expedition
 "$T/lune" run tests/sim_corps_spawn_race.luau
 "$T/lune" run tests/sim_corps_spawn_race.luau end
+"$T/lune" run tests/sim_corps_spawn_race.luau join
 "$T/lune" run tests/sim_auto_launch.luau
 "$T/lune" run tests/sim_sortie_race.luau
 "$T/lune" run tests/sim_merge_score.luau
