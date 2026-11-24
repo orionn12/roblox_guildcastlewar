@@ -17,6 +17,15 @@ for EnglishDevice in pc phone pad; do
 done
 "$T/lune" run tests/sim_chat_bubble_visibility.luau
 "$T/lune" run tests/sim_auto_match.luau
+"$T/lune" run tests/sim_corps.luau fortress
+"$T/lune" run tests/sim_corps.luau expedition
+"$T/lune" run tests/sim_battle_start.luau
+"$T/lune" run tests/sim_soldier_targets.luau
+"$T/lune" run tests/sim_corps_load.luau
+"$T/lune" run tests/sim_corps_owner.luau fortress
+"$T/lune" run tests/sim_corps_owner.luau expedition
+"$T/lune" run tests/sim_corps_spawn_race.luau
+"$T/lune" run tests/sim_corps_spawn_race.luau end
 "$T/lune" run tests/sim_auto_launch.luau
 "$T/lune" run tests/sim_sortie_race.luau
 "$T/lune" run tests/sim_merge_score.luau

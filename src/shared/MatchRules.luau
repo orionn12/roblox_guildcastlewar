@@ -111,10 +111,9 @@ function MatchRules.canJoinAs(battle: BattleInfo, target: string): (boolean, str
 	if not temp then
 		return false, "join.noFlag"
 	end
-	if battle.totalPlayers > Config.Server.NewTeamJoinLimit then
-		return false, "join.newTeamClosed"
-	end
-	return true, nil
+	-- Both corps are created at match setup. A missing ID was replaced by a
+	-- guild; a delayed legacy ticket must not resurrect it.
+	return false, "join.noFlag"
 end
 
 -- 臨時チームIDは tmp_ 接頭辞で識別。通常ギルド・同盟は20人、臨時は10人。

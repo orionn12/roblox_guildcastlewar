@@ -19,6 +19,40 @@ local rail = R.Instance.new("Part")
 rail.Name, rail.Size, rail.CFrame = "LowCanalRail", R.Vector3.new(0.5, 2.5, 16), R.CFrame.new(0, 1.25, 80)
 rail.Anchored, rail.CanCollide, rail.Parent = true, true, railings
 local navigation = rt.requireInstance(rt.game.ServerScriptService.Battle.BotNavigation)
+do
+	local floors = R.Instance.new("Folder")
+	floors.Name, floors.Parent = "Floors", castle
+	local floor = R.Instance.new("Part")
+	floor.Size, floor.CFrame, floor.Anchored = R.Vector3.new(60, 2, 60), R.CFrame.new(100, -1, 0), true
+	floor.Parent = floors
+	local high = R.Instance.new("Folder")
+	high.Name, high.Parent = "HighGrounds", castle
+	local platform = R.Instance.new("Part")
+	platform.Size, platform.CFrame, platform.Anchored = R.Vector3.new(16, 6, 16), R.CFrame.new(100, 3, 20), true
+	platform.Parent = high
+	local descending = navigation.groundGoal(R.Vector3.new(100, 9, 20), R.Vector3.new(110, 9, 0))
+	local ascending = navigation.groundGoal(R.Vector3.new(110, 3, 0), R.Vector3.new(100, 3, 20))
+	assert(descending.Y == 3, "高台から地上へ向かう目的地を空中に残さない")
+	assert(ascending.Y == 9, "地上から高台へは実際の高台の床に合わせる")
+	floors:Destroy()
+	high:Destroy()
+end
+do
+	local state, calls = {}, 0
+	local function nextCell()
+		calls += 1
+		return R.Vector3.new(24, 3, 40)
+	end
+	local held = navigation.checkpoint(state, "entrance:left", R.Vector3.new(-24, 3, 40), nextCell)
+	local detour = navigation.checkpoint(state, "entrance:left", R.Vector3.new(0, 3, 20), function()
+		error("Crossing a neighbouring maze cell must not reverse the unfinished checkpoint")
+	end)
+	assert(detour == held and calls == 1, "迂回で別のマスへ出ても中継点を維持する")
+	navigation.checkpoint(state, "entrance:left", held, nextCell)
+	assert(calls == 2, "中継点へ到着してから次のマスを選ぶ")
+	navigation.checkpoint(state, "entrance:right", R.Vector3.new(0, 3, 20), nextCell)
+	assert(calls == 3, "攻守/入口の変更時は新しい目標へ切り替える")
+end
 for _, dir in { 1, -1 } do
 	local from = R.Vector3.new(-24 * dir, 3, 0)
 	local goal = R.Vector3.new(24 * dir, 3, 0)

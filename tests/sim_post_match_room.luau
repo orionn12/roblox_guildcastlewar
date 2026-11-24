@@ -47,7 +47,7 @@ for _, rows in { result.board, result.ranking } do
 		end
 	end
 end
--- 11/11 Claude（A/B実機v155/v156）：ロビーの結果画面で臨時ギルドが「A」とだけ出ていた。戦場の画面と同じ「臨時ギルドA」にする
+-- 11/24：旧保存名Aも、現在の兵団名へ翻訳する。ユーザーのギルド名は翻訳しない。
 local ctx = rt:createClient(a)
 local panel = rt:require(ctx, rt.game:GetService("ReplicatedStorage").ClientCommon.MatchResultPanel)
 local screen = roblox.Instance.new("ScreenGui")
@@ -64,7 +64,7 @@ for _, item in screen:GetDescendants() do
 	end
 end
 local joined = table.concat(texts, "\n")
-assert(string.find(joined, "臨時ギルドA", 1, true), "結果画面の順位・城主は臨時ギルドAと出す\n" .. joined)
+assert(string.find(joined, "遠征兵団", 1, true), "結果画面の順位・城主は遠征兵団と出す\n" .. joined)
 assert(not string.find(joined, "臨時ギルドテスト用", 1, true) and string.find(joined, "テスト用", 1, true), "通常のギルド名はそのまま")
 screen:Destroy()
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))

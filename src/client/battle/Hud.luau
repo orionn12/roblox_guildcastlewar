@@ -41,6 +41,7 @@ local ownerLabel: TextLabel
 local topGui: ScreenGui
 local feedList: Frame
 local banner: TextLabel
+local battleStartMark: TextLabel?
 local respawnLabel: TextLabel
 local hintLabel: TextLabel
 local respawnAt = 0
@@ -272,6 +273,9 @@ local function flagName(g: { [string]: any }): string
 end
 
 local function showBanner(text: string, color: Color3?)
+	if battleStartMark then
+		battleStartMark.Visible = false
+	end
 	banner.Text = text
 	banner.TextColor3 = color or T.accent
 	banner.TextTransparency = 0
@@ -846,13 +850,34 @@ local function onFeed(d: { [string]: any })
 		showBanner(bannerText, bannerColor)
 		addFeed(L("feed.capture", { by = d.by, guild = d.guild }), bannerColor)
 		triggerCaptureFlash(bannerColor)
-		Fx.play("rbxasset://sounds/electronicpingshort.wav", 0.9, if isMyGuild then 0.6 else 0.8)
 	elseif d.t == "announce" then
 		local msgText = Locale.msg(if d.args then { key = d.key, args = d.args } else d.key or d.text)
 		local bannerColor = if d.key == "announce.time10Sec" then T.bad else T.accent
 		showBanner(msgText, bannerColor)
 		addFeed(msgText, bannerColor)
-		Fx.play("rbxasset://sounds/electronicpingshort.wav", 0.7)
+		if d.key == "announce.start" then
+			if not battleStartMark then
+				battleStartMark = Ui.text(banner, "⚔️", {
+					Name = "BattleStartMark",
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.new(0.5, 0, 0, -8),
+					Size = UDim2.fromOffset(72, 72),
+					TextSize = 60,
+					Active = false,
+					Selectable = false,
+				})
+			end
+			local mark = battleStartMark :: TextLabel
+			mark.Visible = true
+			task.delay(2.8, function()
+				mark.Visible = false
+			end)
+			local sfx = require(game.ReplicatedStorage.ClientCommon.Sfx)
+			sfx.play("battleStart", { steady = true, waitLoaded = true })
+			sfx.play("thud", { steady = true, waitLoaded = true, volume = 0.6, pitch = 0.75, cut = 0.7 })
+		else
+			Fx.play("rbxasset://sounds/electronicpingshort.wav", 0.7)
+		end
 	elseif d.t == "respawn" then
 		respawnAt = d.at
 		buildJobChooser(d.sets, d.activeSet)
@@ -999,6 +1024,26 @@ local function toggleHelp()
 end
 
 function Hud.start()
+	-- 入場・カウントダウン中に開戦音を先読みする。
+	task.spawn(function()
+		local sfx = require(game.ReplicatedStorage.ClientCommon.Sfx)
+		local ids = { "rbxassetid://" .. sfx.Library.battleStart.id, "rbxassetid://" .. sfx.Library.thud.id }
+		local sounds = {}
+		for _, id in ids do
+			local sound = Instance.new("Sound")
+			sound.Name = "BattleOpeningPreload"
+			sound.SoundId = id
+			local service = game:GetService("SoundService")
+			sound.Parent = if typeof(service) == "Instance" then service else workspace
+			table.insert(sounds, sound)
+		end
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync(sounds)
+		end)
+		for _, sound in sounds do
+			sound:Destroy()
+		end
+	end)
 	require(game.ReplicatedStorage.ClientCommon.ChatOverlay).start()
 	game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
 		if who and who ~= player then

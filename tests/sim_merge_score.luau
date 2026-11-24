@@ -44,7 +44,7 @@ local state = fired[#fired] and fired[#fired].args[1]
 assert(state and state.guilds, "盤面の状態が送られる")
 local guard = 0
 for _, g in state.guilds do
-	if g.id == "CASTLE_GUARD" then
+	if g.id == "tmp_B" then
 		guard = g.points
 	end
 end

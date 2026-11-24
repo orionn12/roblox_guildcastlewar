@@ -690,8 +690,15 @@ local function launch(flags: { MatchBridge.Flag })
 		mercenaries = {},
 	}
 	local sourceTargets: { [string]: string } = {}
-	local counts: { [string]: number } = {}
+	local corps = require(game.ReplicatedStorage.Shared.CorpsRules)
+	local counts: { [string]: number } = corps.seed({}, {})
 	local open: { [string]: boolean } = {}
+	info.initialOwner = corps.Defender
+	for _, id in corps.Order do
+		local team = corps.definition(id)
+		info.flags[id] = { name = team.name, color = team.rgb, temporary = true, open = true }
+		open[id] = true
+	end
 	local total = 0
 	local accepted = {}
 	for _, sel in selected do
@@ -708,6 +715,9 @@ local function launch(flags: { MatchBridge.Flag })
 		if choice then
 			if choice.replaces then
 				local old = choice.replaces
+				if info.initialOwner == old then
+					info.initialOwner = choice.guildId
+				end
 				counts[choice.guildId] = (counts[choice.guildId] or 0) + (counts[old] or 0)
 				counts[old], open[old], info.flags[old] = nil, nil, nil
 				for uid, gid in info.members do

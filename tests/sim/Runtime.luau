@@ -597,6 +597,10 @@ function Runtime.new(options)
 		root.Size = Vector3.new(2, 2, 1)
 		root.LocalTransparencyModifier = 0
 		root.CFrame = CFrame.new(0, 3, 0)
+		local torso = Instance.new("Part")
+		torso.Name, torso.Size, torso.CFrame = "UpperTorso", Vector3.new(2, 1.6, 1), root.CFrame
+		torso.LocalTransparencyModifier = 0
+		torso.Parent = model
 		root.Parent = model
 		local head = Instance.new("Part")
 		head.Name = "Head"

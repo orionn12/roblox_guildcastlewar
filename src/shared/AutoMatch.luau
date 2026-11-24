@@ -1,6 +1,7 @@
 --!strict
 -- Server-only decisions, shared by lobby routing and authoritative battle admission.
 local Config = require("./Config")
+local Corps = require("./CorpsRules")
 local AutoMatch = {}
 export type Battle = {
 	remainingSeconds: number,
@@ -12,6 +13,10 @@ export type Battle = {
 }
 export type Choice = { guildId: string, temporary: boolean, replaces: string? }
 function AutoMatch.choose(battle: Battle, guildId: string?, acceptsMercenaries: boolean?, random: ((number) -> number)?, incoming: number?): (Choice?, string?)
+	battle = table.clone(battle)
+	-- Only a new, empty battle creates corps. Never recreate a replaced corps
+	-- when its guild later closes recruitment or loses its last human.
+	battle.flags = if next(battle.flags) == nil then Corps.seed({}, {}) else table.clone(battle.flags)
 	local size = incoming or 1
 	if battle.remainingSeconds <= 0 then
 		return nil, "join.cutoff"
@@ -47,12 +52,9 @@ function AutoMatch.choose(battle: Battle, guildId: string?, acceptsMercenaries: 
 	end
 	local candidates = {}
 	local smallest = math.huge
-	local openGuild = false
+
 	for id, n in battle.flags do
 		if id ~= "CASTLE_GUARD" and (battle.open == nil or battle.open[id] ~= false) then
-			if string.sub(id, 1, 4) ~= "tmp_" then
-				openGuild = true
-			end
 			if n + size <= Config.Match.MaxPerTeam then
 				if n < smallest then
 					smallest, candidates = n, { id }
@@ -61,9 +63,6 @@ function AutoMatch.choose(battle: Battle, guildId: string?, acceptsMercenaries: 
 				end
 			end
 		end
-	end
-	if not openGuild and battle.flags.tmp_A ~= nil and battle.flags.tmp_B == nil then
-		return { guildId = "tmp_B", temporary = true }, nil
 	end
 	if #candidates == 0 then
 		if battle.flags.tmp_A == nil and battle.flags.tmp_B == nil then

@@ -15,14 +15,12 @@ local CombatService = require(game:GetService("ServerScriptService"):WaitForChil
 local MatchService = require(script.Parent.MatchService)
 
 local BotService = {}
-local Rules = require(Shared.DefenderRules)
+local Corps = require(Shared.CorpsRules)
 local GuardAppearance = require(script.Parent.GuardAppearance)
 local Navigation = require(script.Parent.BotNavigation)
 local manual = false
-local hadHumanEnemy = false
-local returnAt = 0
 local previousOwner: string? = nil
-local GUARD = { id = Rules.GuildId, name = "Castle Guard", color = Color3.fromRGB(116, 130, 157) }
+type Side = { id: string, name: string, color: Color3, icon: string?, image: number? }
 
 local SIDES = {
 	{ id = "TEST_A", name = "Test Red", color = Color3.fromRGB(200, 60, 60) },
@@ -45,11 +43,13 @@ type Bot = {
 	strafeSign: number?, -- 戦闘中に回り込む向き（1 か -1）
 	strafeUntil: number?, -- 回り込む向きを変える時刻
 	navigation: Navigation.State?,
+	checkpoint: Navigation.Checkpoint?,
 	patrol: number?,
 	patrolAt: number?,
 	approach: number?,
 	approachDone: boolean?,
 	thinking: boolean?,
+	engagedUntil: number?,
 	lastCell: { number }?,
 	lastEntry: string?,
 }
@@ -97,19 +97,46 @@ local function countSide(side: string): number
 	return n
 end
 
-local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previous: Bot?): boolean
+local function stillNeeded(side: string): boolean
+	local phase = MatchService.getPhase()
+	if phase ~= "running" and phase ~= "countdown" then
+		return false
+	end
+	local humans: number? = nil
+	for _, team in MatchService.soldierTeams() do
+		if team.id == side then
+			humans = team.humans
+			break
+		end
+	end
+	if humans == nil then
+		return false
+	end
+	local existing = 0
+	for _, bot in bots do
+		if bot.side == side then
+			existing += 1
+		end
+	end
+	return existing < Corps.missing(humans)
+end
+
+local function spawnBot(side: Side, deaths: number?, previous: Bot?): boolean
+	if not manual and not stillNeeded(side.id) then
+		return false
+	end
 	if manual and #Players:GetPlayers() + #bots + spawning >= Config.Server.MaxPlayers then
 		return false
 	end
 	MatchService.ensureGuild(side.id, side.name, side.color)
 	counter += 1
 	local jobs = table.clone(Jobs.starterChoices)
-	local desired = Rules.count(MatchService.getOwner(), MatchService.humanTeams())
+	local desired = Corps.missing(MatchService.humanTeams()[side.id] or 0)
 	if desired > 1 then
 		table.insert(jobs, "healer")
 	end
 	local job = if previous then previous.job else jobs[(#bots + spawning) % #jobs + 1]
-	if side.id == Rules.GuildId and desired <= 1 and job == "healer" then
+	if not previous and desired <= 1 and job == "healer" then
 		job = "warrior"
 	end
 	local retained = previous ~= nil and previous.job == job
@@ -119,7 +146,9 @@ local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previous: Bot?)
 	assert(lo, "練習兵の装備")
 	spawning += 1
 	local ok, model = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		local description = Instance.new("HumanoidDescription")
+		description.WidthScale, description.DepthScale, description.HeadScale = 0.75, 0.8, 0.9
+		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 	end)
 	spawning -= 1
 	if not ok or not model then
@@ -127,11 +156,16 @@ local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previous: Bot?)
 		return false
 	end
 	local m = model :: Model
+	-- アバター生成中に統合・満員・試合終了になったら、旧陣営を復活させない。
+	if not manual and not stillNeeded(side.id) then
+		m:Destroy()
+		return false
+	end
 	if manual and #Players:GetPlayers() + #bots >= Config.Server.MaxPlayers then
 		m:Destroy()
 		return false
 	end
-	m.Name = if retained and previous then previous.name else `守備兵{counter}（{Jobs.byId[job].name}）`
+	m.Name = if retained and previous then previous.name else `♟ 兵士{counter}（{Jobs.byId[job].name}）`
 	local guardNumber = if retained and previous then previous.number else counter
 	m:SetAttribute("GuardNumber", guardNumber)
 	local cf = MatchService.spawnCFrameFor(side.id) or CFrame.new(0, 5, 20)
@@ -146,7 +180,7 @@ local function spawnBot(side: typeof(SIDES[1]), deaths: number?, previous: Bot?)
 		"CombatStrength",
 		if workspace:GetAttribute("PrivateDebugOwner") ~= nil then Config.Match.TestDefenderStrength else Config.Match.DefenderStrength
 	)
-	GuardAppearance.apply(m)
+	GuardAppearance.apply(m, side.color, side.icon, side.image)
 	local entity = CombatService.register(m, {
 		player = nil,
 		name = m.Name,
@@ -254,6 +288,14 @@ local function nextWaypoint(map: MapGen.Map, dims: MapGeometry.Dims, from: Vecto
 	return Vector3.new(x, from.Y, z)
 end
 
+local function routeTowards(bot: Bot, map: MapGen.Map, dims: MapGeometry.Dims, pos: Vector3, x: number, y: number, avoidSymbol: boolean?): Vector3?
+	local checkpoint: Navigation.Checkpoint = bot.checkpoint or {}
+	bot.checkpoint = checkpoint
+	return Navigation.checkpoint(checkpoint, `{x}:{y}:{avoidSymbol == true}`, pos, function()
+		return nextWaypoint(map, dims, pos, x, y, avoidSymbol) or (if avoidSymbol then nextWaypoint(map, dims, pos, x, y) else nil)
+	end)
+end
+
 local function patrolGoal(bot: Bot, map: MapGen.Map, dims: MapGeometry.Dims, pos: Vector3, defending: boolean): Vector3
 	local x, z = MapGeometry.cellCenter(dims, map.symbol.x, map.symbol.y)
 	local radius = dims.cellSize * 0.29
@@ -282,7 +324,7 @@ local function patrolGoal(bot: Bot, map: MapGen.Map, dims: MapGeometry.Dims, pos
 	end
 	local gx, gy = MapGeometry.worldToCell(dims, goal.X, goal.Z)
 	local cx, cy = MapGeometry.worldToCell(dims, pos.X, pos.Z)
-	return if gx and gy and (gx ~= cx or gy ~= cy) then nextWaypoint(map, dims, pos, gx, gy) or goal else goal
+	return if gx and gy and (gx ~= cx or gy ~= cy) then routeTowards(bot, map, dims, pos, gx, gy) or goal else goal
 end
 
 local function assaultGoal(bot: Bot, map: MapGen.Map, dims: MapGeometry.Dims, pos: Vector3): Vector3
@@ -312,7 +354,7 @@ local function assaultGoal(bot: Bot, map: MapGen.Map, dims: MapGeometry.Dims, po
 			bot.lastEntry = `{entry[1]}:{entry[2]}`
 		else
 			local x, z = MapGeometry.cellCenter(dims, entry[1], entry[2])
-			return nextWaypoint(map, dims, pos, entry[1], entry[2], true) or nextWaypoint(map, dims, pos, entry[1], entry[2]) or Vector3.new(x, pos.Y, z)
+			return routeTowards(bot, map, dims, pos, entry[1], entry[2], true) or Vector3.new(x, pos.Y, z)
 		end
 	end
 	return patrolGoal(bot, map, dims, pos, false)
@@ -349,7 +391,13 @@ local function think(bot: Bot)
 	local bestD = SIGHT
 	if not inStart then
 		for _, other in CombatService.allEntities() do
-			if other.alive and other.guildId ~= e.guildId and CombatService.canSee(e, other) then
+			local retaliating = e.lastAttacker == other and workspace:GetServerTimeNow() - e.lastAttackedAt <= 10
+			if
+				other.alive
+				and other.guildId ~= e.guildId
+				and (owner == bot.side or other.guildId == owner or retaliating)
+				and CombatService.canSee(e, other)
+			then
 				local otherInStart = MapGeometry.isStartArea(built.dims, other.root.Position.X, other.root.Position.Z)
 				if not (otherInStart and owner ~= other.guildId) then
 					local d = (other.root.Position - pos).Magnitude
@@ -367,6 +415,7 @@ local function think(bot: Bot)
 	local aimAt: Vector3? = nil
 	local moveTo: Vector3? = nil
 	if target then
+		bot.engagedUntil = workspace:GetServerTimeNow() + 3
 		aimAt = target.root.Position
 	elseif owner ~= bot.side then
 		local sp = built.symbolPosition
@@ -374,6 +423,25 @@ local function think(bot: Bot)
 			aimAt = sp
 		end
 		moveTo = assaultGoal(bot, map, built.dims, pos)
+		-- 城へ進む味方に、見通せる近距離で合流する。入口/防衛を放置して追い回さない。
+		if not inStart and not (cx == map.symbol.x and cy == map.symbol.y) then
+			local nearest = 36
+			for _, ally in CombatService.allEntities() do
+				if ally.player and ally.alive and ally.guildId == e.guildId then
+					local ap = ally.root.Position
+					local distance = (ap - pos).Magnitude
+					if
+						distance > 8
+						and distance < nearest
+						and (ap - built.symbolPosition).Magnitude + 8 < (pos - built.symbolPosition).Magnitude
+						and not MapGeometry.isStartArea(built.dims, ap.X, ap.Z)
+						and lineOfSight(pos, ap)
+					then
+						nearest, moveTo = distance, ap + Vector3.new((bot.number % 3 - 1) * 5, 0, 4)
+					end
+				end
+			end
+		end
 	else
 		moveTo = patrolGoal(bot, map, built.dims, pos, true)
 	end
@@ -395,8 +463,8 @@ local function think(bot: Bot)
 				end
 			end
 		end
-		if bestSlot then
-			CombatService.useSkill(e, bestSlot, dir, aimAt)
+		if bestSlot and CombatService.useSkill(e, bestSlot, dir, aimAt) then
+			bot.engagedUntil = workspace:GetServerTimeNow() + 3
 		end
 		-- 近接職は詰め、遠距離職は距離を取る
 		local preferred = if bot.job == "mage" or bot.job == "archer" or bot.job == "gunner" then 30 else 6
@@ -430,6 +498,7 @@ local function think(bot: Bot)
 		local goal = Navigation.safeGoal(pos, moveTo)
 		local waypoint = Navigation.next(nav, pos, goal, workspace:GetServerTimeNow())
 		if (nav.stuck or 0) >= 2 then
+			bot.checkpoint = nil
 			bot.approach, bot.approachDone = (bot.approach or 1) + 1, false
 			bot.patrol, bot.patrolAt = (bot.patrol or 1) + 1, 0
 			nav.stuck, nav.points = 0, nil
@@ -480,51 +549,54 @@ local function removeAt(i: number)
 	end
 end
 
+local function soldierCount(side: string): number
+	local count = 0
+	for _, bot in bots do
+		if bot.side == side then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- 人の入場枠を兵士で消費しない。戦っている余剰兵は戦闘が切れるか死亡してから退場。
+local function engaged(bot: Bot, now: number): boolean
+	-- 共用の無敵エリアで、別陣営が近くにいるだけなら交戦中ではない。
+	return now - bot.entity.lastAttackedAt < 6 or now < (bot.engagedUntil or 0)
+end
+
 function BotService.reconcile()
 	if manual then
 		return
 	end
 	local t = workspace:GetServerTimeNow()
 	local owner = MatchService.getOwner()
-	if previousOwner and owner ~= previousOwner and owner ~= Rules.GuildId then
+	if previousOwner ~= owner then
 		for _, b in bots do
-			local cf = MatchService.spawnCFrameFor(b.side)
-			if cf and b.model.Parent and b.entity.alive then
-				b.model:PivotTo(cf)
-				CombatService.graceMovement(b.model, 2)
-				b.navigation, b.approachDone, b.patrolAt = nil, false, 0
-				b.approach = (b.approach or 1) + 1
-			end
+			b.navigation, b.checkpoint, b.approachDone, b.patrolAt = nil, nil, false, 0
 		end
 	end
 	previousOwner = owner
-	local desired, enemy = Rules.count(MatchService.getOwner(), MatchService.humanTeams())
-	if enemy then
-		hadHumanEnemy, returnAt = true, t + Rules.ReturnDelay
-	elseif hadHumanEnemy then
-		hadHumanEnemy, returnAt = false, t + Rules.ReturnDelay
-	end
-	if MatchService.getOwner() ~= Rules.GuildId and t < returnAt then
-		desired = 0
-	end
 	local phase = MatchService.getPhase()
-	if phase ~= "running" and phase ~= "countdown" then
-		desired = 0
-	end
-	while #bots > desired do
-		local index = #bots
-		if desired == 1 then
-			for i, bot in bots do
-				if bot.job == "healer" then
-					index = i
-					break
-				end
-			end
+	local teams: { [string]: any } = {}
+	if phase == "running" or phase == "countdown" then
+		for _, team in MatchService.soldierTeams() do
+			teams[team.id] = team
 		end
-		removeAt(index)
 	end
 	for i = #bots, 1, -1 do
 		local b = bots[i]
+		local team = teams[b.side]
+		if not team then
+			removeAt(i) -- 兵団の統合、無人になった実ギルド、試合終了。
+			continue
+		end
+		local desired = Corps.missing(team.humans)
+		local total = soldierCount(b.side)
+		if total > desired and (not b.entity.alive or not engaged(b, t)) then
+			removeAt(i)
+			continue
+		end
 		if not b.entity.alive or not b.model.Parent then
 			if not b.respawnAt then
 				local survived = math.floor((t - (b.bornAt or t)) / Config.Match.RespawnSurvivalWindow)
@@ -536,20 +608,29 @@ function BotService.reconcile()
 					)
 			end
 			if t >= b.respawnAt then
-				local deaths = b.deaths
 				removeAt(i)
-				if not spawnBot(GUARD, deaths, b) then
-					table.insert(bots, i, b) -- Retain the same kit while avatar creation is retried.
+				if not spawnBot(team, b.deaths, b) then
+					table.insert(bots, i, b)
 				end
 			end
 		end
 	end
-	while #bots + spawning < desired do
-		if not spawnBot(GUARD) then
-			break
+	local count = 0
+	for _, team in teams do
+		local desired = Corps.missing(team.humans)
+		while soldierCount(team.id) < desired do
+			if not spawnBot(team) then
+				break
+			end
 		end
 	end
-	workspace:SetAttribute("DefenderCount", #bots)
+	for _, b in bots do
+		if b.side == Corps.Defender then
+			count += 1
+		end
+	end
+	workspace:SetAttribute("DefenderCount", count)
+	workspace:SetAttribute("SoldierCount", #bots)
 end
 
 function BotService.start()
@@ -564,7 +645,7 @@ function BotService.start()
 		for i = #bots, 1, -1 do
 			removeAt(i)
 		end
-		returnAt, hadHumanEnemy = 0, false
+		previousOwner = nil
 	end)
 	task.spawn(function()
 		while true do

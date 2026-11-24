@@ -152,7 +152,10 @@ end
 
 -- フラッグの表示名（ギルド未所属の臨時フラッグは「〜の臨時旗」）
 function Locale.flagName(name: string, temporary: boolean?, lang: Lang?, guildId: string?): string
-	if guildId == "CASTLE_GUARD" then
+	if guildId == "tmp_A" or (temporary and (name == "A" or name == "遠征兵団")) then
+		return Locale.t("corps.expedition", nil, lang)
+	end
+	if guildId == "tmp_B" or (temporary and (name == "B" or name == "城塞兵団")) or guildId == "CASTLE_GUARD" then
 		return Locale.t("guard.guildName", nil, lang)
 	end
 	-- 臨時ギルド A〜E（設計書 4.11）は「臨時ギルドA」
