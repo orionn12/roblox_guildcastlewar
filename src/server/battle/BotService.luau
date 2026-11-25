@@ -17,6 +17,7 @@ local MatchService = require(script.Parent.MatchService)
 local BotService = {}
 local Corps = require(Shared.CorpsRules)
 local GuardAppearance = require(script.Parent.GuardAppearance)
+local SoldierAnimation = require(script.Parent.SoldierAnimation)
 local Navigation = require(script.Parent.BotNavigation)
 local manual = false
 local previousOwner: string? = nil
@@ -181,6 +182,7 @@ local function spawnBot(side: Side, deaths: number?, previous: Bot?): boolean
 		if workspace:GetAttribute("PrivateDebugOwner") ~= nil then Config.Match.TestDefenderStrength else Config.Match.DefenderStrength
 	)
 	GuardAppearance.apply(m, side.color, side.icon, side.image)
+	SoldierAnimation.start(m)
 	local entity = CombatService.register(m, {
 		player = nil,
 		name = m.Name,
