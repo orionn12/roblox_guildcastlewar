@@ -439,6 +439,13 @@ function Effects.startVision()
 	gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "SpellVision", true, false, 1
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local panels: { Frame } = {}
+	local veil = Instance.new("Frame")
+	veil.Name = "VisionVeil"
+	veil.Size = UDim2.fromScale(1, 1)
+	veil.BorderSizePixel, veil.BackgroundTransparency = 0, 0.06
+	veil.Active, veil.Selectable = false, false
+	veil.Parent = gui
+	table.insert(panels, veil)
 	for _, edge in
 		{
 			{ 0, 0, 0.48, 1, 0 },

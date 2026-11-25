@@ -31,6 +31,8 @@ try {
     Invoke-Check lune @('run', 'tests/sim_corps_spawn_race.luau')
     Invoke-Check lune @('run', 'tests/sim_corps_spawn_race.luau', 'end')
     Invoke-Check lune @('run', 'tests/sim_corps_spawn_race.luau', 'join')
+    Invoke-Check lune @('run', 'tests/sim_nov25_battle_ui.luau')
+    Invoke-Check lune @('run', 'tests/sim_symbol_full_erosion.luau')
     Invoke-Check lune @('run', 'tests/sim_auto_launch.luau')
     Invoke-Check lune @('run', 'tests/sim_sortie_race.luau')
     Invoke-Check lune @('run', 'tests/sim_merge_score.luau')

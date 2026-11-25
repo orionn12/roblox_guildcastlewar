@@ -115,6 +115,10 @@ p.Character:SetAttribute("Blinded", true)
 rt:run(0.1)
 assert(ctx.playerGui.SpellVision.Enabled, "白い視界制限")
 for _, edge in ctx.playerGui.SpellVision:GetChildren() do
+	if edge.Name == "VisionVeil" then
+		assert(edge.BackgroundTransparency <= 0.08 and not edge.Active and not edge.Selectable, "視界をほぼ遮り入力を奪わない")
+		continue
+	end
 	assert(edge.Name == "SoftVisionEdge" and edge.BackgroundTransparency > 0, "no opaque rectangular masks")
 	local gradient = edge:FindFirstChildOfClass("UIGradient")
 	assert(gradient and gradient.Transparency.Keypoints[#gradient.Transparency.Keypoints].Value == 1, "edges fade smoothly toward clear centre")
@@ -127,6 +131,12 @@ assert(ctx.playerGui.SpellVision.Enabled, "暗闇の視界制限")
 p.Character:SetAttribute("Darkened", false)
 rt:run(0.1)
 assert(not ctx.playerGui.SpellVision.Enabled, "解除で視界が戻る")
+p.Character:SetAttribute("Darkened", true)
+p.Character:SetAttribute("TrueSight", true)
+rt:run(0.1)
+assert(not ctx.playerGui.SpellVision.Enabled, "見破りは強い視界制限も無効")
+p.Character:SetAttribute("Darkened", false)
+p.Character:SetAttribute("TrueSight", false)
 for _, part in folder:GetDescendants() do
 	if part:IsA("BasePart") then
 		assert(not part.CanCollide and not part.CanQuery and not part.CanTouch, "演出に当たり判定なし")

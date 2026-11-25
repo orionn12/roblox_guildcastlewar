@@ -14,7 +14,7 @@ assert(target(state({}), nil, nil, function()
 end) == "tmp_A", "first solo can join Expedition")
 assert(target(state({}), nil, nil, function()
 	return 2
-end) == "tmp_B", "first solo can start as the castle owner")
+end) == "tmp_A", "first solo always starts on the attacking Expedition side")
 assert(target(state({ tmp_A = 1, tmp_B = 0 }, {}, 1)) == "tmp_B", "second solo starts the opponent B")
 assert(target(state({ tmp_A = 3, tmp_B = 2 }, {}, 5)) == "tmp_B", "join the smallest side")
 assert(target(state({ tmp_A = 1, tmp_B = 1 }, {}, 2), nil, nil, function()

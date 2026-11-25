@@ -246,7 +246,7 @@ function Matchmaker.joinFlag(player: Player, guildId: string?): (boolean, string
 				temporary = own.temporary,
 				scope = own.scope,
 				members = {},
-				createdAt = os.time(),
+				createdAt = workspace:GetServerTimeNow(), -- 同じ秒に開いた部屋も、先に開いた順に扱う。
 				boost = 0,
 				boostUntil = 0,
 				recruitCdUntil = 0,

@@ -24,6 +24,17 @@ end
 
 function SymbolPointer.start()
 	local gui = Ui.screen("SymbolPointer", 2)
+	local health = Instance.new("BillboardGui")
+	health.Name = "SymbolHealth"
+	health.Size = UDim2.fromOffset(if Ui.isGamepad() then 180 else 150, 30)
+	health.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+	health.AlwaysOnTop, health.MaxDistance = true, 110
+	health.ResetOnSpawn = false
+	health.Active, health.Enabled = false, false
+	health.Parent = gui.Parent
+	local track = Ui.frame(health, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(24, 24, 32) })
+	local fill = Ui.frame(track, { Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(70, 205, 235) })
+	local hp = Ui.text(track, "", { Size = UDim2.fromScale(1, 1), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2 })
 	local holder = Ui.frame(gui, {
 		Name = "Pointer",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -59,6 +70,7 @@ function SymbolPointer.start()
 		local ok = xpcall(function()
 			if Hud.phase() ~= "running" and Hud.phase() ~= "countdown" then
 				holder.Visible = false
+				health.Enabled = false
 				return
 			end
 			if not symbol or not symbol.Parent then
@@ -67,6 +79,13 @@ function SymbolPointer.start()
 			local c = Players.LocalPlayer.Character
 			local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local s = symbol
+			local currentHp, maxHp = Hud.symbolHealth()
+			if s then
+				health.Adornee = s
+			end
+			health.Enabled = s ~= nil and maxHp > 0
+			fill.Size = UDim2.fromScale(Hud.symbolRatio(), 1)
+			hp.Text = `{math.ceil(currentHp)} / {math.ceil(maxHp)}`
 			if not s or not root then
 				holder.Visible = false
 				return

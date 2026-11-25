@@ -70,6 +70,10 @@ function AutoMatch.choose(battle: Battle, guildId: string?, acceptsMercenaries: 
 		end
 		return nil, "join.noFlag"
 	end
+	-- 最初の傭兵は城を攻める遠征兵団から。以後は人数差と同数抽選を使う。
+	if battle.totalPlayers == 0 and table.find(candidates, "tmp_A") then
+		return { guildId = "tmp_A", temporary = true }, nil
+	end
 	table.sort(candidates)
 	local index = if random then random(#candidates) else math.random(1, #candidates)
 	local id = candidates[index]

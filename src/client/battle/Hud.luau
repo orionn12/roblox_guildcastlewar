@@ -952,6 +952,10 @@ function Hud.symbolRatio(): number
 	return 1
 end
 
+function Hud.symbolHealth(): (number, number)
+	return state.symbolHp or 0, state.symbolMax or 0
+end
+
 local helpModal: Frame? = nil
 
 local function toggleHelp()
@@ -1415,7 +1419,11 @@ function Hud.start()
 				deathCause = ""
 			end
 			respawnLabel.Visible = false
+			local wasChoosing = jobChooser.Visible
 			jobChooser.Visible = false
+			if wasChoosing then
+				require(game.ReplicatedStorage.ClientCommon.GamepadNavigation).releaseSelection(jobChooser)
+			end
 			spectateBar.Visible = false
 			CameraController.setSpectateTarget(nil)
 		end

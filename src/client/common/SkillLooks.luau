@@ -688,9 +688,9 @@ function SkillLooks.cast(d: any)
 	-- 2026-10-20 会社：範囲の大きさに合わせて魔法陣を大きくする（単体の弾は小さめのまま）
 	local areaRadius = tonumber(d.radius) or 0
 	local scale = math.clamp(areaRadius / 3.2, 1, 6)
-	addRing(3.2 * scale, 0.22 * math.sqrt(scale), 0.9 / scale, 0.15, color)
-	addRing(2.7 * scale, 0.1 * math.sqrt(scale), 0.9 / scale, 0.35, light)
-	addRing(1.4 * scale, 0.12 * math.sqrt(scale), -1.6 / scale, 0.3, light)
+	addRing(3.2 * scale, 0.22 * math.sqrt(scale), 0.9 / scale, 0.65, color)
+	addRing(2.7 * scale, 0.1 * math.sqrt(scale), 0.9 / scale, 0.75, light)
+	addRing(1.4 * scale, 0.12 * math.sqrt(scale), -1.6 / scale, 0.72, light)
 	-- 六芒星（2つの三角形）
 	local starR = 2.6 * scale
 	local side = starR * math.sqrt(3)
@@ -699,7 +699,7 @@ function SkillLooks.cast(d: any)
 			local a = (k * 120 + tri * 60 + 90) * math.pi / 180
 			-- 辺の中点は中心から starR/2 の位置、辺は半径方向に垂直
 			table.insert(layers, {
-				part = part({ Name = "CastCircle", Size = Vector3.new(0.1 * math.sqrt(scale), 0.1, side), Color = light, Transparency = 0.3 }),
+				part = part({ Name = "CastCircle", Size = Vector3.new(0.1 * math.sqrt(scale), 0.1, side), Color = light, Transparency = 0.72 }),
 				offset = CFrame.Angles(0, -a, 0) * CFrame.new(starR / 2, 0, 0),
 				spin = -0.6,
 			})
@@ -710,7 +710,7 @@ function SkillLooks.cast(d: any)
 		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(0.06, 6.6 * scale, 6.6 * scale),
 		Color = color,
-		Transparency = 0.85,
+		Transparency = 0.95,
 	})
 	local motes = emitter(glow, SPARK, color, 0, NumberRange.new(2, 4), NumberRange.new(0.5, 0.9), 0.4)
 	motes.Rate = 18
