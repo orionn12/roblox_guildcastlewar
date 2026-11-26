@@ -3,15 +3,6 @@
 -- cached without sharing live mutations. Asset appearance is verified in Studio.
 local R = require("@lune/roblox")
 local Runtime = require("./sim/Runtime")
-R.implementMethod("Humanoid", "GetAccessories", function(h)
-	local list = {}
-	for _, a in h.Parent:GetChildren() do
-		if a:IsA("Accessory") then
-			table.insert(list, a)
-		end
-	end
-	return list
-end)
 for _, mode in { require("@lune/process").args[1] or "success" } do
 	local rt = Runtime.new()
 	rt:mountProject("battle.project.json")

@@ -317,6 +317,17 @@ function Runtime.new(options)
 	signalProperty("Humanoid", "Died")
 	signalProperty("Humanoid", "HealthChanged")
 	signalProperty("Humanoid", "Running")
+	-- Avatar assets are not downloaded in Lune; expose the real API surface so
+	-- an unadorned fixture takes the intentional missing-armor fallback path.
+	roblox.implementMethod("Humanoid", "GetAccessories", function(humanoid)
+		local accessories = {}
+		for _, child in humanoid.Parent:GetChildren() do
+			if child:IsA("Accessory") then
+				table.insert(accessories, child)
+			end
+		end
+		return accessories
+	end)
 	-- Track playback state only; real asset loading/poses are covered in Studio.
 	roblox.implementMethod("Animator", "LoadAnimation", function(_, animation)
 		local track = { Animation = animation, IsPlaying = false, Speed = 1, Length = 1 }
