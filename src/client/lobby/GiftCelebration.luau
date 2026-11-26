@@ -6,20 +6,29 @@ local Illustration = require(ReplicatedStorage.ClientCommon.Illustration)
 local Glow = require(ReplicatedStorage.ClientCommon.CelebrationGlow)
 local Sfx = require(ReplicatedStorage.ClientCommon.Sfx)
 local Locale = require(ReplicatedStorage.Shared.Locale)
+local ClientSettings = require(ReplicatedStorage.ClientCommon.ClientSettings)
 local Gift = {}
+type Text = string | (() -> string)
 type Options = {
 	illustration: string?,
-	title: string,
-	message: string,
+	title: Text,
+	message: Text,
 	amount: number,
-	detail: string?,
-	note: string?, -- detailの下の小さな1行（ギルド作成のギルドコードなど）
+	detail: Text?,
+	note: Text?, -- detailの下の小さな1行（ギルド作成のギルドコードなど）
 	accept: () -> boolean,
 	closed: (boolean) -> (),
 }
 function Gift.open(screen: ScreenGui, options: Options)
 	local accepted, busy = false, false
-	local win, body, close = Ui.panel(screen, options.title, function()
+	local function resolve(value: Text): string
+		return if typeof(value) == "function" then value() else value
+	end
+	local connection: RBXScriptConnection? = nil
+	local win, body, close = Ui.panel(screen, resolve(options.title), function()
+		if connection then
+			connection:Disconnect()
+		end
 		options.closed(accepted)
 	end, false)
 	win.Name = "GiftCelebration"
@@ -43,7 +52,7 @@ function Gift.open(screen: ScreenGui, options: Options)
 		limit.MinTextSize, limit.MaxTextSize, limit.Parent = 12, size, v
 		return v
 	end
-	label("GiftMessage", options.message, 0.02, 0.17, 32, Color3.fromRGB(255, 237, 187))
+	local message = label("GiftMessage", resolve(options.message), 0.02, 0.17, 32, Color3.fromRGB(255, 237, 187))
 	local isChest = options.illustration == nil or options.illustration == "gacha"
 	local chest = Illustration.add(body, options.illustration or "gacha", gold)
 	chest.Name, chest.Size, chest.ZIndex = if isChest then "GiftChest" else "GuildCrest", UDim2.fromScale(0.48, 0.4), 15
@@ -82,10 +91,10 @@ function Gift.open(screen: ScreenGui, options: Options)
 	amount.TextTransparency = 1
 	TweenService:Create(amount, TweenInfo.new(0.65), { TextTransparency = 0 }):Play()
 	if options.detail then
-		label("GiftDetail", options.detail, 0.73, 0.09, 22, Ui.Theme.subtext)
+		label("GiftDetail", resolve(options.detail), 0.73, 0.09, 22, Ui.Theme.subtext)
 	end
 	if options.note then
-		label("GiftNote", options.note, 0.815, 0.045, 16, Color3.fromRGB(255, 237, 187))
+		label("GiftNote", resolve(options.note), 0.815, 0.045, 16, Color3.fromRGB(255, 237, 187))
 	end
 	for i = 1, 36 do
 		local spark = Ui.frame(body, {
@@ -123,6 +132,31 @@ function Gift.open(screen: ScreenGui, options: Options)
 		TextSize = 24,
 		ZIndex = 18,
 	})
+	connection = ClientSettings.Changed:Connect(function()
+		if not win.Parent then
+			if connection then
+				connection:Disconnect()
+			end
+			return
+		end
+		(win:FindFirstChild("PanelTitle", true) :: TextLabel).Text = resolve(options.title)
+		message.Text = resolve(options.message)
+		amount.Text = if options.amount > 0 then Locale.t("gift.amount", { amount = options.amount }) else ""
+		(body:FindFirstChild("GiftAccept") :: TextButton).Text = Locale.t(if isChest then "gift.accept" else "gift.done")
+		local details: { [string]: Text } = {}
+		if options.detail then
+			details.GiftDetail = options.detail
+		end
+		if options.note then
+			details.GiftNote = options.note
+		end
+		for name, value in details do
+			local text = body:FindFirstChild(name)
+			if text and value then
+				(text :: TextLabel).Text = resolve(value)
+			end
+		end
+	end)
 	Sfx.play("chime")
 	return close
 end
