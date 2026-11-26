@@ -1,7 +1,7 @@
 --!strict
 -- 技ごとの演出と音（設計書 #177・#178。2026-10-17 ユーザー報告：演出がついていない技がある・音が弱い）。判定には関係しない。
 --  ・技を出した瞬間（Fx の skill）：技の雰囲気に合う出だしの演出と音
---  ・詠唱中（cast）：魔法は足元に属性の色の魔法陣と光の粒、祈り・聖書は金色の円、弓は弦を引く音、重い物理は砂ぼこり
+--  ・詠唱中（cast）：魔法は着弾/設置予測地点に薄青の魔法陣、弓は弦を引く音、重い物理は砂ぼこり
 --  ・当たった瞬間（hit）：種類・属性ごとの当たりの演出と音。大きいダメージは重い「ヒットストップ」の音を重ねる
 --  ・範囲の炸裂（burst）：罠の爆発・毒の爆発などに、技の色の演出を足す
 -- 自分の技・自分への攻撃は画面の音（大きめ）、ほかの人のものは場所の付いた音（遠いと小さい）。
@@ -10,6 +10,7 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 
 local Sfx = require(script.Parent.Sfx)
+local CastRangeOverlay = require(script.Parent.CastRangeOverlay)
 
 local SkillLooks = {}
 local Weapons = require(game:GetService("ReplicatedStorage").Shared.Data.Weapons)
@@ -664,8 +665,7 @@ function SkillLooks.cast(d: any)
 	SkillLooks.cancelCast(model)
 	castTargets[model] = d.pos
 	-- 魔法陣は足元ではなく、サーバーが示す着弾/設置予測地点へ。
-	local profile = SkillLooks.Profiles[id]
-	local color = (profile and profile.color) or ELEMENT_COLOR.none
+	local color = Color3.fromRGB(110, 180, 235)
 	-- 魔法陣：光の線でできた二重の輪と、内側の六芒星（塗りつぶしの板にしない）。外と内で逆に回る
 	local layers: { { part: Part, offset: CFrame, spin: number } } = {}
 	local function addRing(radius: number, width: number, spin: number, transparency: number, tint: Color3)
@@ -719,6 +719,7 @@ function SkillLooks.cast(d: any)
 	local started = os.clock()
 	local conn: RBXScriptConnection? = nil
 	local stopped = false
+	local rangeOverlay = CastRangeOverlay.new()
 	local function stop()
 		if stopped then
 			return
@@ -731,6 +732,7 @@ function SkillLooks.cast(d: any)
 			layer.part:Destroy()
 		end
 		glow:Destroy()
+		rangeOverlay.destroy()
 		castStops[model], castTargets[model] = nil, nil
 	end
 	castStops[model] = stop
@@ -743,6 +745,7 @@ function SkillLooks.cast(d: any)
 		-- 出はじめは小さく、すぐ広がる
 		local grow = math.min(1, t / 0.18)
 		local at = CFrame.new(ground(castTargets[model] or d.pos) + Vector3.new(0, 0.12, 0))
+		rangeOverlay.update(at.Position, 3.2 * scale * grow)
 		glow.CFrame = at * CFrame.Angles(0, 0, math.pi / 2)
 		for _, layer in layers do
 			local o = layer.offset

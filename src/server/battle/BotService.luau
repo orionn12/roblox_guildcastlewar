@@ -18,6 +18,7 @@ local BotService = {}
 local Corps = require(Shared.CorpsRules)
 local GuardAppearance = require(script.Parent.GuardAppearance)
 local SoldierAnimation = require(script.Parent.SoldierAnimation)
+local SoldierArmor = require(script.Parent.SoldierArmor)
 local Navigation = require(script.Parent.BotNavigation)
 local manual = false
 local previousOwner: string? = nil
@@ -147,9 +148,7 @@ local function spawnBot(side: Side, deaths: number?, previous: Bot?): boolean
 	assert(lo, "練習兵の装備")
 	spawning += 1
 	local ok, model = pcall(function()
-		local description = Instance.new("HumanoidDescription")
-		description.WidthScale, description.DepthScale, description.HeadScale = 0.75, 0.8, 0.9
-		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+		return SoldierArmor.create()
 	end)
 	spawning -= 1
 	if not ok or not model then
@@ -172,6 +171,7 @@ local function spawnBot(side: Side, deaths: number?, previous: Bot?): boolean
 	local cf = MatchService.spawnCFrameFor(side.id) or CFrame.new(0, 5, 20)
 	m:PivotTo(cf + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
 	m.Parent = workspace
+	SoldierArmor.attach(m)
 	local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if root then
 		root:SetNetworkOwner(nil)

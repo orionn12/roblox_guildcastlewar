@@ -129,6 +129,16 @@ if phase == "lobby" then
 	check(analytics("onboarding", "ChooseClass") == 4, "職業選びの記録")
 	check(analytics("onboarding", "JoinFlag") == 4, "フラッグ参加の記録")
 	check(analytics("custom", "FlagWaitSeconds") == 4, `待ち時間の記録（{analytics("custom", "FlagWaitSeconds")}）`)
+	-- Initialize the late joiner through the same lobby starter choice as the
+	-- other players, then carry that saved equipment into the battle.
+	local frank = rt:addPlayer("Frank", function(p)
+		p.UserId = 1006
+	end)
+	rt:run(2)
+	check(req(frank, "chooseStarter", "warrior").ok, "途中参加者もロビーで初期装備を受け取る")
+	rt:removePlayer(frank)
+	rt:run(2)
+	snap = rt.stores.snapshot()
 	fs.writeDir("build")
 	fs.writeFile(STORE_FILE, serde.encode("json", { snapshot = snap, redId = redId, blueId = blueId }))
 	print(`出撃：{#rt.teleports} 回のテレポート、書き込み {rt.stores.writes} 回`)
@@ -170,7 +180,34 @@ elseif phase == "battle" then
 	local frank = rt:addPlayer("Frank")
 	rt:run(2)
 	check(frank:GetAttribute("GuildId") == saved.redId, "参加券で途中参加できる（赤）")
+	local store = rt.requireInstance(rt.game.ServerScriptService.Common.PlayerStore)
+	check(store.get(frank).starterChosen, "途中参加者の初期装備が戦場へ引き継がれる")
 	check(players[4]:GetAttribute("GuildId") == saved.blueId, "Dave は青（傭兵）")
+
+	-- Deterministic opening duel: random walking cannot guarantee a hit through
+	-- the castle walls. Use real player skills in one unobstructed map cell before
+	-- letting the match simulation continue. Never inject damage or contribution.
+	rt:run(6)
+	local combatOpening = rt.requireInstance(rt.game.ServerScriptService.Common.CombatService)
+	local matchOpening = rt.requireInstance(rt.game.ServerScriptService.Battle.MatchService)
+	local mapOpening, builtOpening = matchOpening.getMap()
+	local geoOpening = rt.requireInstance(rt.game.ReplicatedStorage.Shared.MapGeometry)
+	local ox, oz = geoOpening.cellCenter(builtOpening.dims, mapOpening.entrances[1], 1)
+	local enemy = players[3]
+	combatOpening.graceMovement(frank.Character, 3)
+	combatOpening.graceMovement(enemy.Character, 3)
+	frank.Character:PivotTo(roblox.CFrame.new(ox, 3, oz))
+	enemy.Character:PivotTo(roblox.CFrame.new(ox + 4, 3, oz))
+	rt:fireServer("UseSkill", enemy, 1, { dir = roblox.Vector3.new(-1, 0, 0) })
+	rt:run(0.2)
+	rt:fireServer("UseSkill", frank, 1, { dir = roblox.Vector3.new(1, 0, 0) })
+	rt:run(0.3)
+	for _, e in combatOpening.allEntities() do
+		if e.player == frank then
+			check(e.contribution.damage > 0, "途中参加者の初撃が実際に敵へ命中する")
+			print("Opening duel damage", e.contribution.damage)
+		end
+	end
 
 	-- 戦う（近くの敵へ技）
 	local Vector3 = roblox.Vector3
@@ -186,11 +223,14 @@ elseif phase == "battle" then
 			pos = root.CFrame.Position
 		end
 		local best = nil
+		local nearest = math.huge
 		for _, m in rt.workspace:GetChildren() do
 			if m:IsA("Model") and m ~= c and m:GetAttribute("Combatant") and m:GetAttribute("GuildId") ~= p:GetAttribute("GuildId") then
 				local r = m:FindFirstChild("HumanoidRootPart")
-				if r then
-					best = r.CFrame.Position
+				local humanoid = m:FindFirstChildOfClass("Humanoid")
+				local distance = r and (r.CFrame.Position - pos).Magnitude or math.huge
+				if r and humanoid and humanoid.Health > 0 and distance < nearest then
+					best, nearest = r.CFrame.Position, distance
 				end
 			end
 		end
@@ -211,6 +251,9 @@ elseif phase == "battle" then
 	local ended = false
 	local left = false
 	local frankLeft = false
+	local combat = rt.requireInstance(rt.game.ServerScriptService.Common.CombatService)
+	local frankContribution = nil
+	local damageBeforeLeave = 0
 	for step = 1, 3000 do
 		rt:run(0.3, 0.1)
 		for _, p in players do
@@ -218,8 +261,15 @@ elseif phase == "battle" then
 		end
 		if not frankLeft then
 			fight(frank)
+			for _, entity in combat.allEntities() do
+				if entity.player == frank then
+					frankContribution = entity.contribution
+				end
+			end
 			-- 途中で抜ける（戦績は抜けるときに保存される）
 			if step == 500 then
+				damageBeforeLeave = if frankContribution then frankContribution.damage else 0
+				check(damageBeforeLeave > 0, "保存確認の前に途中参加者が実際の技でダメージを与えた")
 				rt:removePlayer(frank)
 				frankLeft = true
 			end
@@ -273,6 +323,7 @@ elseif phase == "battle" then
 	end
 	local frankRec = snap.data["PlayerData_v1"]["u_" .. frank.UserId]
 	check(frankRec and frankRec.stats.damage > 0, `途中で抜けた人の与ダメージが保存されている（{frankRec and frankRec.stats.damage}）`)
+	check(frankRec and frankRec.stats.damage == math.floor(damageBeforeLeave), "途中離脱前の実ダメージと保存した整数値が一致")
 	check(frankRec and frankRec.stats.matches == 1 and frankRec.stats.wins == 0, "途中離脱は1試合の敗北として保存")
 	check(frankRec and frankRec.lastResult.reason == "leftEarly" and not frankRec.lastResult.won, "途中離脱の結果が保存")
 	check(frankRec and frankRec.gold.free > Config.Gacha.StarterGold, "途中離脱でも行動に応じたお金が保存")

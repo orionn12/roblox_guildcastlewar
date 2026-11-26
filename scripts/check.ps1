@@ -32,6 +32,10 @@ try {
     Invoke-Check lune @('run', 'tests/sim_corps_spawn_race.luau', 'end')
     Invoke-Check lune @('run', 'tests/sim_corps_spawn_race.luau', 'join')
     Invoke-Check lune @('run', 'tests/sim_nov25_battle_ui.luau')
+    Invoke-Check lune @('run', 'tests/sim_cast_readability.luau')
+    foreach ($ArmorMode in @('success', 'missing', 'missingMesh', 'loadFailure', 'slow')) {
+        Invoke-Check lune @('run', 'tests/sim_soldier_armor.luau', $ArmorMode)
+    }
     Invoke-Check lune @('run', 'tests/sim_symbol_full_erosion.luau')
     Invoke-Check lune @('run', 'tests/sim_auto_launch.luau')
     Invoke-Check lune @('run', 'tests/sim_sortie_race.luau')

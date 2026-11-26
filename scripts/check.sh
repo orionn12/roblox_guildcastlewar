@@ -28,6 +28,10 @@ done
 "$T/lune" run tests/sim_corps_spawn_race.luau end
 "$T/lune" run tests/sim_corps_spawn_race.luau join
 "$T/lune" run tests/sim_nov25_battle_ui.luau
+"$T/lune" run tests/sim_cast_readability.luau
+for armor_mode in success missing missingMesh loadFailure slow; do
+  "$T/lune" run tests/sim_soldier_armor.luau "$armor_mode"
+done
 "$T/lune" run tests/sim_symbol_full_erosion.luau
 "$T/lune" run tests/sim_auto_launch.luau
 "$T/lune" run tests/sim_sortie_race.luau

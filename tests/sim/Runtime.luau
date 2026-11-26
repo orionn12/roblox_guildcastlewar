@@ -316,6 +316,24 @@ function Runtime.new(options)
 	signalProperty("ProximityPrompt", "PromptHidden")
 	signalProperty("Humanoid", "Died")
 	signalProperty("Humanoid", "HealthChanged")
+	signalProperty("Humanoid", "Running")
+	-- Track playback state only; real asset loading/poses are covered in Studio.
+	roblox.implementMethod("Animator", "LoadAnimation", function(_, animation)
+		local track = { Animation = animation, IsPlaying = false, Speed = 1, Length = 1 }
+		function track:Play()
+			self.IsPlaying = true
+		end
+		function track:Stop()
+			self.IsPlaying = false
+		end
+		function track:AdjustSpeed(speed)
+			self.Speed = speed
+		end
+		function track:Destroy()
+			self.IsPlaying = false
+		end
+		return track
+	end)
 	local destroying = signalProperty("Instance", "Destroying")
 	signalProperty("Instance", "DescendantAdded")
 	signalProperty("Instance", "DescendantRemoving")

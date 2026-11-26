@@ -20,88 +20,97 @@ end
 
 function Appearance.apply(model: Model, teamColor: Color3?, icon: string?, image: number?)
 	model:SetAttribute("Soldier", true)
+	local torso = model:FindFirstChild("UpperTorso")
 	local colors = (model:FindFirstChildOfClass("BodyColors") :: BodyColors?) or Instance.new("BodyColors")
 	colors.HeadColor3, colors.LeftArmColor3, colors.RightArmColor3 = SKIN, SKIN, SKIN
 	colors.TorsoColor3, colors.LeftLegColor3, colors.RightLegColor3 = CLOTH, CLOTH, CLOTH
 	colors.Parent = model
-	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and not p.Name:match("^Soldier") then
 			p.Transparency = 0
 			p.Material = Enum.Material.SmoothPlastic
 			p.Color = if p.Name == "Head" or p.Name:find("Hand") ~= nil or p.Name:find("Arm") ~= nil then SKIN else CLOTH
 		end
 	end
-	local torso = model:FindFirstChild("UpperTorso")
-	if torso and torso:IsA("BasePart") then
-		local breastplate = attach(
-			model,
-			torso,
-			"GuardBreastplate",
-			Vector3.new(torso.Size.X + 0.12, torso.Size.Y * 0.9, 0.3),
-			CFrame.new(0, 0, -torso.Size.Z / 2 - 0.08),
-			STEEL
-		)
-		breastplate.Shape = Enum.PartType.Ball
-		attach(model, torso, "GuardBackplate", Vector3.new(torso.Size.X + 0.12, torso.Size.Y * 0.9, 0.16), CFrame.new(0, 0, torso.Size.Z / 2 + 0.06), DARK)
-	end
-	for _, side in { "Left", "Right" } do
-		local arm = model:FindFirstChild(side .. "UpperArm")
-		if arm and arm:IsA("BasePart") then
-			local shoulder = attach(
+	if not model:GetAttribute("CatalogArmor") then
+		if torso and torso:IsA("BasePart") then
+			local breastplate = attach(
 				model,
-				arm,
-				"GuardShoulder" .. side,
-				Vector3.new(arm.Size.X + 0.22, arm.Size.Y * 0.45, arm.Size.Z + 0.2),
-				CFrame.new(0, arm.Size.Y * 0.3, 0),
+				torso,
+				"GuardBreastplate",
+				Vector3.new(torso.Size.X + 0.12, torso.Size.Y * 0.9, 0.3),
+				CFrame.new(0, 0, -torso.Size.Z / 2 - 0.08),
 				STEEL
 			)
-			shoulder.Shape = Enum.PartType.Ball
+			breastplate.Shape = Enum.PartType.Ball
+			attach(model, torso, "GuardBackplate", Vector3.new(torso.Size.X + 0.12, torso.Size.Y * 0.9, 0.16), CFrame.new(0, 0, torso.Size.Z / 2 + 0.06), DARK)
 		end
-		local forearm = model:FindFirstChild(side .. "LowerArm")
-		if forearm and forearm:IsA("BasePart") then
-			local gauntlet =
-				attach(model, forearm, "GuardGauntlet" .. side, forearm.Size * Vector3.new(1.05, 0.7, 1.05), CFrame.new(0, -forearm.Size.Y * 0.1, 0), STEEL)
-			gauntlet.Shape = Enum.PartType.Ball
+		for _, side in { "Left", "Right" } do
+			local arm = model:FindFirstChild(side .. "UpperArm")
+			if arm and arm:IsA("BasePart") then
+				local shoulder = attach(
+					model,
+					arm,
+					"GuardShoulder" .. side,
+					Vector3.new(arm.Size.X + 0.22, arm.Size.Y * 0.45, arm.Size.Z + 0.2),
+					CFrame.new(0, arm.Size.Y * 0.3, 0),
+					STEEL
+				)
+				shoulder.Shape = Enum.PartType.Ball
+			end
+			local forearm = model:FindFirstChild(side .. "LowerArm")
+			if forearm and forearm:IsA("BasePart") then
+				local gauntlet =
+					attach(model, forearm, "GuardGauntlet" .. side, forearm.Size * Vector3.new(1.05, 0.7, 1.05), CFrame.new(0, -forearm.Size.Y * 0.1, 0), STEEL)
+				gauntlet.Shape = Enum.PartType.Ball
+			end
+			local leg = model:FindFirstChild(side .. "LowerLeg")
+			if leg and leg:IsA("BasePart") then
+				attach(
+					model,
+					leg,
+					"GuardGreave" .. side,
+					Vector3.new(leg.Size.X + 0.08, leg.Size.Y * 0.85, 0.16),
+					CFrame.new(0, 0, -leg.Size.Z / 2 - 0.04),
+					STEEL
+				)
+			end
 		end
-		local leg = model:FindFirstChild(side .. "LowerLeg")
-		if leg and leg:IsA("BasePart") then
-			attach(model, leg, "GuardGreave" .. side, Vector3.new(leg.Size.X + 0.08, leg.Size.Y * 0.85, 0.16), CFrame.new(0, 0, -leg.Size.Z / 2 - 0.04), STEEL)
-		end
-	end
-	local head = model:FindFirstChild("Head")
-	if head and head:IsA("BasePart") then
-		-- Helmet crown and cheeks leave the eyes and mouth open.
-		local crown = attach(
-			model,
-			head,
-			"GuardHelmet",
-			Vector3.new(head.Size.X + 0.12, head.Size.Y * 0.75, head.Size.Z + 0.14),
-			CFrame.new(0, head.Size.Y * 0.36, 0),
-			STEEL
-		)
-		crown.Shape = Enum.PartType.Ball
-		for _, side in { -1, 1 } do
-			attach(
+		local head = model:FindFirstChild("Head")
+		if head and head:IsA("BasePart") then
+			-- Helmet crown and cheeks leave the eyes and mouth open.
+			local crown = attach(
 				model,
 				head,
-				"GuardHelmetCheek",
-				Vector3.new(0.16, head.Size.Y * 0.6, head.Size.Z * 0.7),
-				CFrame.new(side * (head.Size.X / 2 + 0.04), -0.02, 0.08),
-				DARK
+				"GuardHelmet",
+				Vector3.new(head.Size.X + 0.12, head.Size.Y * 0.75, head.Size.Z + 0.14),
+				CFrame.new(0, head.Size.Y * 0.36, 0),
+				STEEL
 			)
-			local eye = attach(
-				model,
-				head,
-				"GuardEye",
-				Vector3.new(0.09, 0.12, 0.035),
-				CFrame.new(side * 0.17, 0.02, -head.Size.Z / 2 - 0.025),
-				Color3.fromRGB(33, 29, 27)
-			)
-			eye.Material = Enum.Material.SmoothPlastic
+			crown.Shape = Enum.PartType.Ball
+			for _, side in { -1, 1 } do
+				attach(
+					model,
+					head,
+					"GuardHelmetCheek",
+					Vector3.new(0.16, head.Size.Y * 0.6, head.Size.Z * 0.7),
+					CFrame.new(side * (head.Size.X / 2 + 0.04), -0.02, 0.08),
+					DARK
+				)
+				local eye = attach(
+					model,
+					head,
+					"GuardEye",
+					Vector3.new(0.09, 0.12, 0.035),
+					CFrame.new(side * 0.17, 0.02, -head.Size.Z / 2 - 0.025),
+					Color3.fromRGB(33, 29, 27)
+				)
+				eye.Material = Enum.Material.SmoothPlastic
+			end
+			local mouth =
+				attach(model, head, "GuardMouth", Vector3.new(0.2, 0.035, 0.035), CFrame.new(0, -0.2, -head.Size.Z / 2 - 0.025), Color3.fromRGB(107, 65, 52))
+			mouth.Material = Enum.Material.SmoothPlastic
 		end
-		local mouth =
-			attach(model, head, "GuardMouth", Vector3.new(0.2, 0.035, 0.035), CFrame.new(0, -0.2, -head.Size.Z / 2 - 0.025), Color3.fromRGB(107, 65, 52))
-		mouth.Material = Enum.Material.SmoothPlastic
 	end
 	local tint = teamColor or Color3.fromRGB(60, 110, 210)
 	local edge = Color3.fromRGB(224, 231, 238)
@@ -121,8 +130,10 @@ function Appearance.apply(model: Model, teamColor: Color3?, icon: string?, image
 		label.TextScaled, label.TextColor3, label.Parent = true, edge, gui
 	end
 	if torso and torso:IsA("BasePart") then
-		local badge = attach(model, torso, "SoldierChestBadge", Vector3.new(0.55, 0.65, 0.04), CFrame.new(0, 0, -torso.Size.Z / 2 - 0.2), tint)
-		crest(badge, Enum.NormalId.Front)
+		if not model:GetAttribute("CatalogArmor") then
+			local badge = attach(model, torso, "SoldierChestBadge", Vector3.new(0.55, 0.65, 0.04), CFrame.new(0, 0, -torso.Size.Z / 2 - 0.2), tint)
+			crest(badge, Enum.NormalId.Front)
+		end
 		local previous: BasePart = torso
 		for index = 1, 4 do
 			local cape = Instance.new("Part")
