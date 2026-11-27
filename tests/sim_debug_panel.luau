@@ -44,15 +44,17 @@ for _ in combat.allEntities() do
 	count += 1
 end
 assert(count == 1, "botを減らすと既存botも除去しプレイヤーを保持")
-local createModel = rt.services.Players.CreateHumanoidModelFromDescription
+-- 11/28（#438）：兵士は読み込んだひな形の複製で作るので、生成の入口（SoldierArmor.create）で失敗させる。
+local armor = rt.requireInstance(rt.game.ServerScriptService.Battle.SoldierArmor)
+local createModel = armor.create
 local failures = 0
-rt.services.Players.CreateHumanoidModelFromDescription = function()
+armor.create = function()
 	failures += 1
 	error("intentional unavailable avatar model")
 end
 click("DebugBots25")
 assert(failures == 2, "モデル作成に失敗した側は1回で補充ループを止める")
-rt.services.Players.CreateHumanoidModelFromDescription = createModel
+armor.create = createModel
 click("DebugBots0")
 for i = 1, 27 do
 	rt:addPlayer("Extra" .. i)

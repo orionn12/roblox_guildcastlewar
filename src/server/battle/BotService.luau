@@ -404,7 +404,14 @@ local function think(bot: Bot)
 				if not (otherInStart and owner ~= other.guildId) then
 					local d = (other.root.Position - pos).Magnitude
 					local ox, oy = MapGeometry.worldToCell(built.dims, other.root.Position.X, other.root.Position.Z)
-					local roomIntruder = other.player ~= nil and ox == map.symbol.x and oy == map.symbol.y and d < Config.Match.BotRoomSight
+					local inRoom = ox == map.symbol.x and oy == map.symbol.y
+					-- 11/28ユーザー（#435）：守るときは象徴の部屋のすぐ外（部屋とつながる入口のマス）も索敵する。
+					local nearRoom = owner == bot.side
+						and ox ~= nil
+						and oy ~= nil
+						and math.abs(ox - map.symbol.x) + math.abs(oy - map.symbol.y) == 1
+						and MapGen.edge(map, map.symbol.x, map.symbol.y, ox, oy)
+					local roomIntruder = d < Config.Match.BotRoomSight and ((other.player ~= nil and inRoom) or nearRoom)
 					local humanPriority = other.player ~= nil and (not target or target.player == nil)
 					local samePriority = not target or (other.player ~= nil) == (target.player ~= nil)
 					if (d < SIGHT or roomIntruder) and (humanPriority or (samePriority and d < bestD)) and lineOfSight(pos, other.root.Position) then

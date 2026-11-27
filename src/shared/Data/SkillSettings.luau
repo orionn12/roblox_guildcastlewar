@@ -165,7 +165,7 @@ local settings: { [string]: any } = {
 		englishDescription = "Run through one selected foe. The charge increases damage continuously from 90 to 270.",
 	},
 	sweep = {
-		cooldown = 4.0,
+		cooldown = 5.0, -- 11/28ユーザー（#436）
 		mct = 0,
 		castTime = 0.0,
 		damage = 30,

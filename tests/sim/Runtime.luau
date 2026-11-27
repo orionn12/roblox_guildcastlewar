@@ -27,13 +27,19 @@ local Runtime = {}
 
 -- Lune では同じインスタンスでも取り出すたびに別の値になるので、表のキーには固定の ID を使う
 local nextSimId = 0
+local simOwners: { [number]: any } = {}
 local function keyOf(inst): number
 	local id = inst:GetAttribute("__simid")
+	-- Clone は属性も写すので、写された番号を持つ別のインスタンスには新しい番号を付ける（本物は別々の信号・移動）。
+	if id and simOwners[id] ~= nil and simOwners[id] ~= inst then
+		id = nil
+	end
 	if not id then
 		nextSimId += 1
 		id = nextSimId
 		inst:SetAttribute("__simid", id)
 	end
+	simOwners[id] = inst
 	return id
 end
 Runtime.keyOf = keyOf
@@ -553,6 +559,22 @@ function Runtime.new(options)
 		end) or wallFolder.Parent == nil then
 			local castle = workspace:FindFirstChild("Castle")
 			wallFolder = castle and castle:FindFirstChild("Walls")
+		end
+		-- 本物のエンジンと同じく、複製されたキャラ（兵士のひな形の複製など）も動かす。
+		local known = {}
+		for _, info in self.humanoids do
+			known[info.model] = true
+		end
+		for _, model in workspace:GetChildren() do
+			if model:IsA("Model") and not known[model] then
+				local h = model:FindFirstChildOfClass("Humanoid")
+				local root = model:FindFirstChild("HumanoidRootPart")
+				if h and root then
+					keyOf(h) -- 写された番号なら、ここで新しくなる
+					self.humanoids[h] = { root = root, dead = false, distance = 0, blocked = 0, model = model }
+					self:watchDestroy(model)
+				end
+			end
 		end
 		for h, info in self.humanoids do
 			local alive, health = pcall(function()

@@ -27,8 +27,8 @@ function Overlay.new(): { update: (Vector3, number) -> (), destroy: () -> () }
 				local line = Instance.new("Frame")
 				line.Name = "RangeLine"
 				line.AnchorPoint = Vector2.new(0.5, 0.5)
-				line.BackgroundColor3 = Color3.fromRGB(110, 180, 235)
-				line.BackgroundTransparency, line.BorderSizePixel = 0.45, 0
+				line.BackgroundColor3 = Color3.fromRGB(185, 225, 255) -- 11/28（#437）：世界の線と同じ薄青
+				line.BackgroundTransparency, line.BorderSizePixel = 0.55, 0
 				line.Active, line.Selectable = false, false
 				line.Parent = created
 				table.insert(segments, line)

@@ -18,8 +18,13 @@ for _, weapon in { "gstaff_meteor", "gstaff_water" } do
 	for _, item in rt.workspace.LocalFx:GetChildren() do
 		if item.Name == "CastCircle" then
 			found = true
-			assert(item.Color.B > item.Color.R and item.Transparency >= 0.6, "fire and water use thin blue casting circles")
+			assert(item.Color.B > item.Color.R and item.Transparency >= 0.78, "fire and water use thin blue casting circles")
+			assert(item.Material == R.Enum.Material.Neon and math.min(item.Size.X, item.Size.Y) <= 0.2, "#437 線だけが薄青に光る")
 		end
+		assert(
+			item.Name ~= "CastCircleGlow" and not item:FindFirstChildOfClass("ParticleEmitter"),
+			"#437 線以外を青くしない（円盤・青い粒なし）"
+		)
 	end
 	assert(found, "world casting circles still exist")
 	looks.cancelCast(p.Character)

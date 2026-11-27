@@ -18,6 +18,63 @@ local tags: { [BillboardGui]: boolean } = {}
 
 local LOD_DISTANCE = 45 -- これ以上離れるとコンパクト表示（C-26）
 
+-- 11/28ユーザー（#433）：仲間のHPも、自分の頭上のHP（Hud の SelfHpBar）と同じ形で出す。
+-- 標準のHPバーは使わず、同じ大きさ・色・数字のバーをこの端末の中だけで付ける。
+local function allyBar(model: Model, humanoid: Humanoid, head: BasePart?, show: boolean)
+	local bar = model:FindFirstChild("AllyHpBar") :: BillboardGui?
+	if not show or not head then
+		if bar then
+			bar:Destroy()
+		end
+		return
+	end
+	if not bar then
+		local made = Instance.new("BillboardGui")
+		made.Name = "AllyHpBar"
+		made.Size = UDim2.fromOffset(if Ui.isGamepad() then 150 else 104, if Ui.isGamepad() then 22 else 13)
+		made.StudsOffset = Vector3.new(0, 1.2, 0)
+		made.SizeOffset = Vector2.new(0, 1.5)
+		made.AlwaysOnTop, made.LightInfluence, made.MaxDistance = false, 0, 90
+		local track = Ui.frame(made, { Name = "HpBar", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(20, 20, 28) })
+		Ui.corner(track, 8)
+		Ui.stroke(track, Color3.fromRGB(10, 8, 6), 1.5)
+		local fill = Ui.frame(track, { Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Ui.Theme.good })
+		Ui.corner(fill, 8)
+		Ui.text(track, "", {
+			Name = "Value",
+			Size = UDim2.fromScale(1, 1),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextSize = if Ui.isGamepad() then 15 else 11,
+			Font = Ui.Theme.bold,
+			TextStrokeTransparency = 0.3,
+			ZIndex = 2,
+		})
+		made.Parent = model
+		bar = made
+		humanoid.HealthChanged:Connect(function()
+			if made.Parent then
+				local adornee = made.Adornee
+				allyBar(model, humanoid, if adornee and adornee:IsA("BasePart") then adornee else nil, true)
+			end
+		end)
+	end
+	local b = bar :: BillboardGui
+	if b.Adornee ~= head then
+		b.Adornee = head
+	end
+	local ratio = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
+	b.Enabled = humanoid.Health > 0
+	local fill = b:FindFirstChild("Fill", true) :: Frame?
+	local value = b:FindFirstChild("Value", true) :: TextLabel?
+	if fill then
+		fill.Size = UDim2.fromScale(ratio, 1)
+		fill.BackgroundColor3 = if ratio < 0.3 then Ui.Theme.bad else Ui.Theme.good
+	end
+	if value then
+		value.Text = `{math.ceil(humanoid.Health)} / {math.ceil(humanoid.MaxHealth)}`
+	end
+end
+
 local function apply(tag: BillboardGui)
 	local plate = tag:FindFirstChild("Plate")
 	local side = plate and plate:FindFirstChild("Side") :: TextLabel?
@@ -36,7 +93,10 @@ local function apply(tag: BillboardGui)
 			if typeof(number) == "number" then
 				humanoid.DisplayName = Locale.actorName(model.Name, number, tag:GetAttribute("Job") :: string?)
 			end
-			humanoid.HealthDisplayType = if ally then Enum.HumanoidHealthDisplayType.AlwaysOn else Enum.HumanoidHealthDisplayType.AlwaysOff
+			humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+			local attached = model:FindFirstChild("Head") or model:FindFirstChild("HumanoidRootPart")
+			-- 自分は Hud の SelfHpBar が出すので付けない。
+			allyBar(model, humanoid, if attached and attached:IsA("BasePart") then attached else nil, ally and model ~= player.Character)
 		end
 		if not head then
 			local attached = model:FindFirstChild("Head") or model:FindFirstChild("HumanoidRootPart")

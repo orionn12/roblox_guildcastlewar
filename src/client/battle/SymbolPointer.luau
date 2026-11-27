@@ -26,15 +26,21 @@ function SymbolPointer.start()
 	local gui = Ui.screen("SymbolPointer", 2)
 	local health = Instance.new("BillboardGui")
 	health.Name = "SymbolHealth"
-	health.Size = UDim2.fromOffset(if Ui.isGamepad() then 180 else 150, 30)
-	health.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+	health.Size = UDim2.fromOffset(if Ui.isGamepad() then 150 else 112, if Ui.isGamepad() then 24 else 18)
+	health.SizeOffset = Vector2.new(0, 0.5) -- バーの下の辺を象徴の上端に合わせる（#432）
+	-- 11/28ユーザー（#432）：部屋の上ではなく象徴の真上。高さは象徴の上端に合わせて毎回決める。
+	health.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
 	health.AlwaysOnTop, health.MaxDistance = true, 110
 	health.ResetOnSpawn = false
 	health.Active, health.Enabled = false, false
 	health.Parent = gui.Parent
 	local track = Ui.frame(health, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(24, 24, 32) })
 	local fill = Ui.frame(track, { Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(70, 205, 235) })
-	local hp = Ui.text(track, "", { Size = UDim2.fromScale(1, 1), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2 })
+	local hp = Ui.text(
+		track,
+		"",
+		{ Size = UDim2.fromScale(1, 1), TextSize = if Ui.isGamepad() then 16 else 13, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2 }
+	)
 	local holder = Ui.frame(gui, {
 		Name = "Pointer",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -81,7 +87,14 @@ function SymbolPointer.start()
 			local s = symbol
 			local currentHp, maxHp = Hud.symbolHealth()
 			if s then
-				health.Adornee = s
+				if health.Adornee ~= s then
+					health.Adornee = s
+					-- 傾いた結晶の上端（ワールドの上下方向の半分の高さ）から少しだけ上。
+					local frame = s.CFrame
+					local half = (math.abs(frame.RightVector.Y) * s.Size.X + math.abs(frame.UpVector.Y) * s.Size.Y + math.abs(frame.LookVector.Y) * s.Size.Z)
+						/ 2
+					health.StudsOffsetWorldSpace = Vector3.new(0, half + 0.5, 0)
+				end
 			end
 			health.Enabled = s ~= nil and maxHp > 0
 			fill.Size = UDim2.fromScale(Hud.symbolRatio(), 1)

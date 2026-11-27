@@ -1,6 +1,7 @@
 --!strict
--- Selected 2026-11-26: Gachi 03 and hands/boots 02. Cache the checked rig,
--- never a live combatant; failed catalog loads keep the handmade appearance.
+-- Selected 2026-11-26: Gachi 03 and hands/boots 02. Cache the loaded rig,
+-- never a live combatant. 11/28ユーザー（#438）：着られなかったアイテムはそのまま（手作りの旧鎧へ戻さない）。
+-- 読み込みの検査と旧鎧の処理をなくして軽くする。
 local Players = game:GetService("Players")
 local Armor = {}
 local template: Model? = nil
@@ -38,9 +39,12 @@ local function finish(model: Model)
 		end
 	end
 	for _, side in { "Left", "Right" } do
-		local shin = model:FindFirstChild(side .. "LowerLeg") :: BasePart
-		local foot = model:FindFirstChild(side .. "Foot") :: BasePart
-		local hand = model:FindFirstChild(side .. "Hand") :: BasePart
+		local shin = model:FindFirstChild(side .. "LowerLeg") :: BasePart?
+		local foot = model:FindFirstChild(side .. "Foot") :: BasePart?
+		local hand = model:FindFirstChild(side .. "Hand") :: BasePart?
+		if not shin or not foot or not hand then
+			continue -- 体の部品が足りないときは、その側の鉄靴/小手を付けずにそのまま（#438）
+		end
 		local sz = shin.Size
 		plate(model, shin, "SoldierGreave", sz * Vector3.new(1.08, 1.02, 1.08), CFrame.new(), STEEL, true)
 		plate(model, foot, "SoldierSabatons", foot.Size * Vector3.new(1.10, 1.06, 1.10), CFrame.new(0, 0, -0.02), STEEL, true)
@@ -128,14 +132,6 @@ local function catalog(): Model
 	local model = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 	description:Destroy()
 	local ok, err = pcall(function()
-		local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-		assert(humanoid and #humanoid:GetAccessories() == 7, "incomplete soldier catalog rig")
-		for _, accessory in humanoid:GetAccessories() do
-			local handle = accessory:FindFirstChild("Handle")
-			assert(handle and handle:IsA("BasePart"), "missing armor handle")
-			local mesh = handle:FindFirstChildWhichIsA("SpecialMesh")
-			assert((handle:IsA("MeshPart") and handle.MeshId ~= "") or (mesh and mesh.MeshId ~= ""), "missing armor mesh")
-		end
 		for _, part in model:GetDescendants() do
 			if part:IsA("LuaSourceContainer") then
 				part:Destroy()
@@ -147,6 +143,16 @@ local function catalog(): Model
 		model:Destroy()
 		error(tostring(err))
 	end
+	return model
+end
+
+-- 鎧の付かない、そのままの兵士（アバターの読み込み自体が止まっている間だけ）。
+local function plain(): Model
+	local description = Instance.new("HumanoidDescription")
+	description.WidthScale, description.DepthScale, description.HeadScale = 0.78, 0.78, 0.88
+	local model = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+	description:Destroy()
+	model:SetAttribute("CatalogArmor", true) -- 旧鎧（GuardAppearance の手作り部品）は付けない
 	return model
 end
 
@@ -162,25 +168,20 @@ function Armor.create(): Model
 				template = result :: Model
 			else
 				retryAt = os.clock() + 60
-				warn("[SoldierArmor] catalog unavailable; using handmade armor:", result)
+				warn("[SoldierArmor] catalog unavailable:", result)
 			end
 			loading = false
 		end)
-		-- Only the first request waits. Other spawns can use the fallback while
-		-- the catalog finishes in the background; one slow asset cannot stop a match.
-		local deadline = os.clock() + 8
-		while loading and os.clock() < deadline do
-			task.wait(0.05)
-		end
-		if template then
-			return template:Clone()
-		end
 	end
-	local description = Instance.new("HumanoidDescription")
-	description.WidthScale, description.DepthScale, description.HeadScale = 0.75, 0.8, 0.9
-	local model = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
-	description:Destroy()
-	return model
+	-- 読み込み中は最大8秒だけ待つ。1つの遅いアセットで試合を止めない。
+	local deadline = os.clock() + 8
+	while loading and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	if template then
+		return template:Clone()
+	end
+	return plain()
 end
 
 return Armor

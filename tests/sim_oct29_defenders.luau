@@ -30,10 +30,10 @@ local function guard()
 	return nil
 end
 local first = assert(guard(), "守備兵が出る")
-assert(first.strength == (if manual then 1 else 0.7), "通常70%・専用テスト10割")
+assert(first.strength == (if manual then 1 else 0.8), "通常80%（#434）・専用テスト10割")
 local bodyColors = assert(first.model:FindFirstChildOfClass("BodyColors"))
 assert(first.model.Head.Color == bodyColors.HeadColor3 and bodyColors.HeadColor3.R > 0.5, "BodyColors must retain visible skin after avatar appearance loads")
-assert(first.model.GuardHelmet.CFrame.Position.Y > first.model.Head.CFrame.Position.Y, "The helmet crown leaves the face open")
+assert(not first.model:FindFirstChild("GuardHelmet"), "#438 旧鎧の兜は付けない")
 local originalJob = first.job
 local originalName = first.model.Name
 local originalActives = table.concat(first.actives, ",")
@@ -62,9 +62,11 @@ rt:run(2)
 local second = assert(aliveOnSide(), "15秒を過ぎると復活")
 assert(second.job == originalJob, "Respawn preserves job")
 assertOriginalKit(second)
-local createAvatar = rt.services.Players.CreateHumanoidModelFromDescription
+-- 11/28（#438）：兵士は読み込んだひな形の複製で作るので、生成の入口（SoldierArmor.create）で一度だけ失敗させる。
+local armor = rt.requireInstance(rt.game.ServerScriptService.Battle.SoldierArmor)
+local createAvatar = armor.create
 local failOnce = true
-rt.services.Players.CreateHumanoidModelFromDescription = function(...)
+armor.create = function(...)
 	if failOnce then
 		failOnce = false
 		error("Expected transient avatar creation failure")
@@ -77,7 +79,7 @@ assert(not aliveOnSide(), "連続死亡で18秒待つ")
 rt:run(2)
 assertOriginalKit(assert(aliveOnSide(), "18秒後に復活"))
 assert(not failOnce, "Avatar creation failure was exercised without redrawing the guard kit")
-rt.services.Players.CreateHumanoidModelFromDescription = createAvatar
+armor.create = createAvatar
 for _ = 1, 5 do
 	local guard = assert(aliveOnSide())
 	assert(guard.job == originalJob and guard.job ~= "healer", "Repeated solo deaths retain a fighting job")

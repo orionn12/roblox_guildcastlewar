@@ -89,19 +89,13 @@ rt:run(4)
 assert(not localFx:FindFirstChild("FallingMeteor"), "落下モデルを回収")
 assert(not localFx:FindFirstChild("MeteorImpact"), "着弾パーティクルを回収")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
-local armorFallbacks = 0
 for _, warning in rt.warnings do
-	if string.find(warning, "[SoldierArmor] catalog unavailable; using handmade armor:", 1, true) then
-		assert(string.find(warning, "incomplete soldier catalog rig", 1, true), warning)
-		armorFallbacks += 1
-	else
-		assert(string.find(warning, "DataStore", 1, true), warning)
-	end
+	assert(string.find(warning, "DataStore", 1, true), warning)
 end
-assert(armorFallbacks == 1, "offline avatar fixture reports missing catalog assets once, without repeated fetching")
+-- 11/28（#438）：外部の衣装が読めない模擬アバターでも、旧鎧へ戻さずそのまま（マントだけは付く）。
 for _, npc in combat.allEntities() do
 	if not npc.player and npc.alive then
-		assert(npc.model:FindFirstChild("GuardHelmet") and npc.model:FindFirstChild("SoldierCape1"), "offline fallback remains visibly armored")
+		assert(not npc.model:FindFirstChild("GuardHelmet") and npc.model:FindFirstChild("SoldierCape1"), "offline soldier stays as loaded")
 	end
 end
 print("✓ Studio掲示板から1人出撃・職業保持・戦場HUD・技発動 OK")

@@ -940,6 +940,13 @@ local function capture(attacker: CombatService.Entity, cause: string?)
 				end
 			end
 		end
+		-- 11/28（#439）：兵士も同じ。新しい城主の兵士以外は、城の中に残さずスタート地点へ戻す。
+		for _, e in CombatService.allEntities() do
+			if not e.player and e.alive and e.guildId ~= attacker.guildId and e.model and e.model.Parent then
+				local list = built.startSpawns
+				e.model:PivotTo(list[math.random(1, #list)] + Vector3.new(math.random(-30, 30) / 10, 0, math.random(-30, 30) / 10))
+			end
+		end
 	end
 	updateFlags()
 	broadcast()

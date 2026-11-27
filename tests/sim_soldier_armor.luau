@@ -1,6 +1,6 @@
 --!strict
--- Catalog failures must retain a playable handmade soldier; checked rigs are
--- cached without sharing live mutations. Asset appearance is verified in Studio.
+-- 11/28ユーザー（#438）：着られなかったアイテムはそのまま。手作りの旧鎧へは戻さない。
+-- 読み込んだ兵士は共有せずに複製する。見た目そのものはStudioで確かめる。
 local R = require("@lune/roblox")
 local Runtime = require("./sim/Runtime")
 for _, mode in { require("@lune/process").args[1] or "success" } do
@@ -49,13 +49,16 @@ for _, mode in { require("@lune/process").args[1] or "success" } do
 	end)
 	rt:run(if mode == "slow" then 9 else 1)
 	assert(model, "armor loading is bounded")
-	local chosen = mode == "success"
-	assert((model:GetAttribute("CatalogArmor") == true) == chosen, mode)
+	local catalogLoaded = mode == "success" or mode == "missing" or mode == "missingMesh"
+	assert(model:GetAttribute("CatalogArmor") == true, "旧鎧は付けない印: " .. mode)
+	assert((model:GetAttribute("SoldierArmorSelection") ~= nil) == catalogLoaded, "読めた分の選定鎧をそのまま使う: " .. mode)
 	appearance.apply(model, R.Color3.fromRGB(200, 60, 60), "shield")
 	assert(model:FindFirstChild("SoldierCape1"), "team cape survives either path")
-	assert((model:FindFirstChild("GuardHelmet") ~= nil) ~= chosen, "handmade armor only on fallback")
+	for _, old in { "GuardHelmet", "GuardBreastplate", "GuardShoulderLeft", "GuardGreaveLeft", "SoldierChestBadge" } do
+		assert(not model:FindFirstChild(old), "手作りの旧鎧に戻さない: " .. old .. " " .. mode)
+	end
 	assert(not model:FindFirstChild("CatalogScript"), "catalog scripts never execute")
-	if chosen then
+	if catalogLoaded then
 		for _, name in { "SoldierGauntlet", "SoldierGreave", "SoldierSabatons" } do
 			local silver = model:FindFirstChild(name)
 			assert(silver and silver.Color == R.Color3.fromRGB(161, 166, 174), "team colors must not repaint selected metal")
@@ -72,12 +75,10 @@ for _, mode in { require("@lune/process").args[1] or "success" } do
 			end
 		end
 		assert(plates >= 18, "selected hands and segmented boots are present")
+		assert(#rt.warnings == 0, "欠けたアイテムがあっても警告や再読み込みをしない")
 	elseif mode == "slow" then
-		local t = rt.now
-		assert(not armor.create():GetAttribute("CatalogArmor"), "pending catalog uses handmade fallback")
-		assert(rt.now == t, "later requests do not wait on pending catalog")
 		rt:run(5)
-		assert(armor.create():GetAttribute("CatalogArmor"), "successful background load used for next respawn")
+		assert(armor.create():GetAttribute("SoldierArmorSelection"), "successful background load used for next respawn")
 	else
 		local before = calls
 		armor.create()

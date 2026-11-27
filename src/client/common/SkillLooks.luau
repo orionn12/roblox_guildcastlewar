@@ -665,18 +665,20 @@ function SkillLooks.cast(d: any)
 	SkillLooks.cancelCast(model)
 	castTargets[model] = d.pos
 	-- 魔法陣は足元ではなく、サーバーが示す着弾/設置予測地点へ。
-	local color = Color3.fromRGB(110, 180, 235)
+	-- 11/28ユーザー（#437）：線の部分だけを薄青の光の線にする（光る線＝Neon）。塗りの円盤や青い粒は出さない。
+	-- さらに目立たなくするため、線は細く、ほぼ透けるくらいの薄さにする。
+	local light = Color3.fromRGB(185, 225, 255)
 	-- 魔法陣：光の線でできた二重の輪と、内側の六芒星（塗りつぶしの板にしない）。外と内で逆に回る
 	local layers: { { part: Part, offset: CFrame, spin: number } } = {}
-	local function addRing(radius: number, width: number, spin: number, transparency: number, tint: Color3)
+	local function addRing(radius: number, width: number, spin: number, transparency: number)
 		local n = math.clamp(math.floor(radius * 6), 18, 72)
 		for i = 0, n - 1 do
 			local a = (i + 0.5) * math.pi * 2 / n
 			table.insert(layers, {
 				part = part({
 					Name = "CastCircle",
-					Size = Vector3.new(width, 0.1, radius * math.pi * 2 / n + 0.08),
-					Color = tint,
+					Size = Vector3.new(width, 0.05, radius * math.pi * 2 / n + 0.08),
+					Color = light,
 					Transparency = transparency,
 				}),
 				offset = CFrame.Angles(0, -a, 0) * CFrame.new(radius, 0, 0),
@@ -684,13 +686,12 @@ function SkillLooks.cast(d: any)
 			})
 		end
 	end
-	local light = color:Lerp(Color3.new(1, 1, 1), 0.4)
 	-- 2026-10-20 会社：範囲の大きさに合わせて魔法陣を大きくする（単体の弾は小さめのまま）
 	local areaRadius = tonumber(d.radius) or 0
 	local scale = math.clamp(areaRadius / 3.2, 1, 6)
-	addRing(3.2 * scale, 0.22 * math.sqrt(scale), 0.9 / scale, 0.65, color)
-	addRing(2.7 * scale, 0.1 * math.sqrt(scale), 0.9 / scale, 0.75, light)
-	addRing(1.4 * scale, 0.12 * math.sqrt(scale), -1.6 / scale, 0.72, light)
+	addRing(3.2 * scale, 0.1 * math.sqrt(scale), 0.9 / scale, 0.8)
+	addRing(2.7 * scale, 0.05 * math.sqrt(scale), 0.9 / scale, 0.86)
+	addRing(1.4 * scale, 0.06 * math.sqrt(scale), -1.6 / scale, 0.86)
 	-- 六芒星（2つの三角形）
 	local starR = 2.6 * scale
 	local side = starR * math.sqrt(3)
@@ -699,23 +700,12 @@ function SkillLooks.cast(d: any)
 			local a = (k * 120 + tri * 60 + 90) * math.pi / 180
 			-- 辺の中点は中心から starR/2 の位置、辺は半径方向に垂直
 			table.insert(layers, {
-				part = part({ Name = "CastCircle", Size = Vector3.new(0.1 * math.sqrt(scale), 0.1, side), Color = light, Transparency = 0.72 }),
+				part = part({ Name = "CastCircle", Size = Vector3.new(0.05 * math.sqrt(scale), 0.05, side), Color = light, Transparency = 0.88 }),
 				offset = CFrame.Angles(0, -a, 0) * CFrame.new(starR / 2, 0, 0),
 				spin = -0.6,
 			})
 		end
 	end
-	local glow = part({
-		Name = "CastCircleGlow",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.06, 6.6 * scale, 6.6 * scale),
-		Color = color,
-		Transparency = 0.95,
-	})
-	local motes = emitter(glow, SPARK, color, 0, NumberRange.new(2, 4), NumberRange.new(0.5, 0.9), 0.4)
-	motes.Rate = 18
-	motes.EmissionDirection = Enum.NormalId.Right
-	motes.SpreadAngle = Vector2.new(10, 10)
 	local started = os.clock()
 	local conn: RBXScriptConnection? = nil
 	local stopped = false
@@ -731,7 +721,6 @@ function SkillLooks.cast(d: any)
 		for _, layer in layers do
 			layer.part:Destroy()
 		end
-		glow:Destroy()
 		rangeOverlay.destroy()
 		castStops[model], castTargets[model] = nil, nil
 	end
@@ -746,7 +735,6 @@ function SkillLooks.cast(d: any)
 		local grow = math.min(1, t / 0.18)
 		local at = CFrame.new(ground(castTargets[model] or d.pos) + Vector3.new(0, 0.12, 0))
 		rangeOverlay.update(at.Position, 3.2 * scale * grow)
-		glow.CFrame = at * CFrame.Angles(0, 0, math.pi / 2)
 		for _, layer in layers do
 			local o = layer.offset
 			layer.part.CFrame = at * CFrame.Angles(0, t * layer.spin, 0) * (o - o.Position + o.Position * grow)

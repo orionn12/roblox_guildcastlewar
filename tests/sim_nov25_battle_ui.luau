@@ -46,6 +46,10 @@ assert(gs.SelectedObject == button, "復活後も他の窓の選択を奪わな�
 local bar = ctx.playerGui:FindFirstChild("SymbolHealth")
 assert(bar and bar.Enabled and bar.Adornee == symbol and not bar.Active, "象徴に操作を奪わないHPバー")
 assert(not bar.ResetOnSpawn, "復活しても象徴のHPバーを破棄しない")
+assert(
+	bar.StudsOffsetWorldSpace.Y > symbol.Size.Y / 2 and bar.StudsOffsetWorldSpace.Y <= symbol.Size.Y / 2 + 1.5,
+	"象徴のHPは象徴の真上（部屋の上ではない・#432）"
+)
 assert(math.abs(bar:FindFirstChild("Fill", true).Size.X.Scale - 0.5) < 0.001, "サーバーの象徴HPに同期")
 net.event("BattleState"):FireClient(p, { phase = "rooms", symbolHp = 3550, symbolMax = 3550 })
 rt:run(0.1)

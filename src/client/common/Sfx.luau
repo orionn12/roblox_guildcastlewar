@@ -17,6 +17,9 @@ export type Spec = { id: number, volume: number, cut: number?, pitch: number? }
 Sfx.Library = {
 	-- 交差する剣の金属音。戦闘開始は通知用の電子音と分ける。
 	battleStart = { id = 9119072660, volume = 0.85, pitch = 0.78, cut = 1.8 },
+	-- 11/28ユーザー（#440）：城を取った／取られたときの音（前の電子音の代わり）。
+	captureWin = { id = 94590027038118, volume = 0.7, cut = 5 }, -- APMOfficial「Victorious Journey Sting」
+	captureLoss = { id = 115055593775910, volume = 0.6, cut = 5 }, -- APMOfficial「Downfall StingB」
 	-- 振る・斬る
 	swing = { id = 9120972321, volume = 0.55 },
 	swingHeavy = { id = 9120972444, volume = 0.6, pitch = 0.75 },
