@@ -41,7 +41,8 @@ function Appearance.apply(model: Model, teamColor: Color3?, icon: string?, image
 		if image then
 			local picture = Instance.new("ImageLabel")
 			picture.BackgroundTransparency, picture.Size = 1, UDim2.fromScale(1, 1)
-			picture.Image, picture.ScaleType, picture.Parent = "rbxassetid://" .. image, Enum.ScaleType.Fit, gui
+			-- 旗や頭上の札と同じく、デカールでも画像でも出る番号の指定にする。
+			picture.Image, picture.ScaleType, picture.Parent = `rbxthumb://type=Asset&id={image}&w=420&h=420`, Enum.ScaleType.Fit, gui
 			return
 		end
 		local label = Instance.new("TextLabel")

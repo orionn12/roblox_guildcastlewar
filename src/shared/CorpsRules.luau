@@ -5,9 +5,13 @@ local Progression = require("./Progression")
 local Corps = {}
 Corps.Order = { "tmp_A", "tmp_B" }
 Corps.Defender = "tmp_B"
+-- 11/28ユーザー（#447）：兵団の印は金の縁の盾に銀の図柄の紋章の絵（遠征兵団＝騎馬と剣、城塞兵団＝城と槍）。
+-- 絵が読み込めないときは、下の図柄（icon）が透けて見える。
+local EXPEDITION_IMAGE = 73398115863102
+local FORTRESS_IMAGE = 88290958880629
 Corps.Teams = {
-	tmp_A = { id = "tmp_A", name = "遠征兵団", key = "corps.expedition", rgb = { 200, 60, 60 }, icon = "🐎", colorIndex = 1 },
-	tmp_B = { id = "tmp_B", name = "城塞兵団", key = "guard.guildName", rgb = { 60, 110, 210 }, icon = "🛡️", colorIndex = 2 },
+	tmp_A = { id = "tmp_A", name = "遠征兵団", key = "corps.expedition", rgb = { 200, 60, 60 }, icon = "🐎", colorIndex = 1, image = EXPEDITION_IMAGE },
+	tmp_B = { id = "tmp_B", name = "城塞兵団", key = "guard.guildName", rgb = { 60, 110, 210 }, icon = "🛡️", colorIndex = 2, image = FORTRESS_IMAGE },
 }
 function Corps.definition(id: string): any
 	return (Corps.Teams :: any)[id]
@@ -19,7 +23,7 @@ function Corps.mark(id: string): { symbol: number, bg: number, color: number, im
 	end
 	for index, symbol in Progression.MarkSymbols do
 		if symbol.icon == team.icon then
-			return { symbol = index, bg = 1, color = team.colorIndex }
+			return { symbol = index, bg = 1, color = team.colorIndex, image = team.image }
 		end
 	end
 	return nil

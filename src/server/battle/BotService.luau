@@ -492,7 +492,10 @@ local function think(bot: Bot)
 		-- 11/28ユーザー（#443）：攻める兵士は、人（PC）か兵士の先頭に集まって一緒に攻める。
 		-- 先頭は、出撃の間にいない味方の人のうち最も近い人。人がいなければ番号が最も小さい兵士。
 		local inRoomNow = cx == map.symbol.x and cy == map.symbol.y
-		if not inStart and not inRoomNow and not nearSymbolRoom(map, cx, cy) then
+		-- 象徴の部屋の近く（入口で押し出されたときなど）では先頭へ引き返さず、部屋を目指し続ける（#444）。
+		local flatToSymbol = Vector2.new(built.symbolPosition.X - pos.X, built.symbolPosition.Z - pos.Z).Magnitude
+		local closeToRoom = flatToSymbol <= built.dims.cellSize * 1.6
+		if not inStart and not inRoomNow and not nearSymbolRoom(map, cx, cy) and not closeToRoom then
 			local leader = leaderOf(bot, built.dims, pos)
 			if leader then
 				local lp = leader.root.Position
@@ -566,7 +569,10 @@ local function think(bot: Bot)
 			local goal = moveTo or spot
 			moveTo = Vector3.new(math.clamp(goal.X, rx - half, rx + half), goal.Y, math.clamp(goal.Z, rz - half, rz + half))
 		elseif nearSymbolRoom(map, cx, cy) then
-			moveTo = routeTowards(bot, map, built.dims, pos, map.symbol.x, map.symbol.y) or spot
+			-- 覚えている経由地は、押し戻しや戦闘で古くなっていることがある（出撃の間側へ引き返す・壁に向かって止まる）。
+			-- 入口のマスでは毎回その場から部屋への道を選び直す。
+			bot.checkpoint = nil
+			moveTo = nextWaypoint(map, built.dims, pos, map.symbol.x, map.symbol.y) or spot
 		end
 	end
 	if moveTo then

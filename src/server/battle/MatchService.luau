@@ -539,7 +539,7 @@ function MatchService.decorate(model: Model, guildId: string, _title: string?, j
 		markImage.Size = markLabel.Size
 		markImage.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		markImage.ScaleType = Enum.ScaleType.Crop
-		markImage.Image = `rbxthumb://type=Asset&id={imageId}&w=48&h=48`
+		markImage.Image = `rbxthumb://type=Asset&id={imageId}&w=150&h=150` -- 48四方の指定は読み込めない（11/28 Studioで確認）
 		markImage.ZIndex = markLabel.ZIndex + 1
 		markImage.Parent = bg
 	end

@@ -86,10 +86,21 @@ end
 assert(entry, "象徴の部屋の入口")
 local attacker = assert(soldiers("tmp_A")[1], "遠征兵団の兵士")
 local ex, ez = geometry.cellCenter(built.dims, entry[1], entry[2])
+-- 押し戻されたときのように、出撃の間側の古い経由地を覚えたまま入口に来ても、部屋へ入ること。
+local farX, farZ = geometry.cellCenter(built.dims, map.entrances[1], 1)
+attacker.model:PivotTo(R.CFrame.new(farX, built.symbolPosition.Y - 1, farZ))
+rt:run(1, 0.25) -- 城の入口のマスで、部屋への遠い経由地を覚えさせる
 attacker.model:PivotTo(R.CFrame.new(ex, built.symbolPosition.Y - 1, ez))
+-- 入口で守る兵士5人に倒されると「入るか」を確かめられないので、テストの中だけ倒れないようにする。
+local function sturdy()
+	attacker.humanoid.MaxHealth = 100000
+	attacker.humanoid.Health = 100000
+end
+sturdy()
 local entered = false
 for _ = 1, 30 do
 	rt:run(0.5, 0.25)
+	sturdy()
 	if not attacker.alive then
 		break
 	end
@@ -103,11 +114,12 @@ assert(entered, "攻める兵士は入口から象徴の部屋へ入る（守る
 local stayed = 0
 for _ = 1, 8 do
 	rt:run(0.5, 0.25)
+	sturdy()
 	local cx, cy = cellOf(attacker)
 	if attacker.alive and cx == map.symbol.x and cy == map.symbol.y then
 		stayed += 1
 	end
 end
-assert(not attacker.alive or stayed >= 6, "部屋の中にとどまって象徴を削る: " .. stayed)
+assert(stayed >= 6, "部屋の中にとどまって象徴を削る: " .. stayed)
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS 守る兵士の部屋の外の索敵・攻める兵士の部屋への突入と滞在（#442・#444）")
