@@ -30,7 +30,7 @@ local function guard()
 	return nil
 end
 local first = assert(guard(), "守備兵が出る")
-assert(first.strength == (if manual then 1 else 0.8), "通常80%（#434）・専用テスト10割")
+assert(first.strength == (if manual then 1 else 0.7), "通常70%（#441）・専用テスト10割")
 local bodyColors = assert(first.model:FindFirstChildOfClass("BodyColors"))
 assert(first.model.Head.Color == bodyColors.HeadColor3 and bodyColors.HeadColor3.R > 0.5, "BodyColors must retain visible skin after avatar appearance loads")
 assert(not first.model:FindFirstChild("GuardHelmet"), "#438 旧鎧の兜は付けない")

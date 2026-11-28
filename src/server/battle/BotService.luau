@@ -301,16 +301,37 @@ end
 local function patrolGoal(bot: Bot, map: MapGen.Map, dims: MapGeometry.Dims, pos: Vector3, defending: boolean): Vector3
 	local x, z = MapGeometry.cellCenter(dims, map.symbol.x, map.symbol.y)
 	local radius = dims.cellSize * 0.29
-	local goals = {}
+	local inside = {}
 	for _, d in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 }, { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } do
-		table.insert(goals, Vector3.new(x + d[1] * radius, pos.Y, z + d[2] * radius))
+		table.insert(inside, Vector3.new(x + d[1] * radius, pos.Y, z + d[2] * radius))
 	end
+	local goals = inside
 	if defending then
+		-- 11/28ユーザー（#442）：守る兵士は部屋の中だけでうろうろせず、部屋に入りつつ、
+		-- ときどき部屋のすぐ外（入口のマスと、その1つ先のマス）へ出て敵を探してから戻る。
+		local outside: { Vector3 } = {}
 		for _, d in { { 0, -1 }, { 1, 0 }, { -1, 0 } } do
 			local nx, ny = map.symbol.x + d[1], map.symbol.y + d[2]
 			if MapGen.edge(map, map.symbol.x, map.symbol.y, nx, ny) then
 				local gx, gz = MapGeometry.cellCenter(dims, nx, ny)
-				table.insert(goals, Navigation.safeGoal(pos, Vector3.new(gx, pos.Y, gz)))
+				table.insert(outside, Vector3.new(gx, pos.Y, gz))
+				for _, e in { { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 } } do
+					local fx, fy = nx + e[1], ny + e[2]
+					if not (fx == map.symbol.x and fy == map.symbol.y) and MapGen.edge(map, nx, ny, fx, fy) then
+						local hx, hz = MapGeometry.cellCenter(dims, fx, fy)
+						-- 1つ先のマスは手前の半分まで（離れすぎない）
+						table.insert(outside, Vector3.new((gx + hx) / 2, pos.Y, (gz + hz) / 2))
+					end
+				end
+			end
+		end
+		if #outside > 0 then
+			-- 中→外→中→外…の順。兵ごとに始まりをずらして、全員が同時に外へ出ないようにする。
+			goals = {}
+			local shift = bot.number or 0
+			for i = 1, math.max(#inside, #outside) do
+				table.insert(goals, inside[(i + shift - 1) % #inside + 1])
+				table.insert(goals, outside[(i + shift - 1) % #outside + 1])
 			end
 		end
 	end
@@ -364,6 +385,42 @@ end
 
 local function lineOfSight(a: Vector3, b: Vector3): boolean
 	return workspace:Raycast(a, b - a, wallParams) == nil
+end
+
+-- 象徴の部屋とつながる入口のマスか。
+local function nearSymbolRoom(map: MapGen.Map, cx: number?, cy: number?): boolean
+	if not cx or not cy or math.abs(cx - map.symbol.x) + math.abs(cy - map.symbol.y) ~= 1 then
+		return false
+	end
+	return if MapGen.edge(map, map.symbol.x, map.symbol.y, cx, cy) then true else false
+end
+
+-- 一緒に攻める先頭（#443）：出撃の間にいない味方の人で最も近い人、いなければ番号が最も小さい兵士。自分が先頭ならnil。
+local function leaderOf(bot: Bot, dims: MapGeometry.Dims, pos: Vector3): CombatService.Entity?
+	local e = bot.entity
+	local human: CombatService.Entity? = nil
+	local humanDistance = math.huge
+	for _, ally in CombatService.allEntities() do
+		if ally.player and ally.alive and ally.guildId == e.guildId and ally.root then
+			local ap = ally.root.Position
+			if not MapGeometry.isStartArea(dims, ap.X, ap.Z) then
+				local d = (ap - pos).Magnitude
+				if d < humanDistance then
+					human, humanDistance = ally, d
+				end
+			end
+		end
+	end
+	if human then
+		return human
+	end
+	local first: Bot? = nil
+	for _, other in bots do
+		if other.side == bot.side and other.entity.alive and other.model.Parent and (first == nil or other.number < first.number) then
+			first = other
+		end
+	end
+	return if first and first ~= bot then first.entity else nil
 end
 
 local function think(bot: Bot)
@@ -432,22 +489,20 @@ local function think(bot: Bot)
 			aimAt = sp
 		end
 		moveTo = assaultGoal(bot, map, built.dims, pos)
-		-- 城へ進む味方に、見通せる近距離で合流する。入口/防衛を放置して追い回さない。
-		if not inStart and not (cx == map.symbol.x and cy == map.symbol.y) then
-			local nearest = 36
-			for _, ally in CombatService.allEntities() do
-				if ally.player and ally.alive and ally.guildId == e.guildId then
-					local ap = ally.root.Position
-					local distance = (ap - pos).Magnitude
-					if
-						distance > 8
-						and distance < nearest
-						and (ap - built.symbolPosition).Magnitude + 8 < (pos - built.symbolPosition).Magnitude
-						and not MapGeometry.isStartArea(built.dims, ap.X, ap.Z)
-						and lineOfSight(pos, ap)
-					then
-						nearest, moveTo = distance, ap + Vector3.new((bot.number % 3 - 1) * 5, 0, 4)
-					end
+		-- 11/28ユーザー（#443）：攻める兵士は、人（PC）か兵士の先頭に集まって一緒に攻める。
+		-- 先頭は、出撃の間にいない味方の人のうち最も近い人。人がいなければ番号が最も小さい兵士。
+		local inRoomNow = cx == map.symbol.x and cy == map.symbol.y
+		if not inStart and not inRoomNow and not nearSymbolRoom(map, cx, cy) then
+			local leader = leaderOf(bot, built.dims, pos)
+			if leader then
+				local lp = leader.root.Position
+				local offset = Vector3.new(((bot.number or 0) % 3 - 1) * 5, 0, ((bot.number or 0) % 2) * 4 + 3)
+				local distance = (lp - pos).Magnitude
+				-- 先頭より象徴に近い（先に行きすぎた）ときや、離れているときは先頭の近くへ戻る。
+				local ahead = (pos - built.symbolPosition).Magnitude + 10 < (lp - built.symbolPosition).Magnitude
+				if distance > 14 or ahead then
+					local lx, ly = MapGeometry.worldToCell(built.dims, lp.X, lp.Z)
+					moveTo = if lx and ly and (lx ~= cx or ly ~= cy) then routeTowards(bot, map, built.dims, pos, lx, ly) or (lp + offset) else lp + offset
 				end
 			end
 		end
@@ -499,6 +554,19 @@ local function think(bot: Bot)
 				step = pos - tangent * 7 + radial
 			end
 			moveTo = step
+		end
+	end
+	-- 11/28ユーザー（#444）：攻める兵士は、象徴の部屋に入れるところ（部屋の中か入口のマス）にいたら、
+	-- 戦闘中でも積極的に部屋へ入り、中にとどまって象徴を削る（部屋の外へ敵を追いかけて出ない）。
+	if owner ~= bot.side and not inStart and cx and cy then
+		local half = built.dims.cellSize / 2 - 2.5
+		local rx, rz = MapGeometry.cellCenter(built.dims, map.symbol.x, map.symbol.y)
+		local spot = Vector3.new(rx + ((bot.number or 0) % 3 - 1) * 5, pos.Y, rz + ((bot.number or 0) % 2) * 5)
+		if cx == map.symbol.x and cy == map.symbol.y then
+			local goal = moveTo or spot
+			moveTo = Vector3.new(math.clamp(goal.X, rx - half, rx + half), goal.Y, math.clamp(goal.Z, rz - half, rz + half))
+		elseif nearSymbolRoom(map, cx, cy) then
+			moveTo = routeTowards(bot, map, built.dims, pos, map.symbol.x, map.symbol.y) or spot
 		end
 	end
 	if moveTo then

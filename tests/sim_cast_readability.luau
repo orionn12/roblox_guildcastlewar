@@ -18,8 +18,21 @@ for _, weapon in { "gstaff_meteor", "gstaff_water" } do
 	for _, item in rt.workspace.LocalFx:GetChildren() do
 		if item.Name == "CastCircle" then
 			found = true
-			assert(item.Color.B > item.Color.R and item.Transparency >= 0.78, "fire and water use thin blue casting circles")
-			assert(item.Material == R.Enum.Material.Neon and math.min(item.Size.X, item.Size.Y) <= 0.2, "#437 線だけが薄青に光る")
+			-- 11/28（#445）：板そのものは見せず、なめらかな線（芯＋光＋にじみ）だけを光らせる。
+			assert(item.Transparency == 1, "#445 板は透明（円盤で青くしない）")
+			local light = item:FindFirstChild("CastCircleLight")
+			assert(light and light:IsA("SurfaceGui") and light.LightInfluence == 0, "#445 線は光る面に描く")
+			local strokes, cores = 0, 0
+			for _, stroke in light:GetDescendants() do
+				if stroke:IsA("UIStroke") then
+					strokes += 1
+					assert(stroke.Color.B > stroke.Color.R and stroke.Transparency >= 0.45, "#445 薄い青白の光")
+					if stroke.Thickness <= 2 then
+						cores += 1
+					end
+				end
+			end
+			assert(cores >= 9 and strokes == cores * 3, "#445 細い芯の線ごとに、色の光とにじみを重ねる")
 		end
 		assert(
 			item.Name ~= "CastCircleGlow" and not item:FindFirstChildOfClass("ParticleEmitter"),

@@ -55,8 +55,10 @@ rt:run(0.3)
 local circles, farthest = 0, 0
 for _, node in rt.workspace.LocalFx:GetChildren() do
 	if node.Name == "CastCircle" then
+		-- 11/28（#445）：魔法陣は1枚の板に描く。外の輪の半径＝板の幅の半分−余白0.5。
 		local flat = node.CFrame.Position - target
-		farthest = math.max(farthest, R.Vector3.new(flat.X, 0, flat.Z).Magnitude)
+		assert(R.Vector3.new(flat.X, 0, flat.Z).Magnitude < 0.5, "魔法陣の中心は着弾地点")
+		farthest = math.max(farthest, node.Size.X / 2 - 0.5)
 		circles += 1
 	end
 end

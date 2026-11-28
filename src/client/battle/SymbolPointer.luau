@@ -26,10 +26,11 @@ function SymbolPointer.start()
 	local gui = Ui.screen("SymbolPointer", 2)
 	local health = Instance.new("BillboardGui")
 	health.Name = "SymbolHealth"
-	health.Size = UDim2.fromOffset(if Ui.isGamepad() then 150 else 112, if Ui.isGamepad() then 24 else 18)
+	health.Size = UDim2.fromOffset(if Ui.isGamepad() then 150 else 104, if Ui.isGamepad() then 22 else 13)
 	health.SizeOffset = Vector2.new(0, 0.5) -- バーの下の辺を象徴の上端に合わせる（#432）
-	-- 11/28ユーザー（#432）：部屋の上ではなく象徴の真上。高さは象徴の上端に合わせて毎回決める。
-	health.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
+	-- 11/28ユーザー（#432・#446）：キャラの頭上HPと同じく、結晶の真上（画面の上方向へずらす StudsOffset）に出す。
+	-- ワールドの上方向へずらすと、見下ろしのカメラでは結晶から奥へずれて見えるため使わない。
+	health.StudsOffset = Vector3.new(0, 3.6, 0)
 	health.AlwaysOnTop, health.MaxDistance = true, 110
 	health.ResetOnSpawn = false
 	health.Active, health.Enabled = false, false
@@ -39,7 +40,7 @@ function SymbolPointer.start()
 	local hp = Ui.text(
 		track,
 		"",
-		{ Size = UDim2.fromScale(1, 1), TextSize = if Ui.isGamepad() then 16 else 13, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2 }
+		{ Size = UDim2.fromScale(1, 1), TextSize = if Ui.isGamepad() then 15 else 11, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2 }
 	)
 	local holder = Ui.frame(gui, {
 		Name = "Pointer",
@@ -93,7 +94,7 @@ function SymbolPointer.start()
 					local frame = s.CFrame
 					local half = (math.abs(frame.RightVector.Y) * s.Size.X + math.abs(frame.UpVector.Y) * s.Size.Y + math.abs(frame.LookVector.Y) * s.Size.Z)
 						/ 2
-					health.StudsOffsetWorldSpace = Vector3.new(0, half + 0.5, 0)
+					health.StudsOffset = Vector3.new(0, half + 0.45, 0)
 				end
 			end
 			health.Enabled = s ~= nil and maxHp > 0

@@ -22,6 +22,7 @@ done
 "$T/lune" run tests/sim_battle_start.luau
 "$T/lune" run tests/sim_capture_eject.luau
 "$T/lune" run tests/sim_nov28_values.luau
+"$T/lune" run tests/sim_soldier_tactics.luau
 "$T/lune" run tests/sim_soldier_targets.luau
 "$T/lune" run tests/sim_corps_load.luau
 "$T/lune" run tests/sim_corps_owner.luau fortress

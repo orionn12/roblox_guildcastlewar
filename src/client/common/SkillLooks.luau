@@ -665,45 +665,71 @@ function SkillLooks.cast(d: any)
 	SkillLooks.cancelCast(model)
 	castTargets[model] = d.pos
 	-- 魔法陣は足元ではなく、サーバーが示す着弾/設置予測地点へ。
-	-- 11/28ユーザー（#437）：線の部分だけを薄青の光の線にする（光る線＝Neon）。塗りの円盤や青い粒は出さない。
-	-- さらに目立たなくするため、線は細く、ほぼ透けるくらいの薄さにする。
-	local light = Color3.fromRGB(185, 225, 255)
-	-- 魔法陣：光の線でできた二重の輪と、内側の六芒星（塗りつぶしの板にしない）。外と内で逆に回る
-	local layers: { { part: Part, offset: CFrame, spin: number } } = {}
-	local function addRing(radius: number, width: number, spin: number, transparency: number)
-		local n = math.clamp(math.floor(radius * 6), 18, 72)
-		for i = 0, n - 1 do
-			local a = (i + 0.5) * math.pi * 2 / n
-			table.insert(layers, {
-				part = part({
-					Name = "CastCircle",
-					Size = Vector3.new(width, 0.05, radius * math.pi * 2 / n + 0.08),
-					Color = light,
-					Transparency = transparency,
-				}),
-				offset = CFrame.Angles(0, -a, 0) * CFrame.new(radius, 0, 0),
-				spin = spin,
-			})
-		end
-	end
-	-- 2026-10-20 会社：範囲の大きさに合わせて魔法陣を大きくする（単体の弾は小さめのまま）
+	-- 11/28ユーザー（#445・#437を上書き）：細かい部品を並べた線（小刻みな切れ目）はやめ、技のゲージと同じ光り方にする。
+	-- 平らな板の上に、なめらかな細い芯の線（青白）と、その外へ薄く漏れる青い光（色の光・にじみ）を重ねる。全体は薄め。
+	local CORE = Color3.fromRGB(214, 236, 255)
+	local GLOW = Color3.fromRGB(120, 185, 255)
 	local areaRadius = tonumber(d.radius) or 0
 	local scale = math.clamp(areaRadius / 3.2, 1, 6)
-	addRing(3.2 * scale, 0.1 * math.sqrt(scale), 0.9 / scale, 0.8)
-	addRing(2.7 * scale, 0.05 * math.sqrt(scale), 0.9 / scale, 0.86)
-	addRing(1.4 * scale, 0.06 * math.sqrt(scale), -1.6 / scale, 0.86)
-	-- 六芒星（2つの三角形）
-	local starR = 2.6 * scale
-	local side = starR * math.sqrt(3)
+	local outer = 3.2 * scale
+	local PIXELS = 40 -- 1スタッドあたりの画素。線の太さは画素で決めるので、魔法陣が大きくても細いまま
+	local circle = part({
+		Name = "CastCircle",
+		Size = Vector3.new(outer * 2 + 1, 0.05, outer * 2 + 1),
+		Transparency = 1,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	local gui = Instance.new("SurfaceGui")
+	gui.Name, gui.Face, gui.LightInfluence, gui.AlwaysOnTop = "CastCircleLight", Enum.NormalId.Top, 0, false
+	gui.SizingMode, gui.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, PIXELS
+	gui.Parent = circle
+	local margin = 0.5 / (outer * 2 + 1)
+	local function group(name: string): Frame
+		local f = Instance.new("Frame")
+		f.Name, f.BackgroundTransparency, f.AnchorPoint = name, 1, Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.fromScale(1 - margin * 2, 1 - margin * 2)
+		f.Parent = gui
+		return f
+	end
+	-- 芯の線＋色の光＋外のにじみを、同じ形の枠を重ねて作る（UIStrokeは枠1つに1本だけ効くため）。
+	local function glowLine(parent: Instance, name: string, position: UDim2, size: UDim2, rotation: number, round: boolean, strength: number)
+		type Layer = { thickness: number, color: Color3, transparency: number }
+		local stack: { Layer } = {
+			{ thickness = 1.4, color = CORE, transparency = 0.3 }, -- 芯の細い線（青白）
+			{ thickness = 4, color = GLOW, transparency = 0.7 }, -- 色の光
+			{ thickness = 10, color = GLOW, transparency = 0.9 }, -- 外へ薄く漏れるにじみ
+		}
+		for i, layer in stack do
+			local f = Instance.new("Frame")
+			f.Name = if i == 1 then name else name .. "Glow" .. i
+			f.BackgroundTransparency, f.AnchorPoint = 1, Vector2.new(0.5, 0.5)
+			f.Position = position
+			f.Size, f.Rotation = size, rotation
+			if round then
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius, corner.Parent = UDim.new(1, 0), f
+			end
+			local stroke = Instance.new("UIStroke")
+			stroke.Name, stroke.Thickness, stroke.Color = "Light", layer.thickness, layer.color
+			stroke.Transparency = 1 - (1 - layer.transparency) * strength
+			stroke.Parent = f
+			f.Parent = parent
+		end
+	end
+	local rings = group("Rings")
+	local star = group("Star")
+	glowLine(rings, "Outer", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), 0, true, 0.75)
+	glowLine(rings, "Middle", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(2.7 / 3.2, 2.7 / 3.2), 0, true, 0.55)
+	glowLine(star, "Inner", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.4 / 3.2, 1.4 / 3.2), 0, true, 0.55)
+	-- 六芒星（2つの三角形）。辺は線（高さ0の枠）にして、同じ光り方にする
+	local starR = 2.6 / 3.2 / 2 -- 枠の大きさに対する割合
+	local sideLength = starR * math.sqrt(3)
 	for tri = 0, 1 do
 		for k = 0, 2 do
-			local a = (k * 120 + tri * 60 + 90) * math.pi / 180
-			-- 辺の中点は中心から starR/2 の位置、辺は半径方向に垂直
-			table.insert(layers, {
-				part = part({ Name = "CastCircle", Size = Vector3.new(0.05 * math.sqrt(scale), 0.05, side), Color = light, Transparency = 0.88 }),
-				offset = CFrame.Angles(0, -a, 0) * CFrame.new(starR / 2, 0, 0),
-				spin = -0.6,
-			})
+			local angle = math.rad(k * 120 + tri * 60 + 90)
+			local cx, cy = 0.5 + math.cos(angle) * starR / 2, 0.5 - math.sin(angle) * starR / 2
+			glowLine(star, "StarEdge", UDim2.fromScale(cx, cy), UDim2.new(sideLength, 0, 0, 0), 90 - math.deg(angle), false, 0.45)
 		end
 	end
 	local started = os.clock()
@@ -718,9 +744,7 @@ function SkillLooks.cast(d: any)
 		if conn then
 			conn:Disconnect()
 		end
-		for _, layer in layers do
-			layer.part:Destroy()
-		end
+		circle:Destroy()
 		rangeOverlay.destroy()
 		castStops[model], castTargets[model] = nil, nil
 	end
@@ -734,11 +758,13 @@ function SkillLooks.cast(d: any)
 		-- 出はじめは小さく、すぐ広がる
 		local grow = math.min(1, t / 0.18)
 		local at = CFrame.new(ground(castTargets[model] or d.pos) + Vector3.new(0, 0.12, 0))
-		rangeOverlay.update(at.Position, 3.2 * scale * grow)
-		for _, layer in layers do
-			local o = layer.offset
-			layer.part.CFrame = at * CFrame.Angles(0, t * layer.spin, 0) * (o - o.Position + o.Position * grow)
-		end
+		rangeOverlay.update(at.Position, outer * grow)
+		local width = math.max(0.2, (outer * 2 + 1) * grow)
+		circle.Size = Vector3.new(width, 0.05, width)
+		circle.CFrame = at
+		-- 外の輪と星を逆向きにゆっくり回す
+		rings.Rotation = math.deg(t * 0.9 / scale)
+		star.Rotation = -math.deg(t * 0.6)
 	end)
 	if duration >= 0.5 then
 		sound({ "spell" }, body.Position, mine, nil, 0.8)

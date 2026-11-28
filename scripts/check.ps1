@@ -26,6 +26,7 @@ try {
     Invoke-Check lune @('run', 'tests/sim_battle_start.luau')
     Invoke-Check lune @('run', 'tests/sim_capture_eject.luau')
     Invoke-Check lune @('run', 'tests/sim_nov28_values.luau')
+    Invoke-Check lune @('run', 'tests/sim_soldier_tactics.luau')
     Invoke-Check lune @('run', 'tests/sim_soldier_targets.luau')
     Invoke-Check lune @('run', 'tests/sim_corps_load.luau')
     Invoke-Check lune @('run', 'tests/sim_corps_owner.luau', 'fortress')

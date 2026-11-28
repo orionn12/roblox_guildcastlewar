@@ -49,7 +49,7 @@ end
 assert(match.getOwner() == "tmp_B" and #soldiers("tmp_A") == 4 and #soldiers("tmp_B") == 5, "1人＋4兵対城塞5兵")
 assert(first:GetAttribute("GuildId") == "tmp_A", "最初の人の所属")
 for _, e in soldiers("tmp_A") do
-	assert(e.strength == 0.8 and e.model.SoldierCape1.Material == R.Enum.Material.Fabric, "80%と布のマント（#434）")
+	assert(e.strength == 0.7 and e.model.SoldierCape1.Material == R.Enum.Material.Fabric, "70%と布のマント（#441）")
 	assert(
 		e.model:GetAttribute("CatalogArmor") and not e.model:FindFirstChild("GuardHelmet") and not e.model:FindFirstChild("SoldierChestBadge"),
 		"選定鎧のみ・旧鎧なし（#438）"
