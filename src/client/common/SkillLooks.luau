@@ -667,8 +667,9 @@ function SkillLooks.cast(d: any)
 	-- 魔法陣は足元ではなく、サーバーが示す着弾/設置予測地点へ。
 	-- 11/28ユーザー（#445・#437を上書き）：細かい部品を並べた線（小刻みな切れ目）はやめ、技のゲージと同じ光り方にする。
 	-- 平らな板の上に、なめらかな細い芯の線（青白）と、その外へ薄く漏れる青い光（色の光・にじみ）を重ねる。全体は薄め。
+	-- 11/29ユーザー（#448）：技のゲージのように、線から外へ少しずつ薄れて広がる光にする。広がりすぎず、目立ちすぎず、濃くしない。
 	local CORE = Color3.fromRGB(214, 236, 255)
-	local GLOW = Color3.fromRGB(120, 185, 255)
+	local GLOW = Color3.fromRGB(140, 196, 255)
 	local areaRadius = tonumber(d.radius) or 0
 	local scale = math.clamp(areaRadius / 3.2, 1, 6)
 	local outer = 3.2 * scale
@@ -692,27 +693,30 @@ function SkillLooks.cast(d: any)
 		f.Parent = gui
 		return f
 	end
-	-- 芯の線＋色の光＋外のにじみを、同じ形の枠を重ねて作る（UIStrokeは枠1つに1本だけ効くため）。
+	-- 芯の線＋外へ少しずつ薄れる光を、同じ形の枠を重ねて作る（UIStrokeは枠1つに1本だけ効くため）。
+	-- 光の帯は線を中心に内と外の両側へ同じだけ広がる（輪は枠を帯の幅（画素は整数）だけ小さくし、星の辺は高さ0の線の両側に半分ずつ）。
+	local GLOW_LAYERS: { { width: number, color: Color3, alpha: number } } = {
+		{ width = 1.6, color = CORE, alpha = 0.62 }, -- 芯の細い線（青白）
+		{ width = 5, color = GLOW, alpha = 0.26 }, -- 線のすぐ外の色の光
+		{ width = 10, color = GLOW, alpha = 0.15 },
+		{ width = 16, color = GLOW, alpha = 0.09 },
+		{ width = 24, color = GLOW, alpha = 0.05 }, -- いちばん外のにじみ（帯の幅0.6スタッドまで。11/29 Studioで0.35/0.6/1.0を比べ、0.6が広がりすぎず見える）
+	}
 	local function glowLine(parent: Instance, name: string, position: UDim2, size: UDim2, rotation: number, round: boolean, strength: number)
-		type Layer = { thickness: number, color: Color3, transparency: number }
-		local stack: { Layer } = {
-			{ thickness = 1.4, color = CORE, transparency = 0.3 }, -- 芯の細い線（青白）
-			{ thickness = 4, color = GLOW, transparency = 0.7 }, -- 色の光
-			{ thickness = 10, color = GLOW, transparency = 0.9 }, -- 外へ薄く漏れるにじみ
-		}
-		for i, layer in stack do
+		for i, layer in GLOW_LAYERS do
 			local f = Instance.new("Frame")
 			f.Name = if i == 1 then name else name .. "Glow" .. i
 			f.BackgroundTransparency, f.AnchorPoint = 1, Vector2.new(0.5, 0.5)
 			f.Position = position
-			f.Size, f.Rotation = size, rotation
+			f.Size, f.Rotation = if round then size + UDim2.fromOffset(-math.round(layer.width), -math.round(layer.width)) else size, rotation
 			if round then
 				local corner = Instance.new("UICorner")
 				corner.CornerRadius, corner.Parent = UDim.new(1, 0), f
 			end
 			local stroke = Instance.new("UIStroke")
-			stroke.Name, stroke.Thickness, stroke.Color = "Light", layer.thickness, layer.color
-			stroke.Transparency = 1 - (1 - layer.transparency) * strength
+			stroke.Name, stroke.Color = "Light", layer.color
+			stroke.Thickness = if round then layer.width else layer.width / 2
+			stroke.Transparency = 1 - layer.alpha * strength
 			stroke.Parent = f
 			f.Parent = parent
 		end
