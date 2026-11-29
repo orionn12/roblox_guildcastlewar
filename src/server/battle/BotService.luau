@@ -395,6 +395,20 @@ local function nearSymbolRoom(map: MapGen.Map, cx: number?, cy: number?): boolea
 	return if MapGen.edge(map, map.symbol.x, map.symbol.y, cx, cy) then true else false
 end
 
+-- 入口のマスと直接つながるマスか（入口で殴られて1マス押し出されたところ）。
+local function nextToEntry(map: MapGen.Map, cx: number?, cy: number?): boolean
+	if not cx or not cy then
+		return false
+	end
+	for _, d in { { 0, -1 }, { 0, 1 }, { 1, 0 }, { -1, 0 } } do
+		local ex, ey = cx + d[1], cy + d[2]
+		if not (ex == map.symbol.x and ey == map.symbol.y) and nearSymbolRoom(map, ex, ey) and MapGen.edge(map, cx, cy, ex, ey) then
+			return true
+		end
+	end
+	return false
+end
+
 -- 一緒に攻める先頭（#443）：出撃の間にいない味方の人で最も近い人、いなければ番号が最も小さい兵士。自分が先頭ならnil。
 local function leaderOf(bot: Bot, dims: MapGeometry.Dims, pos: Vector3): CombatService.Entity?
 	local e = bot.entity
@@ -568,9 +582,10 @@ local function think(bot: Bot)
 		if cx == map.symbol.x and cy == map.symbol.y then
 			local goal = moveTo or spot
 			moveTo = Vector3.new(math.clamp(goal.X, rx - half, rx + half), goal.Y, math.clamp(goal.Z, rz - half, rz + half))
-		elseif nearSymbolRoom(map, cx, cy) then
+		elseif nearSymbolRoom(map, cx, cy) or nextToEntry(map, cx, cy) then
 			-- 覚えている経由地は、押し戻しや戦闘で古くなっていることがある（出撃の間側へ引き返す・壁に向かって止まる）。
 			-- 入口のマスでは毎回その場から部屋への道を選び直す。
+			-- 入口から1マス押し出されたところでも、遠距離職の「敵から距離を取る」で下がらず、入口へ戻って部屋を目指す。
 			bot.checkpoint = nil
 			moveTo = nextWaypoint(map, built.dims, pos, map.symbol.x, map.symbol.y) or spot
 		end
