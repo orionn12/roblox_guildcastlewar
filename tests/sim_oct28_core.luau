@@ -82,11 +82,34 @@ local function nearSymbol(p, dx)
 	local c = p.Character
 	c:PivotTo(CFrame.new(builtMap.symbolPosition + Vector3.new(dx, 0, 4)))
 	combat.graceMovement(c, 10)
+	-- 11/30（#451）：守る兵士が集まって助け合うようになり、測る2秒の間に倒されることがある。
+	-- ここで確かめるのは削りの速さなので、測る間は倒れないようにする。
+	local h = c:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.MaxHealth, h.Health = 1e6, 1e6
+	end
 end
 nearSymbol(player, 0)
 local before = match.symbolHpForTest()
-rt:run(2)
+local trace = {}
+for i = 1, 10 do
+	rt:run(0.2)
+	local okc, c = pcall(function()
+		return player.Character
+	end)
+	local h = okc and c and c:FindFirstChildOfClass("Humanoid")
+	table.insert(
+		trace,
+		`{i} {okc and c and tostring(c:GetPivot().Position) or "キャラなし"} HP{h and math.floor(h.Health) or -1} 象徴{match.symbolHpForTest()} 城主{match.getOwner()}`
+	)
+end
 local eroded = before - match.symbolHpForTest()
+if math.abs(eroded - config.Symbol.SiegePerSecond * 2) > config.Symbol.SiegePerSecond * 0.6 then
+	print("象徴の位置", builtMap.symbolPosition, "人の陣営", player:GetAttribute("GuildId"))
+	for _, line in trace do
+		print("記録", line)
+	end
+end
 assert(math.abs(eroded - config.Symbol.SiegePerSecond * 2) <= config.Symbol.SiegePerSecond * 0.6, `1人で一定の速さで削れる（{eroded}）`)
 local p2 = rt:addPlayer("EnemyTester")
 rt:run(1)

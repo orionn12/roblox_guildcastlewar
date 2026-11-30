@@ -84,6 +84,13 @@ for _, d in { { 0, -1 }, { 1, 0 }, { -1, 0 } } do
 	end
 end
 assert(entry, "象徴の部屋の入口")
+-- 攻める兵士が守る兵士に全員倒されていることがあるので、起き上がるまで待つ（復活は最大30秒）。
+for _ = 1, 40 do
+	if soldiers("tmp_A")[1] then
+		break
+	end
+	rt:run(1, 0.25)
+end
 local attacker = assert(soldiers("tmp_A")[1], "遠征兵団の兵士")
 local ex, ez = geometry.cellCenter(built.dims, entry[1], entry[2])
 -- 押し戻されたときのように、出撃の間側の古い経由地を覚えたまま入口に来ても、部屋へ入ること。
@@ -98,6 +105,7 @@ local function sturdy()
 end
 sturdy()
 local entered = false
+local trace = {}
 for _ = 1, 30 do
 	rt:run(0.5, 0.25)
 	sturdy()
@@ -105,9 +113,31 @@ for _ = 1, 30 do
 		break
 	end
 	local cx, cy = cellOf(attacker)
+	local ap = attacker.root.CFrame.Position
+	local near = 0
+	for _, d in soldiers("tmp_B") do
+		local ok, dp = pcall(function()
+			return d.root.CFrame.Position
+		end)
+		if ok and (dp - ap).Magnitude < 12 then
+			near += 1
+		end
+	end
+	table.insert(
+		trace,
+		`マス{cx},{cy} 位置{math.floor(ap.X)},{math.floor(ap.Z)} 速さ{attacker.humanoid.WalkSpeed} 詠唱{attacker.casting and "中" or "-"} 近くの守る兵士{near} 状態{attacker.model:GetAttribute(
+			"StatusStun"
+		)}/{attacker.model:GetAttribute("StatusRoot")}/{attacker.model:GetAttribute("Frozen")}`
+	)
 	if cx == map.symbol.x and cy == map.symbol.y then
 		entered = true
 		break
+	end
+end
+if not entered then
+	print("入口", entry[1], entry[2], ex, ez, "象徴", built.symbolPosition, "職", attacker.job)
+	for _, line in trace do
+		print("記録", line)
 	end
 end
 assert(entered, "攻める兵士は入口から象徴の部屋へ入る（守る兵士がいても）")

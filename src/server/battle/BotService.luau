@@ -54,10 +54,44 @@ type Bot = {
 	engagedUntil: number?,
 	lastCell: { number }?,
 	lastEntry: string?,
+	idleFrom: Vector3?, -- 11/30（#450）：動けていない時間を測る起点
+	idleAt: number?,
+	escapeTo: Vector3?, -- 動けなかったときに、いったんずれて出直す先
+	escapeUntil: number?,
+	target: CombatService.Entity?, -- いま狙っている相手（味方が助けに来るときの行き先）
+	pushUntil: number?, -- 入口で弓を撃ったあと、弓を引かずに部屋へ進む時刻まで
 }
 
 local bots: { Bot } = {}
 local spawning = 0
+-- 11/30ユーザー（#451）：連携用。戦っている人・兵士と、どの陣営を攻撃している敵か（0.3秒ごとにまとめて作る）。
+local fighting: { [CombatService.Entity]: boolean } = {}
+local threats: { [CombatService.Entity]: { [string]: boolean } } = {}
+local function refreshFights(now: number)
+	table.clear(fighting)
+	table.clear(threats)
+	local window = Config.Match.BotHelpSeconds
+	for _, victim in CombatService.allEntities() do
+		if victim.alive then
+			if now - victim.lastAttackedAt <= window then
+				fighting[victim] = true
+			end
+			for attacker, at in victim.recentDamagers do
+				if now - at <= window and attacker.guildId ~= victim.guildId then
+					fighting[attacker], fighting[victim] = true, true
+					local set = threats[attacker] or {}
+					set[victim.guildId] = true
+					threats[attacker] = set
+				end
+			end
+		end
+	end
+	for _, b in bots do
+		if b.entity.alive and now < (b.engagedUntil or 0) then
+			fighting[b.entity] = true
+		end
+	end
+end
 local function trimBudget()
 	local allowed = if manual then math.max(0, Config.Server.MaxPlayers - #Players:GetPlayers()) else math.huge
 	while #bots > allowed do
@@ -409,15 +443,25 @@ local function nextToEntry(map: MapGen.Map, cx: number?, cy: number?): boolean
 	return false
 end
 
--- 一緒に攻める先頭（#443）：出撃の間にいない味方の人で最も近い人、いなければ番号が最も小さい兵士。自分が先頭ならnil。
-local function leaderOf(bot: Bot, dims: MapGeometry.Dims, pos: Vector3): CombatService.Entity?
+-- 守る兵士が集まり・助けに行く範囲（象徴の部屋から BotDefendCells マス以内）。
+local function inDefendZone(map: MapGen.Map, dims: MapGeometry.Dims, p: Vector3): boolean
+	local x, y = MapGeometry.worldToCell(dims, p.X, p.Z)
+	if not x or not y then
+		return false
+	end
+	return math.abs(x - map.symbol.x) + math.abs(y - map.symbol.y) <= Config.Match.BotDefendCells
+end
+
+-- 一緒に動く先頭（#443・#451）：accept を満たす味方の人で最も近い人、いなければ番号が最も小さい兵士
+-- （accept を満たす兵士を先に選ぶ）。自分が先頭ならnil。
+local function leaderOf(bot: Bot, pos: Vector3, accept: (Vector3) -> boolean): CombatService.Entity?
 	local e = bot.entity
 	local human: CombatService.Entity? = nil
 	local humanDistance = math.huge
 	for _, ally in CombatService.allEntities() do
 		if ally.player and ally.alive and ally.guildId == e.guildId and ally.root then
 			local ap = ally.root.Position
-			if not MapGeometry.isStartArea(dims, ap.X, ap.Z) then
+			if accept(ap) then
 				local d = (ap - pos).Magnitude
 				if d < humanDistance then
 					human, humanDistance = ally, d
@@ -429,12 +473,38 @@ local function leaderOf(bot: Bot, dims: MapGeometry.Dims, pos: Vector3): CombatS
 		return human
 	end
 	local first: Bot? = nil
+	local firstAccepted = false
 	for _, other in bots do
-		if other.side == bot.side and other.entity.alive and other.model.Parent and (first == nil or other.number < first.number) then
-			first = other
+		if other.side == bot.side and other.entity.alive and other.model.Parent then
+			local accepted = accept(other.entity.root.Position)
+			if first == nil or (accepted and not firstAccepted) or (accepted == firstAccepted and other.number < first.number) then
+				first, firstAccepted = other, accepted
+			end
 		end
 	end
 	return if first and first ~= bot then first.entity else nil
+end
+
+-- 戦っている味方（人・兵士）で最も近い者（#451）。守る範囲の中の味方だけ助けに行く。
+local function allyInFight(bot: Bot, map: MapGen.Map, dims: MapGeometry.Dims, pos: Vector3): CombatService.Entity?
+	local best: CombatService.Entity? = nil
+	local bestDistance = Config.Match.BotHelpRange
+	for ally in fighting do
+		if ally ~= bot.entity and ally.alive and ally.guildId == bot.entity.guildId and ally.root then
+			local ap = ally.root.Position
+			local d = (ap - pos).Magnitude
+			if d < bestDistance and not MapGeometry.isStartArea(dims, ap.X, ap.Z) and inDefendZone(map, dims, ap) then
+				best, bestDistance = ally, d
+			end
+		end
+	end
+	return best
+end
+
+-- 先頭のまわりの自分の場所（兵ごとに向きを変えて、重ならないように並ぶ）。
+local function besideLeader(bot: Bot, leaderPos: Vector3): Vector3
+	local angle = (bot.number or 0) * 2.4
+	return leaderPos + Vector3.new(math.cos(angle) * 6, 0, math.sin(angle) * 6)
 end
 
 local function think(bot: Bot)
@@ -485,13 +555,17 @@ local function think(bot: Bot)
 					local roomIntruder = d < Config.Match.BotRoomSight and ((other.player ~= nil and inRoom) or nearRoom)
 					local humanPriority = other.player ~= nil and (not target or target.player == nil)
 					local samePriority = not target or (other.player ~= nil) == (target.player ~= nil)
-					if (d < SIGHT or roomIntruder) and (humanPriority or (samePriority and d < bestD)) and lineOfSight(pos, other.root.Position) then
-						target, bestD = other, d
+					-- 11/30ユーザー（#451）：味方を攻撃している敵を少し近いものとみなし、味方と同じ相手を狙う。
+					local threat = threats[other]
+					local score = if threat and threat[e.guildId] then d - 15 else d
+					if (d < SIGHT or roomIntruder) and (humanPriority or (samePriority and score < bestD)) and lineOfSight(pos, other.root.Position) then
+						target, bestD = other, score
 					end
 				end
 			end
 		end
 	end
+	bot.target = target
 	local aimAt: Vector3? = nil
 	local moveTo: Vector3? = nil
 	if target then
@@ -510,7 +584,9 @@ local function think(bot: Bot)
 		local flatToSymbol = Vector2.new(built.symbolPosition.X - pos.X, built.symbolPosition.Z - pos.Z).Magnitude
 		local closeToRoom = flatToSymbol <= built.dims.cellSize * 1.6
 		if not inStart and not inRoomNow and not nearSymbolRoom(map, cx, cy) and not closeToRoom then
-			local leader = leaderOf(bot, built.dims, pos)
+			local leader = leaderOf(bot, pos, function(p: Vector3): boolean
+				return not MapGeometry.isStartArea(built.dims, p.X, p.Z)
+			end)
 			if leader then
 				local lp = leader.root.Position
 				local offset = Vector3.new(((bot.number or 0) % 3 - 1) * 5, 0, ((bot.number or 0) % 2) * 4 + 3)
@@ -524,18 +600,60 @@ local function think(bot: Bot)
 			end
 		end
 	else
-		moveTo = patrolGoal(bot, map, built.dims, pos, true)
+		-- 11/30ユーザー（#451）：守る兵士も味方の近くに集まって一緒に戦う。
+		-- 守る範囲（象徴の部屋から2マス）の中で戦っている味方がいれば助けに行き、
+		-- いなければ先頭（範囲の中の味方の人、いなければ番号が最も小さい兵士）のまわりについて動く。先頭の兵士は巡回する。
+		local helping = allyInFight(bot, map, built.dims, pos)
+		-- 助けに行くときは、味方の横ではなく味方が戦っている敵のほうへ（壁の陰の敵が見えずに横で立ったままにならない）。
+		local foe: CombatService.Entity? = nil
+		if helping then
+			for _, other in bots do
+				if other.entity == helping then
+					foe = other.target
+				end
+			end
+			local t = workspace:GetServerTimeNow()
+			if not foe and helping.lastAttacker and t - helping.lastAttackedAt <= Config.Match.BotHelpSeconds then
+				foe = helping.lastAttacker
+			end
+			if foe and not (foe.alive and foe.root and inDefendZone(map, built.dims, foe.root.Position)) then
+				foe = nil
+			end
+		end
+		local follow = foe or helping or leaderOf(bot, pos, function(p: Vector3): boolean
+			return inDefendZone(map, built.dims, p)
+		end)
+		if follow then
+			local lp = follow.root.Position
+			local lx, ly = MapGeometry.worldToCell(built.dims, lp.X, lp.Z)
+			if (lp - pos).Magnitude > Config.Match.BotGroupRadius and lx and ly and (lx ~= cx or ly ~= cy) then
+				moveTo = routeTowards(bot, map, built.dims, pos, lx, ly) or besideLeader(bot, lp)
+			else
+				moveTo = besideLeader(bot, lp)
+			end
+		else
+			moveTo = patrolGoal(bot, map, built.dims, pos, true)
+		end
 	end
 	if aimAt then
 		local dist = (Vector3.new(aimAt.X, 0, aimAt.Z) - Vector3.new(pos.X, 0, pos.Z)).Magnitude
 		local dir = Vector3.new(aimAt.X - pos.X, 0, aimAt.Z - pos.Z)
+		if dir.Magnitude < 0.01 then
+			-- 11/30（#450）：陣営どうしの体はすり抜けるので、相手とぴったり重なることがある。
+			-- 向きが決まらず回り込みも下がりもできずに2体とも立ったままになっていたので、兵ごとの向きを使う。
+			dir = Vector3.new(math.cos(bot.number or 0), 0, math.sin(bot.number or 0)) * 0.05
+		end
 		-- 使える技のうち、射程が合うもの
 		local now = workspace:GetServerTimeNow()
 		local bestSlot: number? = nil
 		local bestRange = 0
+		-- 11/30（#450）：弓は引く間その場に止まる。攻める兵士が入口のマスか手前にいるとき、守る兵士が集まると
+		-- 撃ち続けて部屋へ入れなかったので、1回撃ったら1.5秒は弓を引かずに進む（撃つ・進むを交互に）。
+		local pushing = owner ~= bot.side and not inStart and (nearSymbolRoom(map, cx, cy) or nextToEntry(map, cx, cy))
 		for slot, id in e.actives do
 			local w = Weapons.byId[id]
-			if w and (e.cooldowns[slot] or 0) <= now then
+			local holdBow = pushing and w ~= nil and w.system == "bow" and now < (bot.pushUntil or 0)
+			if w and not holdBow and (e.cooldowns[slot] or 0) <= now then
 				local reach = if w.kind == "self" then 12 elseif w.kind == "place" then 20 else w.range + 2
 				if dist <= reach and (w.damage > 0 or math.random() < 0.2) then
 					if w.range > bestRange or bestSlot == nil then
@@ -546,15 +664,20 @@ local function think(bot: Bot)
 		end
 		if bestSlot and CombatService.useSkill(e, bestSlot, dir, aimAt) then
 			bot.engagedUntil = workspace:GetServerTimeNow() + 3
+			local used = Weapons.byId[e.actives[bestSlot]]
+			if pushing and used and used.system == "bow" then
+				bot.pushUntil = now + (used.castTime or 0) + 2
+			end
 		end
 		-- 近接職は詰め、遠距離職は距離を取る
 		local preferred = if bot.job == "mage" or bot.job == "archer" or bot.job == "gunner" then 30 else 6
 		-- 象徴へ攻撃中も室内巡回を続け、遠距離職が室外へ後退しない。
 		if target and dist > preferred + 2 then
-			moveTo = aimAt
+			-- 相手の真上ではなく少し手前へ（重なって止まらない）。
+			moveTo = aimAt - dir.Unit * math.min(4, dist)
 		elseif target and dist < preferred - 8 then
 			moveTo = pos - dir.Unit * 8
-		elseif target and dir.Magnitude > 0.01 then
+		elseif target then
 			-- 2026-10-20 会社：止まって撃つだけでなく、動きながら戦う。
 			-- 相手の周りを回り込み、1.5〜3秒ごとに向きを変える。壁に当たるなら逆へ
 			local clock = os.clock()
@@ -590,11 +713,38 @@ local function think(bot: Bot)
 			moveTo = nextWaypoint(map, built.dims, pos, map.symbol.x, map.symbol.y) or spot
 		end
 	end
+	-- 11/30ユーザー（#450）：棒立ちの兵士。行き先が遠いのに BotIdleSeconds 秒ほぼ動けていなければ
+	-- （道が見つからない・引っかかった）、近くの通れる所へいったんずれてから行き先を選び直す。
+	local now = workspace:GetServerTimeNow()
+	if moveTo and (moveTo.X ~= moveTo.X or moveTo.Z ~= moveTo.Z) then
+		moveTo = nil
+	end
+	if bot.escapeTo and now < (bot.escapeUntil or 0) then
+		moveTo = bot.escapeTo
+	end
+	local wanted = if moveTo then Vector2.new(moveTo.X - pos.X, moveTo.Z - pos.Z).Magnitude else 0
+	local idleFrom = bot.idleFrom
+	if e.casting or e.humanoid.WalkSpeed < 1 or wanted < 4 or not idleFrom or Vector2.new(pos.X - idleFrom.X, pos.Z - idleFrom.Z).Magnitude > 2 then
+		bot.idleFrom, bot.idleAt = pos, now
+	elseif now - (bot.idleAt or now) >= Config.Match.BotIdleSeconds then
+		local angle = math.random() * math.pi * 2
+		local escape = Navigation.safeGoal(pos, pos + Vector3.new(math.cos(angle) * 10, 0, math.sin(angle) * 10))
+		bot.escapeTo, bot.escapeUntil = escape, now + 2
+		bot.checkpoint, bot.navigation = nil, nil
+		bot.approach, bot.approachDone = (bot.approach or 1) + 1, false
+		bot.patrol, bot.patrolAt = (bot.patrol or 1) + 1, 0
+		bot.idleFrom, bot.idleAt = pos, now
+		moveTo = escape
+	end
 	if moveTo then
 		local nav: Navigation.State = bot.navigation or {}
 		bot.navigation = nav
 		local goal = Navigation.safeGoal(pos, moveTo)
-		local waypoint = Navigation.next(nav, pos, goal, workspace:GetServerTimeNow())
+		local waypoint = Navigation.next(nav, pos, goal, now)
+		if not waypoint and Vector2.new(goal.X - pos.X, goal.Z - pos.Z).Magnitude >= 2 then
+			-- 道が見つからなくても立ち止まらず、行き先へまっすぐ向かう（階段の前などで道探しに失敗したとき）。
+			waypoint = goal
+		end
 		if (nav.stuck or 0) >= 2 then
 			bot.checkpoint = nil
 			bot.approach, bot.approachDone = (bot.approach or 1) + 1, false
@@ -753,6 +903,7 @@ function BotService.start()
 			else
 				trimBudget()
 			end
+			refreshFights(workspace:GetServerTimeNow())
 			for i = #bots, 1, -1 do
 				local b = bots[i]
 				if manual and (not b.entity.alive or not b.model.Parent) then
