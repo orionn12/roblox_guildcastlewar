@@ -3,6 +3,7 @@
 --   lune run tests/sim_soldier_defense_group.luau group … 味方の人がいなければ、守る兵士は先頭の兵士のまわりにまとまって動く
 --   lune run tests/sim_soldier_defense_group.luau human … 守る範囲にいる味方の人のまわりに集まる
 --   lune run tests/sim_soldier_defense_group.luau help  … 守る範囲で戦っている味方（入口のマス）へ助けに行く
+--   lune run tests/sim_soldier_defense_group.luau spread … 11/30（#452）人が立ち止まっていても、兵士は動きながらばらけ、離れすぎない
 local R = require("@lune/roblox")
 local process = require("@lune/process")
 local Runtime = require("./sim/Runtime")
@@ -121,6 +122,61 @@ elseif mode == "human" then
 	end
 	print(`味方の人の近く（16以内）に集まった兵士 {near}/4`)
 	assert(near >= 3, "守る兵士は守る範囲にいる味方の人のまわりに集まる")
+elseif mode == "spread" then
+	local character = assert(human.Character, "人のキャラ")
+	local spot = built.symbolPosition + R.Vector3.new(-10, -2, 10)
+	local last: { [any]: any } = {}
+	local moved: { [any]: number } = {}
+	local pairSum, pairCount, tooClose, inside, samples = 0, 0, 0, 0, 0
+	-- 人を毎回置き直すので、移動の不正防止で戻されないようにする（戻されると先頭が入れ替わる）。
+	for step = 1, 80 do
+		holdAttackers()
+		character:PivotTo(R.CFrame.new(spot))
+		combat.graceMovement(character, 5)
+		rt:run(0.5, 0.25)
+		if step > 36 then -- 出撃の間から歩いてくるのを待ち、18秒後から数える
+			local list = soldiers("tmp_B")
+			local ps = {}
+			for _, e in list do
+				local p = posOf(e)
+				if p then
+					table.insert(ps, p)
+					if last[e] then
+						moved[e] = (moved[e] or 0) + flat(p, last[e])
+					end
+					last[e] = p
+					samples += 1
+					if flat(p, spot) <= config.Match.BotSpreadMax + 5 then
+						inside += 1
+					end
+				end
+			end
+			for i = 1, #ps do
+				for j = i + 1, #ps do
+					local d = flat(ps[i], ps[j])
+					pairSum += d
+					pairCount += 1
+					if d < 2 then
+						tooClose += 1
+					end
+				end
+			end
+		end
+	end
+	local still = 0
+	for _, e in soldiers("tmp_B") do
+		print(`兵士{e.guildId}#{e.guardNumber or 0} 22秒で動いた距離 {math.floor(moved[e] or 0)}`)
+		if (moved[e] or 0) < 15 then
+			still += 1
+		end
+	end
+	local avg = if pairCount > 0 then pairSum / pairCount else 0
+	print(
+		`兵士どうしの平均の間 {math.floor(avg * 10) / 10}・2未満に重なった割合 {tooClose}/{pairCount}・人の近く（{config.Match.BotSpreadMax + 5}以内）{inside}/{samples}`
+	)
+	assert(still == 0, "人が立ち止まっていても守る兵士は動き続ける")
+	assert(avg >= 6 and tooClose / math.max(1, pairCount) <= 0.1, "守る兵士はばらける")
+	assert(samples > 0 and inside / samples >= 0.85, "守る兵士は離れすぎない")
 else
 	-- 人は象徴の部屋の奥、兵士の先頭も部屋の中。入口のマスで戦っている味方の兵士を、ほかの兵士が助けに行く。
 	local character = assert(human.Character, "人のキャラ")

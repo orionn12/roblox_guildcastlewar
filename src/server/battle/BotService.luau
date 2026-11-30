@@ -58,6 +58,9 @@ type Bot = {
 	idleAt: number?,
 	escapeTo: Vector3?, -- 動けなかったときに、いったんずれて出直す先
 	escapeUntil: number?,
+	spotAngle: number?, -- 11/30（#452）：守るときの先頭のまわりの自分の場所（ときどき変える）
+	spotRadius: number?,
+	spotAt: number?,
 	target: CombatService.Entity?, -- いま狙っている相手（味方が助けに来るときの行き先）
 	pushUntil: number?, -- 入口で弓を撃ったあと、弓を引かずに部屋へ進む時刻まで
 }
@@ -501,10 +504,53 @@ local function allyInFight(bot: Bot, map: MapGen.Map, dims: MapGeometry.Dims, po
 	return best
 end
 
--- 先頭のまわりの自分の場所（兵ごとに向きを変えて、重ならないように並ぶ）。
-local function besideLeader(bot: Bot, leaderPos: Vector3): Vector3
-	local angle = (bot.number or 0) * 2.4
-	return leaderPos + Vector3.new(math.cos(angle) * 6, 0, math.sin(angle) * 6)
+-- 先頭のまわりの自分の場所。11/30ユーザー（#452）：守るときは動きながらばらけ、でも離れすぎない。
+-- 兵ごとの向きを中心に、数秒ごと（着いたらすぐ）先頭から BotSpreadMin〜BotSpreadMax の別の場所へ移り、
+-- 近くの味方とは BotSpacing スタッドの間をあける。
+local function besideLeader(bot: Bot, leaderPos: Vector3, pos: Vector3?): Vector3
+	local now = workspace:GetServerTimeNow()
+	local cfg = Config.Match
+	local base = (bot.number or 0) * 2.4
+	local function spot(): Vector3
+		local a, r = bot.spotAngle or base, bot.spotRadius or cfg.BotSpreadMin
+		return leaderPos + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+	end
+	local reached = pos ~= nil and Vector2.new(spot().X - pos.X, spot().Z - pos.Z).Magnitude < 2.5
+	if not bot.spotAt or now >= bot.spotAt or reached then
+		bot.spotAngle = base + (math.random() * 2 - 1) * 1.1
+		bot.spotRadius = cfg.BotSpreadMin + math.random() * (cfg.BotSpreadMax - cfg.BotSpreadMin)
+		bot.spotAt = now + 2.5 + math.random() * 2
+	end
+	local goal = spot()
+	if pos then
+		local push = Vector3.zero
+		for _, other in bots do
+			if other ~= bot and other.side == bot.side and other.entity.alive and other.entity.root then
+				local op = other.entity.root.Position
+				local away = Vector3.new(goal.X - op.X, 0, goal.Z - op.Z)
+				local d = away.Magnitude
+				if d < cfg.BotSpacing then
+					local unit = if d > 0.05 then away.Unit else Vector3.new(math.cos(base), 0, math.sin(base))
+					push += unit * (cfg.BotSpacing - d)
+				end
+			end
+		end
+		goal += push
+		-- 押し出されても先頭から BotSpreadMax より離れない
+		local off = Vector3.new(goal.X - leaderPos.X, 0, goal.Z - leaderPos.Z)
+		if off.Magnitude > cfg.BotSpreadMax then
+			off = off.Unit * cfg.BotSpreadMax
+		end
+		-- 先頭から見て壁の向こうにならないように（部屋の壁の外へ回り道して離れていかない）
+		if off.Magnitude > 0.5 then
+			local hit = workspace:Raycast(leaderPos, off, wallParams)
+			if hit then
+				off = off.Unit * math.max(0, (hit.Position - leaderPos).Magnitude - 2.5)
+			end
+		end
+		goal = leaderPos + off
+	end
+	return goal
 end
 
 local function think(bot: Bot)
@@ -627,9 +673,9 @@ local function think(bot: Bot)
 			local lp = follow.root.Position
 			local lx, ly = MapGeometry.worldToCell(built.dims, lp.X, lp.Z)
 			if (lp - pos).Magnitude > Config.Match.BotGroupRadius and lx and ly and (lx ~= cx or ly ~= cy) then
-				moveTo = routeTowards(bot, map, built.dims, pos, lx, ly) or besideLeader(bot, lp)
+				moveTo = routeTowards(bot, map, built.dims, pos, lx, ly) or besideLeader(bot, lp, pos)
 			else
-				moveTo = besideLeader(bot, lp)
+				moveTo = besideLeader(bot, lp, pos)
 			end
 		else
 			moveTo = patrolGoal(bot, map, built.dims, pos, true)
