@@ -42,6 +42,7 @@ Minimap.start()
 Hud.start()
 GuildTags.start()
 require(ClientCommon.StealthView).start()
+require(script.DecoyTags).start() -- 12/1（#455）囮人形を兵士と見分ける札
 QuickChat.start()
 ChatSetup.start()
 SymbolPointer.start()

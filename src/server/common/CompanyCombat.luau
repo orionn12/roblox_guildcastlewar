@@ -376,7 +376,7 @@ function Company.new(h: any): any
 		elseif m == "light" then
 			e.model:SetAttribute("LightFieldUntil", t + C.LightSeconds)
 			for _, a in h.entities() do
-				if valid(a) and (a.root.Position - origin).Magnitude <= Rules.ScreenRange and h.visible(origin, a.root.Position) then
+				if valid(a) and Rules.inField(origin, a.root.Position) and h.visible(origin, a.root.Position) then
 					if h.enemy(e, a) then
 						a.model:SetAttribute("DarkFieldUntil", 0)
 						h.reveal(a)
@@ -391,9 +391,9 @@ function Company.new(h: any): any
 				end
 			end
 			h.area(e, function(pos: Vector3, r: number, identity: Instance?)
-				return (not identity or not identity:IsA("Model")) and (pos - origin).Magnitude <= Rules.ScreenRange + r
+				return (not identity or not identity:IsA("Model")) and Rules.inField(origin, pos, Rules.FieldRadius + r)
 			end, w, origin)
-			h.fx({ t = "companyLightOrb", model = e.model, radius = Rules.ScreenRange, duration = C.LightSeconds })
+			h.fx({ t = "companyLightOrb", model = e.model, pos = origin, radius = Rules.FieldRadius, duration = C.LightSeconds, guild = e.guildId })
 		elseif m == "explosion" then
 			local a = selectTarget(e, dir, false, w.range, w)
 			if a then

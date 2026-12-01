@@ -3,6 +3,8 @@
 local Rules = {}
 Rules.SelectionLimit = 60
 Rules.ScreenRange = 65
+-- 12/1（#456）：光と闇のフィールドは自分を中心にした円。半径は画面に映る地面と同じくらいの広さ（約4800平方）。
+Rules.FieldRadius = 40
 Rules.AimLineLength = 100
 Rules.LinkBreakRange = 60
 local ranges: { [string]: number } = {
@@ -23,7 +25,7 @@ local ranges: { [string]: number } = {
 	quick = 100,
 	barrier = 10,
 	bless = 100,
-	light = 65,
+	light = 40, -- Rules.FieldRadius
 	guard = 100,
 	fast = 100,
 	flash = 15,
@@ -56,7 +58,7 @@ local ranges: { [string]: number } = {
 	shadow_pin = 100,
 	word_bind = 100,
 	shadow_step = 100,
-	shadow_world = 65,
+	shadow_world = 40, -- Rules.FieldRadius
 }
 local modes: { [string]: string } = {}
 local groups: { [string]: { string } } = {
@@ -76,6 +78,12 @@ for mode, mechanics in groups do
 end
 function Rules.mode(w: any): string
 	return modes[w.mechanic] or "legacy"
+end
+-- 水平の距離（光と闇のフィールドは地面の円で判定する）
+function Rules.inField(center: Vector3, pos: Vector3, radius: number?): boolean
+	local dx, dz = pos.X - center.X, pos.Z - center.Z
+	local r = radius or Rules.FieldRadius
+	return dx * dx + dz * dz <= r * r
 end
 function Rules.range(w: any): number
 	return if w.mechanic == "wind_cutter" then 25 + 35 * math.clamp(w.mctRatio or 0, 0, 1) else (ranges[w.mechanic] or w.range)

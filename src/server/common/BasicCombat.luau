@@ -3,6 +3,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Combat = require(Shared.Combat)
 local Loadout = require(Shared.Loadout)
+local Rules = require(Shared.SkillRules)
 local B = {}
 function B.new(h: any): any
 	local states: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
@@ -654,7 +655,7 @@ function B.new(h: any): any
 			s.fieldOrigin = e.root.Position
 			e.model:SetAttribute("DarkFieldUntil", s.fieldUntil)
 			for _, a in h.entities() do
-				if live(a) and (a.root.Position - e.root.Position).Magnitude <= 65 and h.visible(e.root.Position, a.root.Position) then
+				if live(a) and Rules.inField(e.root.Position, a.root.Position) and h.visible(e.root.Position, a.root.Position) then
 					if h.enemy(e, a) then
 						a.model:SetAttribute("LightFieldUntil", 0)
 						if not has(a, "true_sight") then
@@ -671,7 +672,7 @@ function B.new(h: any): any
 			if has(e, "lurker") or table.find(e.actives, "stealth_hide") then
 				hide(e)
 			end
-			h.fx({ t = "basicDarkField", model = e.model, pos = e.root.Position, radius = 65, duration = 5, guild = e.guildId })
+			h.fx({ t = "basicDarkField", model = e.model, pos = e.root.Position, radius = Rules.FieldRadius, duration = 5, guild = e.guildId })
 			return true
 		end
 		return false
@@ -760,8 +761,9 @@ function B.new(h: any): any
 			s.fieldUntil = 0
 		end
 		if t < (s.fieldUntil or 0) then
-			for _, a in enemies(e, s.fieldOrigin or e.root.Position, 65) do
-				if not has(a, "true_sight") then
+			local origin = s.fieldOrigin or e.root.Position
+			for _, a in enemies(e, origin, Rules.FieldRadius * 1.5) do
+				if Rules.inField(origin, a.root.Position) and not has(a, "true_sight") then
 					status(e, a, "darkness", math.max(0.01, s.fieldUntil - t))
 				end
 			end

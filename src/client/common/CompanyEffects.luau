@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local SkillLooks = require(script.Parent.SkillLooks)
+local VisionFields = require(script.Parent.VisionFields)
 local Effects = {}
 function Effects.install(handlers: any, make: any)
 	local active: { [() -> ()]: boolean } = {}
@@ -160,6 +161,7 @@ function Effects.install(handlers: any, make: any)
 		if not r then
 			return
 		end
+		VisionFields.add(d, "light")
 		local duration = math.max(0.4, tonumber(d.duration) or 1.2)
 		local radius = math.max(2, tonumber(d.radius) or 10)
 		local orb = make({ Name = "LightOrb", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.3, Color = Color3.fromRGB(255, 250, 225) })
@@ -433,52 +435,9 @@ function Effects.install(handlers: any, make: any)
 	end
 end
 
+-- 12/1（#456）：目くらましの幕は VisionFields（術者を中心にした円）が出す。
 function Effects.startVision()
-	local player = game:GetService("Players").LocalPlayer
-	local gui = Instance.new("ScreenGui")
-	gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "SpellVision", true, false, 1
-	gui.Parent = player:WaitForChild("PlayerGui")
-	local panels: { Frame } = {}
-	local veil = Instance.new("Frame")
-	veil.Name = "VisionVeil"
-	veil.Size = UDim2.fromScale(1, 1)
-	veil.BorderSizePixel, veil.BackgroundTransparency = 0, 0.06
-	veil.Active, veil.Selectable = false, false
-	veil.Parent = gui
-	table.insert(panels, veil)
-	for _, edge in
-		{
-			{ 0, 0, 0.48, 1, 0 },
-			{ 0.52, 0, 0.48, 1, 180 },
-			{ 0, 0, 1, 0.48, 90 },
-			{ 0, 0.52, 1, 0.48, 270 },
-		}
-	do
-		local p = Instance.new("Frame")
-		p.Name = "SoftVisionEdge"
-		p.BorderSizePixel, p.BackgroundTransparency = 0, 0.35
-		p.Position = UDim2.fromScale(edge[1], edge[2])
-		p.Size = UDim2.fromScale(edge[3], edge[4])
-		p.Parent = gui
-		local gradient = Instance.new("UIGradient")
-		gradient.Rotation = edge[5]
-		gradient.Transparency =
-			NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.4, 0.6), NumberSequenceKeypoint.new(1, 1) })
-		gradient.Parent = p
-		table.insert(panels, p)
-	end
-	RunService.RenderStepped:Connect(function()
-		local character = player.Character
-		local sight = character and character:GetAttribute("TrueSight")
-		local blind = not sight and character and character:GetAttribute("Blinded")
-		local dark = not sight and character and character:GetAttribute("Darkened")
-		gui.Enabled = blind == true or dark == true
-		if gui.Enabled then
-			for _, p in panels do
-				p.BackgroundColor3 = if blind then Color3.fromRGB(245, 248, 255) else Color3.fromRGB(12, 8, 22)
-			end
-		end
-	end)
+	VisionFields.start()
 end
 
 return Effects

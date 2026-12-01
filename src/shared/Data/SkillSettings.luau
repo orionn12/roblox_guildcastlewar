@@ -139,8 +139,8 @@ local settings: { [string]: any } = {
 		mct = 0,
 		castTime = 2.0,
 		damage = 5,
-		description = "画面内の敵に威力5＋5秒の光の目くらまし。画面内の闇のフィールドを打ち消し、味方の闇の目くらましを解除。画面内の潜伏を解除。影の世界と後出しで打ち消し合う",
-		englishDescription = "Deal 5 damage and inflict light blindness for 5 seconds on foes within 65. Reveal hidden foes, cancel dark fields and clear allies' dark blindness. Light and Shadow World cancel one another.",
+		description = "自分を中心にした半径40の円の敵に威力5＋5秒の光の目くらまし。円の中の闇のフィールドを打ち消し、味方の闇の目くらましを解除。円の中の潜伏を解除。影の世界と後出しで打ち消し合う",
+		englishDescription = "Deal 5 damage and inflict light blindness for 5 seconds on foes within a 40-radius circle around you. Reveal hidden foes, cancel dark fields and clear allies' dark blindness. Light and Shadow World cancel one another.",
 	},
 	guard = {
 		cooldown = 25.0,
@@ -404,8 +404,8 @@ local settings: { [string]: any } = {
 		cooldown = 50.0,
 		mct = 0,
 		castTime = 2.0,
-		description = "画面内に5秒の闇のフィールド。画面内の敵を5秒の闇の目くらまし。影潜みか潜伏者を装備していれば自分は潜伏。狩人の目には効かない。ライトと後出しで打ち消し合う",
-		englishDescription = "Create a dark field within 65 for 5 seconds and inflict dark blindness on foes. Hide if Shadow Hide or Lurker is equipped. Hunter's Eye resists it. Light and Shadow World cancel one another.",
+		description = "自分を中心にした半径40の円に5秒の闇のフィールド。円の中の敵を5秒の闇の目くらまし。影潜みか潜伏者を装備していれば自分は潜伏。狩人の目には効かない。ライトと後出しで打ち消し合う",
+		englishDescription = "Create a 40-radius dark field around you for 5 seconds and inflict dark blindness on foes. Hide if Shadow Hide or Lurker is equipped. Hunter's Eye resists it. Light and Shadow World cancel one another.",
 	},
 }
 return settings

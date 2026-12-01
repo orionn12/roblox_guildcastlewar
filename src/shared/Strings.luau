@@ -1139,6 +1139,7 @@ local S: { [string]: Entry } = {
 	["quick.sorry"] = { ja = "ごめん！", en = "Sorry!" },
 	["tag.ally"] = { ja = "◆", en = "◆" },
 	["tag.enemy"] = { ja = "×", en = "×" },
+	["decoy.tag"] = { ja = "囮人形", en = "Decoy" }, -- 12/1（#455）囮人形の頭上の札
 	["result.board"] = { ja = "全員の成績", en = "Scoreboard" },
 	["result.activeTitle"] = { ja = "活躍した人", en = "Top Performers" },
 	["result.activeRow"] = { ja = "{rank}位  {name}（{guild}）  貢献度 {score}", en = "#{rank}  {name} ({guild})  Score {score}" },
