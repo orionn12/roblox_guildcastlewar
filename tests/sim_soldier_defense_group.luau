@@ -33,7 +33,7 @@ bridge.setMatch("defense-group", {
 	mercenaries = { [tostring(human.UserId)] = true },
 })
 rt:runServerScript("Battle")
-rt:run(2)
+rt:run(5) -- 12/2（#457）兵士は少しずつ出るので、そろうまで待つ
 local combat = rt.requireInstance(common.CombatService)
 local match = rt.requireInstance(rt.game.ServerScriptService.Battle.MatchService)
 local geometry = rt.requireInstance(shared.MapGeometry)

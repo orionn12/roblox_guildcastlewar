@@ -69,7 +69,7 @@ local function join(name, id, automatic, open)
 	})
 	local player = rt:addPlayer(name)
 	assert(player.UserId == uid, "参加券の利用者")
-	rt:run(0.8)
+	rt:run(1.5) -- 12/2（#457）兵士は1回の調整（0.3秒ごと）で4体まで出すので、そろうまで少し待つ
 	return player
 end
 local merc = join("FortressMerc", "tmp_B", false, true)

@@ -1,6 +1,7 @@
 --!strict
 -- 12/2ユーザー（#459）：象徴が割れたとき（城主が替わるとき）の演出。手元の画面だけで描く。
---   ①ひびが入って震える（0.4秒） ②砕けて破片と光が散る ③破片が集まり、新しい城主の色の結晶に戻る（合わせて約2.8秒）
+--   ①ひびが入って震える（0.4秒） ②砕けて破片と光が散る ③破片が新しい城主の色の光になって集まり、結晶に戻る（合わせて約2.8秒）
+-- 結晶そのものの色は固定（#118：象徴が分かりやすいように）。城主の色は演出のあいだだけ使う。
 -- 本物の象徴は演出のあいだ見えなくするだけで、当たり判定・HPには触れない。
 -- 割れた直後から15秒は攻撃を受け付けない（Config.Symbol.InvulnerableSeconds）ので、演出の途中で殴られることはない。
 local CollectionService = game:GetService("CollectionService")
@@ -143,8 +144,8 @@ function Shatter.play(newOwnerColor: Color3?)
 			local e = ease(k)
 			light.Brightness = 8 * (1 - k) + 1
 			light.Parent = wave
-			wave.Size = Vector3.one * (2 + 20 * e)
-			wave.Transparency = 0.35 + 0.65 * k
+			wave.Size = Vector3.one * (2 + 12 * e)
+			wave.Transparency = 0.7 + 0.3 * k
 			wave.Color = oldColor:Lerp(Color3.new(1, 1, 1), 0.6)
 			for _, s in shards do
 				s.part.Transparency = 0.05
@@ -189,7 +190,9 @@ function Shatter.play(newOwnerColor: Color3?)
 			end
 			crystal.Transparency = 0
 			crystal.Size = size
-			crystal.Color = newColor:Lerp(Color3.new(1, 1, 1), 0.35 * (1 - k))
+			-- 象徴の色は固定（#118）。新しい城主の色の光から、元の結晶の色へ落ち着く
+			crystal.Color = newColor:Lerp(oldColor, k)
+			light.Color = newColor:Lerp(oldColor, k)
 			light.Brightness = 6 - 4 * k
 		else
 			stop()

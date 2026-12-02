@@ -301,15 +301,6 @@ local function updateFlags()
 	end
 	local owner = scoring.owner
 	local g = if owner then guilds[owner] else nil
-	-- 12/2（#459）：象徴の結晶を城主の色に（見た目だけ。当たり判定・HPは変えない）
-	local heart = built.symbol
-	if heart and heart.Parent then
-		heart.Color = MatchRules.keepheartColor(if g then g.color else nil)
-		local glow = heart:FindFirstChildOfClass("PointLight")
-		if glow then
-			glow.Color = heart.Color
-		end
-	end
 	-- 大旗：持ち主のマーク（図柄）・色・名前。空き城なら無地
 	local icon = nil
 	if g then

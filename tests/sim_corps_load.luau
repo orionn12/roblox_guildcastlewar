@@ -33,7 +33,7 @@ rt.requireInstance(common.MatchBridge).setMatch("corps-load", {
 })
 local start = os.clock()
 rt:runServerScript("Battle")
-rt:run(2)
+rt:run(8) -- 12/2（#457）兵士は少しずつ出る（0.3秒ごとに4体まで）ので、そろうまで待つ
 local match = rt.requireInstance(rt.game.ServerScriptService.Battle.MatchService)
 local combat = rt.requireInstance(common.CombatService)
 local humans, soldiers = 0, 0
@@ -46,7 +46,7 @@ for _, entity in combat.allEntities() do
 end
 assert(humans == 50 and soldiers == 30, `Human capacity is independent: {humans} humans, {soldiers} soldiers`)
 assert(rt.workspace:GetAttribute("SoldierCount") == 30, "No global soldier cap consumes player slots")
-rt:run(16)
+rt:run(10) -- 合わせて18秒（15秒の試合のあとの結果の間）
 assert(match.getPhase() == "ended", "The loaded match reaches its time limit")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print(string.format("PASS load: %d humans + %d soldiers, 18 simulated seconds, %.2f CPU seconds, no scheduler errors", humans, soldiers, os.clock() - start))

@@ -111,18 +111,31 @@ assert(folder:FindFirstChild("FreezeBlock", true), "氷結が見える")
 p.Character:SetAttribute("Frozen", false)
 rt:run(0.3)
 assert(not folder:FindFirstChild("FreezeBlock", true), "割れたら氷の演出を除去")
+-- 12/1（#456）から目くらましは地面の円で描く。ゲームの見下ろしのカメラのように、地面の位置を画面の位置に写して確かめる
+local root = p.Character.HumanoidRootPart
+local center = root.CFrame.Position
+rt.worldToViewport = function(_camera, at)
+	return roblox.Vector3.new(640 + (at.X - center.X) * 6, 360 + (at.Z - center.Z) * 6, 50), true
+end
 p.Character:SetAttribute("Blinded", true)
 rt:run(0.1)
 assert(ctx.playerGui.SpellVision.Enabled, "白い視界制限")
+local rows, core = 0, 1
 for _, edge in ctx.playerGui.SpellVision:GetChildren() do
-	if edge.Name == "VisionVeil" then
-		assert(edge.BackgroundTransparency <= 0.08 and not edge.Active and not edge.Selectable, "視界をほぼ遮り入力を奪わない")
-		continue
+	assert(edge.Name == "VisionVeil", "円の行の帯だけ（画面全体の四角い幕は使わない）: " .. edge.Name)
+	if edge.Visible then
+		rows += 1
+		assert(not edge.Active and not edge.Selectable, "入力を奪わない")
+		local gradient = edge:FindFirstChildOfClass("UIGradient")
+		assert(gradient, "行ごとに縁を薄める")
+		local keys = gradient.Transparency.Keypoints
+		assert(keys[1].Value == 1 and keys[#keys].Value == 1, "縁は外へ向かって透明になる")
+		for _, k in keys do
+			core = math.min(core, k.Value)
+		end
 	end
-	assert(edge.Name == "SoftVisionEdge" and edge.BackgroundTransparency > 0, "no opaque rectangular masks")
-	local gradient = edge:FindFirstChildOfClass("UIGradient")
-	assert(gradient and gradient.Transparency.Keypoints[#gradient.Transparency.Keypoints].Value == 1, "edges fade smoothly toward clear centre")
 end
+assert(rows > 20 and core <= 0.08, `円の中はほぼ見えない濃さ（行{rows}・最も濃い{core}）`)
 assert(ctx.playerGui.SpellVision.DisplayOrder < 3, "視界制限中も操作ボタンとHUDは見える")
 p.Character:SetAttribute("Blinded", false)
 p.Character:SetAttribute("Darkened", true)
@@ -137,6 +150,7 @@ rt:run(0.1)
 assert(not ctx.playerGui.SpellVision.Enabled, "見破りは強い視界制限も無効")
 p.Character:SetAttribute("Darkened", false)
 p.Character:SetAttribute("TrueSight", false)
+rt.worldToViewport = nil
 for _, part in folder:GetDescendants() do
 	if part:IsA("BasePart") then
 		assert(not part.CanCollide and not part.CanQuery and not part.CanTouch, "演出に当たり判定なし")

@@ -174,7 +174,14 @@ local function spawnBot(side: Side, deaths: number?, previous: Bot?): boolean
 	if desired > 1 then
 		table.insert(jobs, "healer")
 	end
-	local job = if previous then previous.job else jobs[(#bots + spawning) % #jobs + 1]
+	-- 12/2（#457）：職業はその陣営の兵士の数で順に決める（全体の数で決めると、少しずつ出したときに陣営ごとの組み合わせが偏る）
+	local own = 0
+	for _, b in bots do
+		if b.side == side.id then
+			own += 1
+		end
+	end
+	local job = if previous then previous.job else jobs[own % #jobs + 1]
 	if not previous and desired <= 1 and job == "healer" then
 		job = "warrior"
 	end
@@ -859,6 +866,8 @@ local function engaged(bot: Bot, now: number): boolean
 	return now - bot.entity.lastAttackedAt < 6 or now < (bot.engagedUntil or 0)
 end
 
+local SpawnPerTick = 4 -- 1回の調整（0.3秒ごと）で作る兵士の数（全陣営の合計）
+
 function BotService.reconcile()
 	if manual then
 		return
@@ -910,12 +919,18 @@ function BotService.reconcile()
 		end
 	end
 	local count = 0
+	-- 12/2（#457）：足りない兵士を一度にまとめて作ると、その瞬間だけ重くなる（片側30体で1回の処理が約0.5秒）。
+	-- 1回の調整（0.3秒ごと）で全陣営あわせて SpawnPerTick 体までにし、1体ごとに1フレーム休む。足りない分は次の調整で出す。
+	-- 出す順は前と同じ（1つの陣営を出し切ってから次の陣営）。兵士の番号で立つ場所や先頭が決まるため、順を変えない。
+	local made = 0
 	for _, team in teams do
 		local desired = Corps.missing(team.humans)
-		while soldierCount(team.id) < desired do
+		while made < SpawnPerTick and soldierCount(team.id) < desired do
 			if not spawnBot(team) then
 				break
 			end
+			made += 1
+			task.wait()
 		end
 	end
 	for _, b in bots do

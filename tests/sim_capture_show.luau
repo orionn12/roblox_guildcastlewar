@@ -3,7 +3,7 @@
 --   lune run tests/sim_capture_show.luau
 -- ①知らせは枠なしで画面の中央に、取ったギルドの色の旗と紋章、文字を出し、数秒で消える
 -- ②象徴は砕けて再構築される。演出のあいだは本物を見えなくするだけで、終われば元に戻り、手元の部品は残らない
--- ③再構築された結晶は新しい城主の色。演出は攻撃を受け付けない時間（15秒）の中で終わる
+-- ③再構築の演出は新しい城主の色で、結晶は元の固定色（#118）に落ち着く。演出は攻撃を受け付けない時間（15秒）の中で終わる
 local Runtime = require("./sim/Runtime")
 local R = require("@lune/roblox")
 local rt = Runtime.new()
@@ -69,11 +69,12 @@ for _, case in { { "OUR_GUILD", false }, { "THEIR_GUILD", true } } do
 	assert(shatter.TOTAL < config.Symbol.InvulnerableSeconds, "演出は攻撃を受け付けない時間の中で終わる")
 	rt:run(shatter.TOTAL)
 	assert(heart.LocalTransparencyModifier == 0, "演出が終われば本物の象徴が見える")
+	assert(heart.Color == rules.keepheartBase(), "結晶の色は固定のまま（#118）")
 	assert(not rt.workspace:FindFirstChild("SymbolShatterFx"), "手元の破片を残さない")
 	rt:run(4.5 - 0.55 - shatter.TOTAL)
 	assert(not splash.Visible, "知らせは数秒で消える")
 end
--- 再構築された結晶は城主の色（サーバーの updateFlags と同じ決まり）
+-- 再構築の演出の色は城主の色を混ぜる。本物の結晶の色は変えない（#118）
 local tinted = rules.keepheartColor(guildColor)
 assert(tinted ~= rules.keepheartBase() and tinted.R > rules.keepheartBase().R, "城主の色を混ぜる")
 assert(rules.keepheartColor(nil) == rules.keepheartBase(), "空き城は元の色")

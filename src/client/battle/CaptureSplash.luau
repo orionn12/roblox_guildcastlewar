@@ -74,7 +74,8 @@ function Splash.build(gui: Instance, touch: boolean): Frame
 	local titleH, subH, noteH = if touch then 44 else 60, if touch then 22 else 28, if touch then 18 else 22
 	local root = frame(gui, "CaptureSplash", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, if touch then 0.42 else 0.4),
+		-- 象徴を割った人のカメラは象徴を真ん中に写すので、砕ける演出を隠さないよう上寄りに出す
+		Position = UDim2.fromScale(0.5, if touch then 0.33 else 0.3),
 		Size = UDim2.new(0.92, 0, 0, fh + titleH + subH + noteH + 40),
 		Visible = false,
 		ZIndex = 41,
@@ -253,11 +254,11 @@ function Splash.show(root: Frame, o: Options)
 		if ring:IsA("Frame") then
 			ring.BackgroundColor3 = light
 			ring.BackgroundTransparency = 1
-			tween(ring, 0.5, { BackgroundTransparency = if lost then 0.55 + i * 0.08 else 0.7 + i * 0.07 }, nil, nil, 0.25)
+			tween(ring, 0.5, { BackgroundTransparency = if lost then 0.72 + i * 0.06 else 0.84 + i * 0.04 }, nil, nil, 0.25)
 		end
 	end
 	glow.Size = UDim2.fromOffset(fh * 1.2, fh * 1.2)
-	tween(glow, 0.7, { Size = UDim2.fromOffset(fh * 2.6, fh * 2.6) }, nil, nil, 0.2)
+	tween(glow, 0.7, { Size = UDim2.fromOffset(fh * 2, fh * 2) }, nil, nil, 0.2)
 	-- 旗が上から降りてくる
 	for _, slice in cloth:GetChildren() do
 		if slice:IsA("Frame") then

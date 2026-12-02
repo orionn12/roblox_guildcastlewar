@@ -145,7 +145,7 @@ function MatchRules.boardOrder(a: FlagInfo, b: FlagInfo): boolean
 	return a.guildId < b.guildId
 end
 
--- 12/2（#459）：象徴の結晶の色。空き城は元の水色、城主がいれば城主の色を混ぜる（再構築で城主のものになる）
+-- 12/2（#459）：再構築の演出で使う色。空き城は元の水色、城主がいれば城主の色を混ぜる（結晶そのものは固定色・#118）
 -- （このモジュールはRobloxの外の検査でも読むので、Color3 は呼ばれたときに作る）
 function MatchRules.keepheartBase(): Color3
 	return Color3.fromRGB(70, 205, 235)

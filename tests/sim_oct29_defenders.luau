@@ -94,7 +94,7 @@ if not manual then
 	for index = 1, 4 do
 		rt:addPlayer("SquadObserver" .. index)
 	end
-	rt:run(1)
+	rt:run(2) -- 12/2（#457）兵士は少しずつ出るので、そろうまで待つ
 	local squad = {}
 	local count = 0
 	for _, entity in combat.allEntities() do
