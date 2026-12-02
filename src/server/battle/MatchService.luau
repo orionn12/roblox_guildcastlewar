@@ -301,6 +301,15 @@ local function updateFlags()
 	end
 	local owner = scoring.owner
 	local g = if owner then guilds[owner] else nil
+	-- 12/2（#459）：象徴の結晶を城主の色に（見た目だけ。当たり判定・HPは変えない）
+	local heart = built.symbol
+	if heart and heart.Parent then
+		heart.Color = MatchRules.keepheartColor(if g then g.color else nil)
+		local glow = heart:FindFirstChildOfClass("PointLight")
+		if glow then
+			glow.Color = heart.Color
+		end
+	end
 	-- 大旗：持ち主のマーク（図柄）・色・名前。空き城なら無地
 	local icon = nil
 	if g then
@@ -924,6 +933,12 @@ local function capture(attacker: CombatService.Entity, cause: string?)
 		guildId = attacker.guildId,
 		byGuardNumber = attacker.guardNumber,
 		byJob = attacker.job,
+		-- 12/2（#458）：知らせに取ったギルドの旗（紋章の絵か図柄）を出す
+		icon = (function()
+			local def = g.mark and Progression.MarkSymbols[g.mark.symbol]
+			return if def then def.icon else nil
+		end)(),
+		image = if g.mark then g.mark.image else nil,
 	})
 	-- 設計書 11.1b G-4: 象徴が割られたら、割ったギルド以外の全員をスタート地点（無敵エリア）に戻す
 	if built then

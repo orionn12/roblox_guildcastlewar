@@ -22,6 +22,8 @@ tests/sim_soldier_tactics.luau  | BotService Navigation
 tests/sim_soldier_idle.luau attack 150  | BotService Navigation
 tests/sim_soldier_idle.luau defend 150  | BotService Navigation
 tests/sim_soldier_tagless.luau 150  | BotService MatchService CombatService
+tests/sim_travel_hint_once.luau  | TravelScreen
+tests/sim_capture_show.luau  | CaptureSplash SymbolShatter Hud MatchRules
 tests/sim_field_circle.luau  | SkillRules BasicCombat CompanyCombat SkillSettings
 tests/sim_soldier_defense_group.luau group  | BotService
 tests/sim_soldier_defense_group.luau human  | BotService

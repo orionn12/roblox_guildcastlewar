@@ -46,5 +46,6 @@ require(script.DecoyTags).start() -- 12/1（#455）囮人形を兵士と見分�
 QuickChat.start()
 ChatSetup.start()
 SymbolPointer.start()
+require(script.SymbolShatter).start() -- 12/2（#459）象徴の破壊と再構築の演出
 Controls.start()
 require(script.DebugPanel).start()

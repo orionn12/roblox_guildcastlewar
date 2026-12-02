@@ -957,6 +957,16 @@ function Runtime.new(options)
 				end
 				else unavailable("Teleport"),
 			TeleportInitFailed = Signal.new(rt),
+			-- 移動の画面：渡したときの写しを残す（rt.teleportGuis）。着いた先の写しは rt.arrivingTeleportGui
+			SetTeleportGui = function(_, gui)
+				rt.teleportGuis = rt.teleportGuis or {}
+				table.insert(rt.teleportGuis, gui:Clone())
+			end,
+			GetArrivingTeleportGui = function()
+				local gui = rt.arrivingTeleportGui
+				rt.arrivingTeleportGui = nil
+				return gui
+			end,
 		},
 		-- サーバーを越える連絡（ギルド・同盟の文字チャット）。同じ模擬サーバーの購読者に少し遅れて届ける。
 		-- ほかのサーバーから届いたことにするには rt:deliverMessage(topic, data)

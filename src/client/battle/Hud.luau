@@ -55,7 +55,6 @@ local allyCards: { [number]: { root: Frame, icon: TextLabel, name: TextLabel, di
 local allyTargets: { [number]: Player? } = {} -- 枠ごとにいま出している味方（押したときにこの味方を見る）
 local captureFlashFrame: Frame? = nil
 local captureSplash: Frame? = nil
-local captureSplashSerial = 0
 local spectateBar: Frame
 local spectateText: TextLabel
 
@@ -308,53 +307,18 @@ local function triggerCaptureFlash(color: Color3)
 	end)
 end
 
--- 11/28ユーザー（#440）：城が取られたときは、画面の中央に大きくしっかり出す（約3.5秒）。
-local function showCaptureSplash(title: string, sub: string, note: string?, color: Color3)
+-- 11/28ユーザー（#440）：城が取られたときは、画面の中央に大きくしっかり出す（約3.8秒）。
+-- 12/2ユーザー（#458）：枠なしで、取ったギルドの旗と光る文字を出す（CaptureSplash）。
+local function showCaptureSplash(options: any)
 	local frame = captureSplash
 	if not frame then
 		return
 	end
-	captureSplashSerial += 1
-	local serial = captureSplashSerial
 	if battleStartMark then
 		battleStartMark.Visible = false
 	end
 	banner.Visible = false
-	local icon = frame:FindFirstChild("Icon") :: TextLabel
-	local titleLabel = frame:FindFirstChild("Title") :: TextLabel
-	local subLabel = frame:FindFirstChild("Sub") :: TextLabel
-	local noteLabel = frame:FindFirstChild("Note") :: TextLabel
-	local stroke = frame:FindFirstChildOfClass("UIStroke") :: UIStroke
-	local scale = frame:FindFirstChildOfClass("UIScale") :: UIScale
-	titleLabel.Text, subLabel.Text, noteLabel.Text = title, sub, note or ""
-	noteLabel.Visible = note ~= nil
-	subLabel.Position = UDim2.new(0.5, 0, if note then 0.58 else 0.66, 0)
-	titleLabel.TextColor3, stroke.Color = color, color
-	local labels = { icon, titleLabel, subLabel, noteLabel }
-	frame.BackgroundTransparency = 0.18
-	stroke.Transparency = 0
-	for _, l in labels do
-		l.TextTransparency, l.TextStrokeTransparency = 0, 0.2
-	end
-	scale.Scale = 1.35
-	frame.Visible = true
-	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	task.delay(3.2, function()
-		if serial ~= captureSplashSerial then
-			return
-		end
-		local info = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		TweenService:Create(frame, info, { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(stroke, info, { Transparency = 1 }):Play()
-		for _, l in labels do
-			TweenService:Create(l, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		end
-		task.delay(0.65, function()
-			if serial == captureSplashSerial then
-				frame.Visible = false
-			end
-		end)
-	end)
+	require(script.Parent.CaptureSplash).show(frame, options)
 end
 
 local function addFeed(text: string, color: Color3?)
@@ -899,9 +863,19 @@ local function onFeed(d: { [string]: any })
 		local guildName = if typeof(d.guildId) == "string" then Locale.flagName(d.guild or "", false, nil, d.guildId) else (d.guild or "")
 		local bannerColor = if isMyGuild then ALLY_COLOR else ENEMY_COLOR
 		local title = if isMyGuild then L("capture.titleAlly") elseif lost then L("capture.titleLost") else L("capture.titleOther", { guild = guildName })
-		showCaptureSplash(title, L("capture.newOwner", { guild = guildName }), if isMyGuild then nil else L("capture.sentBack"), bannerColor)
+		showCaptureSplash({
+			title = title,
+			sub = L("capture.newOwner", { guild = guildName }),
+			note = if isMyGuild then nil else L("capture.sentBack"),
+			color = bannerColor,
+			flagColor = if typeof(d.color) == "Color3" then d.color else nil,
+			image = tonumber(d.image),
+			icon = if typeof(d.icon) == "string" then d.icon else nil,
+			lost = lost,
+		})
 		addFeed(L("feed.capture", { by = d.by, guild = d.guild }), bannerColor)
-		triggerCaptureFlash(bannerColor)
+		-- 取られたときは少し暗い色の光（#458）
+		triggerCaptureFlash(if lost then Color3.fromRGB(40, 26, 44) else bannerColor)
 		local sfx = require(game.ReplicatedStorage.ClientCommon.Sfx)
 		-- 取った側は勝ちのファンファーレ、それ以外は落ちた響き。どちらも低い一打を重ねる。
 		sfx.play(if isMyGuild then "captureWin" else "captureLoss", { steady = true })
@@ -1136,51 +1110,7 @@ function Hud.start()
 	})
 	captureFlashFrame = flash
 	local touchLayout = Ui.layoutTouch()
-	local splash = Ui.frame(gui, {
-		Name = "CaptureSplash",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, if touchLayout then 0.4 else 0.36),
-		Size = UDim2.new(if touchLayout then 0.62 else 0.5, 0, 0, if touchLayout then 132 else 168),
-		BackgroundColor3 = Color3.fromRGB(14, 16, 24),
-		BackgroundTransparency = 0.18,
-		Visible = false,
-		Active = false,
-		ZIndex = 41,
-	})
-	Ui.corner(splash, 12)
-	Ui.stroke(splash, ALLY_COLOR, 3)
-	local splashMax = Instance.new("UISizeConstraint")
-	splashMax.MaxSize, splashMax.MinSize = Vector2.new(620, 200), Vector2.new(260, 100)
-	splashMax.Parent = splash
-	Instance.new("UIScale").Parent = splash
-	Ui.text(splash, "🏰", {
-		Name = "Icon",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(if touchLayout then 52 else 68, if touchLayout then 52 else 68),
-		TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 43,
-	})
-	local function splashLine(name: string, y: number, h: number, size: number, font: Enum.Font)
-		local l = Ui.text(splash, "", {
-			Name = name,
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, y, 0),
-			Size = UDim2.new(0.94, 0, h, 0),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextScaled = true,
-			TextWrapped = true,
-			Font = font,
-			ZIndex = 42,
-		})
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = size
-		limit.Parent = l
-	end
-	splashLine("Title", 0.22, 0.34, if touchLayout then 30 else 44, Enum.Font.GothamBlack)
-	splashLine("Sub", 0.58, 0.18, if touchLayout then 17 else 22, Enum.Font.GothamBold)
-	splashLine("Note", 0.78, 0.15, if touchLayout then 14 else 17, Enum.Font.GothamBold)
+	local splash = require(script.Parent.CaptureSplash).build(gui, touchLayout)
 	captureSplash = splash
 
 	-- C-67: クイック操作ガイドボタン（❓）
