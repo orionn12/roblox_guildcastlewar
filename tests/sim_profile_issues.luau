@@ -134,9 +134,10 @@ assert(
 	"resolved profile issue is cleared from inbox"
 )
 local config = rt.requireInstance(shared.Config)
-config.TestAccountOwnerUserId = ordinary.UserId
-assert(profile.load(owner), "original owner fixture loads")
-assert(not profile.testAccount(owner, "grant"), "hardcoded old owner is no longer authorized after configuration changes")
-assert(profile.load(ordinary) and profile.testAccount(ordinary, "grant"), "configured test owner is used by the authoritative store")
+-- 12/4ユーザー：管理者3名はすべての管理者機能を共有する。テスト用アカウントの操作は管理者の一覧で決める
+assert(profile.load(ordinary) and not profile.testAccount(ordinary, "grant"), "ordinary players cannot use test-account tools")
+table.insert(config.AdminUserIds, ordinary.UserId)
+assert(profile.testAccount(ordinary, "grant"), "the administrator list is the single source for test-account tools")
+table.remove(config.AdminUserIds, #config.AdminUserIds)
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS invalid-profile alert, source protection, privacy, administrator UI, dedup/backoff and configured test owner")

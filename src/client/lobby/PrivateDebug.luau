@@ -43,7 +43,7 @@ function Debug.start()
 		end)
 		local screen = Ui.screen("PrivateDebugSetup", 25)
 		debugScreen = screen
-		if player.UserId == Config.TestAccountOwnerUserId then
+		if Config.isAdmin(player.UserId) then
 			local stand = Instance.new("Part")
 			stand.Name = "OwnerTestAccount"
 			stand.Size, stand.CFrame = Vector3.new(5, 3, 3), CFrame.new(AdminLayout.Account)

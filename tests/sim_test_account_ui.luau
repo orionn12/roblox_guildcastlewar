@@ -53,5 +53,25 @@ ui:run(0.2)
 assert(uiStore.get(user).items.sword_flash and uiStore.get(user).items.stealth_world, "UI confirmation reaches authoritative grant")
 ui:run(2)
 assert(user.Parent ~= nil, "全解放後もその場で継続できる")
+-- 12/4ユーザー：管理者3名はすべての管理者機能を共有する。テストB・Cの管理者にも箱が出て、一般の人には出ない
+local function stands(): number
+	local n = 0
+	for _, d in ui.workspace:GetChildren() do
+		if d.Name == "OwnerTestAccount" then
+			n += 1
+		end
+	end
+	return n
+end
+for _, case in { { 3898935579, 1 }, { 3844597244, 1 }, { 12345, 0 } } do
+	local before = stands()
+	local viewer = ui:addPlayer("Viewer" .. case[1], function(p)
+		p.UserId = case[1]
+	end)
+	local viewerCtx = ui:createClient(viewer)
+	ui:require(viewerCtx, ui.game.StarterPlayer.StarterPlayerScripts.LobbyClient.PrivateDebug).start()
+	ui:run(0.2)
+	assert(stands() - before == case[2], `管理者には箱が出て、一般の人には出ない（{case[1]}）`)
+end
 assert(#ui.errors == 0, table.concat(ui.errors, "\n"))
 print("PASS owner test account UI: nearby stand, gamepad prompt, confirmation/cancel, battle roundtrip")

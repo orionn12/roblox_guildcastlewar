@@ -15,6 +15,13 @@ data.receipts = { "paid-once" }
 data.guildId, data.guildIds = "guild-safe", { "guild-safe" }
 data.stats.wins = 12
 assert(not store.testAccount(other, "grant"), "Other accounts cannot grant themselves items")
+-- 12/4ユーザー：管理者3名はすべての管理者機能を共有する（テストB・Cの管理者も自分のデータに使える）
+for _, adminId in { 3898935579, 3844597244 } do
+	local admin = rt:addPlayer("Admin" .. adminId, function(p)
+		p.UserId = adminId
+	end)
+	assert(store.load(admin) and store.testAccount(admin, "grant"), "every administrator can use test-account tools on their own data")
+end
 assert(not store.testAccount(owner, "erase"), "Unknown actions are rejected")
 assert(store.testAccount(owner, "grant"))
 local granted = assert(store.get(owner))

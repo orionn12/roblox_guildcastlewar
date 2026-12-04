@@ -634,9 +634,9 @@ function PlayerStore.isMemoryOnly(): boolean
 	return memoryOnly
 end
 
--- Owner-only test changes; retain shared membership and receipt idempotency.
+-- 管理者（3名とも）が自分のデータだけに使うテスト用の変更。ギルドの所属と購入の記録は残す。
 function PlayerStore.testAccount(player: Player, action: string): boolean
-	if player.UserId ~= Config.TestAccountOwnerUserId or closing or saving[player] or releasing[player] then
+	if not Config.isAdmin(player.UserId) or closing or saving[player] or releasing[player] then
 		return false
 	end
 	local current = profiles[player]

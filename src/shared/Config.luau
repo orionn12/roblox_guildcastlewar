@@ -259,7 +259,10 @@ Config.Money = {
 Config.GuardLog = { MaxUsers = 200, MaxEvents = 20 }
 
 Config.AdminUserIds = { 9704392268, 3844597244, 3898935579 } :: { number }
-Config.TestAccountOwnerUserId = 9704392268
+-- 12/4ユーザー：管理者3名はすべての管理者機能を共有する（テスト用アカウントの箱も3名とも使える）。
+function Config.isAdmin(userId: number): boolean
+	return table.find(Config.AdminUserIds, userId) ~= nil
+end
 Config.Operations = { ProfileIssueDailyLimit = 200, ProfileIssueRetrySeconds = 60 }
 
 Config.Guild = {
