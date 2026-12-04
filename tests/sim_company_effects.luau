@@ -90,8 +90,9 @@ for _, kind in { "healing", "sanctuary", "barrier", "light", "explosion" } do
 end
 assert(folder:FindFirstChild("SanctuaryMotes", true), "sanctuary uses the gallery's soft golden light")
 fx({ t = "companyArea", pos = pos, radius = 10, duration = 2, kind = "quake" })
-fx({ t = "cast", model = p.Character, weapon = "gstaff_quake", duration = 2 })
-assert(not folder:FindFirstChild("CastCircle", true) and not folder:FindFirstChild("CastCircleGlow", true), "earthquake has no casting circle")
+fx({ t = "cast", model = p.Character, weapon = "gstaff_quake", duration = 2, pos = pos, radius = 18 })
+-- 12/4ユーザー：大魔法などの魔法陣は自分が使っても見える（アースクエイクにも詠唱の魔法陣を出す）
+assert(folder:FindFirstChild("CastCircle", true), "earthquake shows its casting circle")
 rt:run(0.2)
 assert(folder:FindFirstChild("QuakeSlab", true), "earthquake keeps ground deformation")
 assert(not folder:FindFirstChild("SpellArea_quake", true) and not folder:FindFirstChild("QuakeCrater", true), "earthquake has no circular overlays")

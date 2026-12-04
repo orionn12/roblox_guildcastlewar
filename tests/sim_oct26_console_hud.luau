@@ -21,8 +21,8 @@ assert(timer.Size.X.Offset >= 96 and timer.Size.Y.Offset == -6, "Timer has width
 if console then
 	assert(status.Parent.ScreenInsets == Enum.ScreenInsets.CoreUISafeInsets, "console status uses the full safe screen instead of the topbar strip")
 	assert(
-		status.Position.X.Scale <= 0.95 and status.Position.Y.Offset >= 32 and status.AnchorPoint.Y == 0,
-		"console timer and castle owner stay inside the screen margin"
+		status.Position.X.Scale <= 0.95 and status.Position.Y.Offset >= 0 and status.Position.Y.Offset <= 8 and status.AnchorPoint.Y == 0,
+		"12/4（#466）: console timer and castle owner sit at the top of the safe screen (no gap left for the default health bar)"
 	)
 else
 	assert(status.Parent.ScreenInsets == Enum.ScreenInsets.TopbarSafeInsets, "PC retains its topbar layout")
@@ -51,5 +51,8 @@ local hud = player.PlayerGui.Hud
 local locale = rt:require(ctx, rt.game.ReplicatedStorage.Shared.Locale)
 assert(player.PlayerGui.BattleMoney.ChatMoney.Text == locale.t("hud.money", { amount = 7 }), "only the personal reward is displayed as money")
 assert(not hud:FindFirstChild("GuildScoresTitle", true) and not hud:FindFirstChild("GuildPoints", true), "戦場の戦功表示を撤去")
+-- 12/4ユーザー（#466）：Robloxの標準の体力のバー（ダメージで右上に出て、地図と時間を押し下げていた）は戦場で使わない
+local battleInit = require("@lune/fs").readFile("src/client/battle/init.client.luau")
+assert(battleInit:find("SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)", 1, true), "戦場では標準の体力のバーを出さない")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS console HUD safe margins and PC gamepad layout")

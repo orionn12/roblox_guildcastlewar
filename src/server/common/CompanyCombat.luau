@@ -124,11 +124,16 @@ function Company.new(h: any): any
 		end
 	end
 	local api = {}
-	-- 見た目の予告にも本番と同じ選択規則を使い、自己中心の魔法陣は作らない。
+	-- 見た目の予告にも本番と同じ選択規則を使う。
+	-- 12/4ユーザー：大魔法などの魔法陣は、自分が使っても見える。狙う地面のない大魔法（エクスプロージョン・召雷・
+	-- ウォーターキャノン）は使う人の足元に出す（エクスプロージョンは「相手への予告印なし」なので、狙った相手には出さない）。
 	function api.previewTarget(e: any, w: any, dir: Vector3): Vector3?
 		local m = w.mechanic
 		local friendly = m == "link" or m == "quick" or m == "bless" or m == "guard" or m == "fast"
 		if not friendly then
+			if m == "explosion" or m == "thunder" or m == "water" then
+				return e.root.Position
+			end
 			return nil
 		end
 		local range = if m == "link" then C.LinkRange else w.range

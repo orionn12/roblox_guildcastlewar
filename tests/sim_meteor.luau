@@ -71,7 +71,7 @@ end
 do
 	local rt, combat, weapons, caster, foe, ally, far, center = setup()
 	local w = weapons.byId.gstaff_meteor
-	assert(w.castTime == 10 and w.cooldown == 10 and w.mct == 50, "会社決定：詠唱10・CT10・MCT50")
+	assert(w.castTime == 9 and w.cooldown == 10 and w.mct == 50, "詠唱9（12/4ユーザー）・CT10・MCT50")
 	caster.cooldowns[1] = rt.workspace:GetServerTimeNow() - w.mct
 	assert(combat.useSkill(caster, 1, nil, center), "meteor starts casting")
 	rt:run(w.castTime - 0.1)

@@ -1160,7 +1160,7 @@ function Hud.start()
 	local top = Ui.frame(topGui, {
 		Name = "MatchStatus",
 		AnchorPoint = if tenFoot then Vector2.new(1, 0) else Vector2.new(1, 0.5),
-		Position = if tenFoot then UDim2.new(0.95, -160, 0, 32) else UDim2.new(1, -166, 0.5, 0),
+		Position = if tenFoot then UDim2.new(0.95, -160, 0, 4) else UDim2.new(1, -166, 0.5, 0),
 		Size = UDim2.new(0, 236, 0, 44),
 		BackgroundColor3 = T.bg,
 		BackgroundTransparency = 0.3,

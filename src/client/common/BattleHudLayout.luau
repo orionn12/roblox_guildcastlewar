@@ -16,8 +16,9 @@ function Layout.isConsole(): boolean
 	end)
 	return ok and console
 end
+-- 12/4ユーザー（#466）：ゲーム機でも地図と時間を上に戻す（前は標準の体力のバーを避けて32下げていた。体力のバーは消した）
 function Layout.mapTop(): number
-	return if Layout.isConsole() then 32 else 4
+	return 4
 end
 -- 11/18ユーザー指示：地図は上の帯（城主と残り時間）と同じ高さから始める。
 -- PCとスマホの地図は上の帯の画面（TopbarSafeInsets）に置き、帯の上端（中央-22）にそろえる。
@@ -36,7 +37,7 @@ function Layout.statusWidth(): number
 end
 function Layout.statusPosition(): UDim2
 	local map = Layout.mapPosition()
-	return UDim2.new(map.X.Scale, map.X.Offset - mapWidth - 4, if Layout.isConsole() then 0 else 0.5, if Layout.isConsole() then 32 else 0)
+	return UDim2.new(map.X.Scale, map.X.Offset - mapWidth - 4, if Layout.isConsole() then 0 else 0.5, if Layout.isConsole() then Layout.mapTop() else 0)
 end
 function Layout.helpPosition(): UDim2
 	local status = Layout.statusPosition()

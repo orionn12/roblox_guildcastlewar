@@ -645,9 +645,7 @@ function SkillLooks.cast(d: any)
 		return
 	end
 	local id = tostring(d.weapon)
-	if id == "gstaff_quake" then
-		return
-	end
+	-- 12/4ユーザー：大魔法などの魔法陣は自分が使っても見える（前はアースクエイクだけ魔法陣を出していなかった）
 	local kind = CAST_KIND[id]
 	local mine = isMine(model)
 	if kind == "bow" then

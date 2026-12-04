@@ -17,8 +17,10 @@ local ChatSetup = require(script.ChatSetup)
 local SymbolPointer = require(script.SymbolPointer)
 
 -- 既定のプレイヤー一覧・リセットボタンは使わない（チャットは残す）
+-- 12/4ユーザー（#466）：Robloxの標準の体力のバー（ダメージを受けたとき右上に出る）も使わない。自分のHPは頭上のバーで見せる
 pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	StarterGui:SetCore("ResetButtonCallback", false)
 end)
 
