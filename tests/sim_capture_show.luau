@@ -34,6 +34,8 @@ local splash = ctx.playerGui:FindFirstChild("CaptureSplash", true)
 assert(splash, "城の奪取の知らせ")
 local guildColor = R.Color3.fromRGB(200, 60, 60)
 for _, case in { { "OUR_GUILD", false }, { "THEIR_GUILD", true } } do
+	local camera = rt.workspace.CurrentCamera
+	local cameraBefore = camera.CFrame
 	if case[2] then
 		-- 自分のギルドが城主のときに取られる
 		net.event("BattleState"):FireClient(player, { phase = "running", owner = "OUR_GUILD", ownerName = "Ours", guilds = {} })
@@ -67,11 +69,13 @@ for _, case in { { "OUR_GUILD", false }, { "THEIR_GUILD", true } } do
 		"象徴が砕ける演出のあいだ、本物は見えない"
 	)
 	assert(shatter.TOTAL < config.Symbol.InvulnerableSeconds, "演出は攻撃を受け付けない時間の中で終わる")
+	assert(camera.CFrame ~= cameraBefore, "近くの破壊時に画面が揺れる")
 	rt:run(shatter.TOTAL)
+	assert(camera.CFrame == cameraBefore, `画面揺れは終われば元に戻り、ずれが残らない: {camera.CFrame} / {cameraBefore}`)
 	assert(heart.LocalTransparencyModifier == 0, "演出が終われば本物の象徴が見える")
 	assert(heart.Color == rules.keepheartBase(), "結晶の色は固定のまま（#118）")
 	assert(not rt.workspace:FindFirstChild("SymbolShatterFx"), "手元の破片を残さない")
-	rt:run(4.5 - 0.55 - shatter.TOTAL)
+	rt:run(math.max(0, 4.5 - 0.55 - shatter.TOTAL))
 	assert(not splash.Visible, "知らせは数秒で消える")
 end
 -- 再構築の演出の色は城主の色を混ぜる。本物の結晶の色は変えない（#118）

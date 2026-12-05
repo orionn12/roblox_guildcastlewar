@@ -1,6 +1,6 @@
 --!strict
 -- 12/2ユーザー（#459）：象徴が割れたとき（城主が替わるとき）の演出。手元の画面だけで描く。
---   ①ひびが入って震える（0.4秒） ②砕けて破片と光が散る ③破片が新しい城主の色の光になって集まり、結晶に戻る（合わせて約2.8秒）
+--   ①ひびが入って震える ②爆発・画面揺れとともに破片と光が散る ③1.6秒の間を置き、光が集まって結晶に戻る（約4.2秒）
 -- 結晶そのものの色は固定（#118：象徴が分かりやすいように）。城主の色は演出のあいだだけ使う。
 -- 本物の象徴は演出のあいだ見えなくするだけで、当たり判定・HPには触れない。
 -- 割れた直後から15秒は攻撃を受け付けない（Config.Symbol.InvulnerableSeconds）ので、演出の途中で殴られることはない。
@@ -13,13 +13,23 @@ local ShatterLight = require(script.Parent.SymbolShatterLight)
 
 local Shatter = {}
 
-Shatter.CRACK = 0.4
-Shatter.BURST = 1.0 -- 破片が飛び散って止まるまで
-Shatter.HANG = 0.35
-Shatter.GATHER = 0.75
-Shatter.SETTLE = 0.3
+Shatter.CRACK = 0.45
+Shatter.BURST = 0.85
+Shatter.HANG = 1.6 -- 爆発の余韻を置いてから再構築する
+Shatter.GATHER = 0.9
+Shatter.SETTLE = 0.4
 Shatter.TOTAL = Shatter.CRACK + Shatter.BURST + Shatter.HANG + Shatter.GATHER + Shatter.SETTLE
-local SHARDS = 16
+local SHARDS = 28
+
+-- A single damped impulse, attenuated with distance. Never changes player movement.
+function Shatter.cameraShake(elapsed: number, distance: number): CFrame
+	if elapsed < 0 or elapsed >= 0.8 then
+		return CFrame.identity
+	end
+	local strength = (1 - elapsed / 0.8) ^ 2 * math.clamp(1 - distance / 120, 0, 1)
+	return CFrame.new(math.sin(elapsed * 67) * 0.9 * strength, math.cos(elapsed * 83) * 0.65 * strength, 0)
+		* CFrame.Angles(0, 0, math.sin(elapsed * 49) * 0.025 * strength)
+end
 
 local playing: { stop: () -> () }? = nil
 
@@ -96,8 +106,8 @@ function Shatter.play(newOwnerColor: Color3?)
 		end
 		table.insert(shards, {
 			part = p,
-			out = dir.Unit * rng:NextNumber(5, 9),
-			spin = Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-8, 8), rng:NextNumber(-8, 8)),
+			out = dir.Unit * rng:NextNumber(11, 18),
+			spin = Vector3.new(rng:NextNumber(-15, 15), rng:NextNumber(-15, 15), rng:NextNumber(-15, 15)),
 			start = home * CFrame.new(rng:NextNumber(-0.6, 0.6), rng:NextNumber(-1.4, 1.4), rng:NextNumber(-0.6, 0.6)),
 		})
 	end
@@ -108,7 +118,26 @@ function Shatter.play(newOwnerColor: Color3?)
 
 	local started = os.clock()
 	local connection: RBXScriptConnection? = nil
+	local shakenCamera: Camera? = nil
+	local appliedCamera: CFrame? = nil
+	local cameraBase: CFrame? = nil
+	local function undoShake()
+		-- A controller may already have written the next frame, or switched cameras.
+		if shakenCamera and appliedCamera and cameraBase then
+			local current = shakenCamera.CFrame
+			-- Engine CFrame storage can round the offset; do not require exact equality.
+			if
+				(current.Position - appliedCamera.Position).Magnitude < 0.0001
+				and (current.LookVector - appliedCamera.LookVector).Magnitude < 0.0001
+				and (current.UpVector - appliedCamera.UpVector).Magnitude < 0.0001
+			then
+				shakenCamera.CFrame = cameraBase
+			end
+		end
+		shakenCamera, appliedCamera, cameraBase = nil, nil, nil
+	end
 	local function stop()
+		undoShake()
 		if connection then
 			connection:Disconnect()
 			connection = nil
@@ -122,6 +151,7 @@ function Shatter.play(newOwnerColor: Color3?)
 	local handle = { stop = stop }
 	playing = handle
 	local function step()
+		undoShake()
 		local t = os.clock() - started
 		local crackEnd = Shatter.CRACK
 		local burstEnd = crackEnd + Shatter.BURST
@@ -151,11 +181,20 @@ function Shatter.play(newOwnerColor: Color3?)
 			end
 			local k = (t - crackEnd) / Shatter.BURST
 			updateLight("burst", k)
+			local camera = workspace.CurrentCamera
+			if camera then
+				cameraBase = camera.CFrame
+				local offset = Shatter.cameraShake(t - crackEnd, (camera.CFrame.Position - home.Position).Magnitude)
+				appliedCamera = camera.CFrame * offset
+				shakenCamera = camera
+				camera.CFrame = appliedCamera
+			end
 			local e = ease(k)
-			light.Brightness = 8 * (1 - k) + 1
+			light.Brightness = 18 * (1 - k) ^ 3 + 1
+			light.Range = 35
 			light.Parent = wave
 			wave.Size = Vector3.one * (2 + 12 * e)
-			wave.Transparency = 0.96 + 0.04 * k
+			wave.Transparency = 0.85 + 0.15 * k
 			wave.Color = oldColor:Lerp(Color3.new(1, 1, 1), 0.6)
 			for _, s in shards do
 				s.part.Transparency = 0.05

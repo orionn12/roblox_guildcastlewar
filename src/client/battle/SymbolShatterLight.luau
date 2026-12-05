@@ -27,9 +27,9 @@ function Light.create(folder: Instance, home: CFrame, ownerColor: Color3)
 		local angle = i * math.pi * 2 / RAYS
 		local direction = Vector3.new(math.cos(angle), math.sin(i * 2.4) * 0.6, math.sin(angle)).Unit
 		local color = Color3.fromHSV((i - 1) / RAYS, 0.8, 1)
-		local glow, a, b = beam(anchor, "SpectrumRay", color, 0.55)
-		local core, ca, cb = beam(anchor, "RayCore", WHITE, 0.08)
-		table.insert(rays, { glow = glow, core = core, a = a, b = b, ca = ca, cb = cb, direction = direction, color = color, reach = 9 + (i % 5) })
+		local glow, a, b = beam(anchor, "SpectrumRay", color, 0.95)
+		local core, ca, cb = beam(anchor, "RayCore", WHITE, 0.18)
+		table.insert(rays, { glow = glow, core = core, a = a, b = b, ca = ca, cb = cb, direction = direction, color = color, reach = 18 + (i % 5) * 2 })
 	end
 	-- Rings exist only during the outward flash, never during reconstruction.
 	for ring = 1, 2 do
@@ -46,16 +46,16 @@ function Light.create(folder: Instance, home: CFrame, ownerColor: Color3)
 	local function update(phase: string, k: number)
 		local burst = phase == "burst"
 		local gather = phase == "gather"
-		local outward = math.min(k / 0.3, 1)
-		local fade = if burst then math.clamp(1 - k / 0.55, 0, 1) else math.sin(k * math.pi)
-		flash.Transparency = if burst then 0.12 + 0.88 * math.min(k / 0.18, 1) else 1
-		flash.Size = Vector3.one * (if burst then 1.5 + 5 * math.min(k / 0.18, 1) else 1)
+		local outward = math.min(k / 0.22, 1)
+		local fade = if burst then math.clamp(1 - k / 0.8, 0, 1) else math.sin(k * math.pi)
+		flash.Transparency = if burst then 0.02 + 0.98 * math.min(k / 0.18, 1) else 1
+		flash.Size = Vector3.one * (if burst then 4 + 9 * math.min(k / 0.18, 1) else 1)
 		for _, r in rays do
 			local visible = (burst or gather) and fade > 0.001
 			r.glow.Enabled, r.core.Enabled = visible, visible
 			if visible then
 				local distance = if burst then 0.8 + r.reach * outward else r.reach * (1 - k) ^ 2
-				local length = if burst then 1.5 + 3.5 * (1 - k) else 0.6 + 1.8 * (1 - k)
+				local length = if burst then 4 + 7 * (1 - k) else 0.6 + 2.8 * (1 - k)
 				local near = math.max(0.2, distance - length)
 				r.a.Position = r.direction * near
 				r.b.Position = r.direction * distance
@@ -71,7 +71,7 @@ function Light.create(folder: Instance, home: CFrame, ownerColor: Color3)
 		for _, r in rings do
 			r.line.Enabled = burst and k < 0.45
 			if r.line.Enabled then
-				local radius = (2 + 8 * outward) * (0.65 + r.ring * 0.25)
+				local radius = (3 + 15 * outward) * (0.65 + r.ring * 0.25)
 				local angle2 = r.angle + math.pi * 2 / RING_SEGMENTS
 				-- Vertical and tilted rings surround the crystal rather than covering the screen.
 				local function pos(a: number): Vector3
