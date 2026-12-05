@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MatchRules = require(ReplicatedStorage.Shared.MatchRules)
 local Net = require(ReplicatedStorage.Shared.Net)
+local ShatterLight = require(script.Parent.SymbolShatterLight)
 
 local Shatter = {}
 
@@ -61,6 +62,7 @@ function Shatter.play(newOwnerColor: Color3?)
 	local folder = Instance.new("Folder")
 	folder.Name = "SymbolShatterFx"
 	folder.Parent = workspace
+	local updateLight = ShatterLight.create(folder, home, newColor)
 	real.LocalTransparencyModifier = 1
 	-- 手元の写しの結晶（ひびと震え用）
 	local crystal = piece(folder, "Part", size, home, oldColor)
@@ -68,10 +70,12 @@ function Shatter.play(newOwnerColor: Color3?)
 	local cracks = {}
 	for i = 1, 5 do
 		local a = i * 1.37
-		local crack = piece(folder, "Part", Vector3.new(0.12, size.Y * (0.45 + 0.1 * (i % 3)), 0.12), home, Color3.new(1, 1, 1))
+		local crack = piece(folder, "Part", Vector3.new(0.08, size.Y * (0.45 + 0.1 * (i % 3)), 0.08), home, Color3.new(1, 1, 1))
 		crack.Name = "Crack"
 		crack.Transparency = 1
-		crack:SetAttribute("Offset", CFrame.new(math.cos(a) * size.X * 0.3, 0, math.sin(a) * size.Z * 0.3) * CFrame.Angles(0, a, math.rad(25 - i * 10)))
+		crack:SetAttribute("Offset", CFrame.new(math.cos(a) * size.X * 0.51, 0, math.sin(a) * size.Z * 0.51) * CFrame.Angles(0, a, math.rad(25 - i * 10)))
+		local leak = Instance.new("PointLight")
+		leak.Name, leak.Color, leak.Range, leak.Brightness, leak.Parent = "CrackLeak", Color3.new(1, 1, 1), 4, 0, crack
 		table.insert(cracks, crack)
 	end
 	local light = Instance.new("PointLight")
@@ -124,6 +128,7 @@ function Shatter.play(newOwnerColor: Color3?)
 		local hangEnd = burstEnd + Shatter.HANG
 		local gatherEnd = hangEnd + Shatter.GATHER
 		if t < crackEnd then
+			updateLight("crack", t / crackEnd)
 			-- ①ひびが入って震える
 			local k = t / crackEnd
 			local shake = 0.08 + 0.22 * k
@@ -131,7 +136,10 @@ function Shatter.play(newOwnerColor: Color3?)
 			crystal.Color = oldColor:Lerp(Color3.new(1, 1, 1), 0.5 * k)
 			light.Brightness = 2 + 4 * k
 			for i, crack in cracks do
-				crack.Transparency = if k > (i - 1) / #cracks then 0.1 else 1
+				local amount = math.clamp((k - (i - 1) / #cracks) * 4, 0, 1)
+				crack.Transparency = 1 - amount
+				local leak = crack:FindFirstChild("CrackLeak") :: PointLight
+				leak.Brightness = amount * 1.5 * k
 				crack.CFrame = crystal.CFrame * (crack:GetAttribute("Offset") :: CFrame)
 			end
 		elseif t < burstEnd then
@@ -139,13 +147,15 @@ function Shatter.play(newOwnerColor: Color3?)
 			crystal.Transparency = 1
 			for _, crack in cracks do
 				crack.Transparency = 1
+				(crack:FindFirstChild("CrackLeak") :: PointLight).Brightness = 0
 			end
 			local k = (t - crackEnd) / Shatter.BURST
+			updateLight("burst", k)
 			local e = ease(k)
 			light.Brightness = 8 * (1 - k) + 1
 			light.Parent = wave
 			wave.Size = Vector3.one * (2 + 12 * e)
-			wave.Transparency = 0.7 + 0.3 * k
+			wave.Transparency = 0.96 + 0.04 * k
 			wave.Color = oldColor:Lerp(Color3.new(1, 1, 1), 0.6)
 			for _, s in shards do
 				s.part.Transparency = 0.05
@@ -154,6 +164,7 @@ function Shatter.play(newOwnerColor: Color3?)
 				s.part.Color = oldColor:Lerp(Color3.new(1, 1, 1), 0.3 * (1 - k))
 			end
 		elseif t < hangEnd then
+			updateLight("hang", 0)
 			-- 宙に止まり、色が新しい城主のものへ変わり始める
 			wave.Transparency = 1
 			local k = (t - burstEnd) / Shatter.HANG
@@ -168,6 +179,7 @@ function Shatter.play(newOwnerColor: Color3?)
 		elseif t < gatherEnd then
 			-- ③破片が集まり、結晶の形に戻る
 			local k = (t - hangEnd) / Shatter.GATHER
+			updateLight("gather", k)
 			local e = k * k
 			for _, s in shards do
 				local spin = s.spin * (burstEnd + Shatter.HANG * 0.3) * (1 - e)
@@ -183,6 +195,7 @@ function Shatter.play(newOwnerColor: Color3?)
 			crystal.Size = size * (0.35 + 0.65 * ease(k))
 			light.Brightness = 2 + 4 * k
 		elseif t < Shatter.TOTAL then
+			updateLight("settle", 0)
 			-- 戻った結晶が一度光って落ち着く
 			local k = (t - gatherEnd) / Shatter.SETTLE
 			for _, s in shards do

@@ -24,6 +24,7 @@ tests/sim_soldier_idle.luau defend 150  | BotService Navigation
 tests/sim_soldier_tagless.luau 150  | BotService MatchService CombatService
 tests/sim_travel_hint_once.luau  | TravelScreen
 tests/sim_capture_show.luau  | CaptureSplash SymbolShatter Hud MatchRules
+tests/sim_symbol_light.luau  | SymbolShatter SymbolShatterLight
 tests/sim_cast_circle_self.luau  | CompanyCombat SkillLooks CombatService
 tests/sim_soldier_spawn_pace.luau  | BotService SoldierArmor
 tests/sim_field_circle.luau  | SkillRules BasicCombat CompanyCombat SkillSettings
