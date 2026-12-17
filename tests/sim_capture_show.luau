@@ -28,6 +28,8 @@ heart.Name, heart.Anchored, heart.Size = "Keepheart", true, R.Vector3.new(3.5, 5
 heart.CFrame = R.CFrame.new(0, 6, 0)
 heart.Color = rules.keepheartBase()
 heart.Parent = rt.workspace
+local facet = R.Instance.new("CornerWedgePart")
+facet.Name, facet.Parent = "CrystalFacet", heart
 rt.tagged.Keepheart = { heart } -- 模擬の CollectionService の印
 
 local splash = ctx.playerGui:FindFirstChild("CaptureSplash", true)
@@ -65,14 +67,14 @@ for _, case in { { "OUR_GUILD", false }, { "THEIR_GUILD", true } } do
 	assert(not splash.Active, "操作を奪わない")
 	rt:run(0.5)
 	assert(
-		heart.LocalTransparencyModifier == 1 and rt.workspace:FindFirstChild("SymbolShatterFx"),
+		heart.LocalTransparencyModifier == 1 and facet.LocalTransparencyModifier == 1 and rt.workspace:FindFirstChild("SymbolShatterFx"),
 		"象徴が砕ける演出のあいだ、本物は見えない"
 	)
 	assert(shatter.TOTAL < config.Symbol.InvulnerableSeconds, "演出は攻撃を受け付けない時間の中で終わる")
 	assert(camera.CFrame ~= cameraBefore, "近くの破壊時に画面が揺れる")
 	rt:run(shatter.TOTAL)
 	assert(camera.CFrame == cameraBefore, `画面揺れは終われば元に戻り、ずれが残らない: {camera.CFrame} / {cameraBefore}`)
-	assert(heart.LocalTransparencyModifier == 0, "演出が終われば本物の象徴が見える")
+	assert(heart.LocalTransparencyModifier == 0 and facet.LocalTransparencyModifier == 0, "演出が終われば結晶の面も元に戻る")
 	assert(heart.Color == rules.keepheartBase(), "結晶の色は固定のまま（#118）")
 	assert(not rt.workspace:FindFirstChild("SymbolShatterFx"), "手元の破片を残さない")
 	rt:run(math.max(0, 4.5 - 0.55 - shatter.TOTAL))

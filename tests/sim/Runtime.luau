@@ -609,7 +609,17 @@ function Runtime.new(options)
 						end
 						if not blocked then
 							local newPos = pos + dir * step
-							root.CFrame = CFrame.lookAt(newPos, newPos + dir)
+							local nextFrame = CFrame.lookAt(newPos, newPos + dir)
+							-- Lune は関節を解かない。姿勢を検査するときだけ、未固定の体・装備も同じ剛体として運ぶ。
+							if self.followBody then
+								local transform = nextFrame * root.CFrame:Inverse()
+								for _, body in info.model:GetDescendants() do
+									if body:IsA("BasePart") and body ~= root and not body.Anchored then
+										body.CFrame = transform * body.CFrame
+									end
+								end
+							end
+							root.CFrame = nextFrame
 							info.distance += step
 						else
 							info.blocked += 1

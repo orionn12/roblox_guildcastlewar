@@ -26,7 +26,9 @@ bridge.setMatch("death-case", {
 	mercenaries = { [tostring(human.UserId)] = true },
 })
 rt:runServerScript("Battle")
+rt.followBody = true
 rt:run(2)
+rt.followBody = false
 local combat = rt.requireInstance(common.CombatService)
 local soldier = nil
 for _, e in combat.allEntities() do
@@ -39,6 +41,8 @@ assert(soldier, "城塞兵団の兵士")
 local model = soldier.model
 local head = assert(model:FindFirstChild("Head"), "兵士の頭") :: any
 local before = head.CFrame.Position
+local neck = soldier.root.CFrame:PointToObjectSpace(before)
+assert(math.abs(neck.X) < 0.1 and math.abs(neck.Z) < 0.1, "転倒前の頭は兵士の真上にある")
 local parts = 0
 for _, d in model:GetDescendants() do
 	if d:IsA("BasePart") then

@@ -29,8 +29,8 @@ function WorldEffects.start()
 	bloom.Parent = Lighting
 	local color = Instance.new("ColorCorrectionEffect")
 	color.Name = "WorldWarmth"
-	color.TintColor = Color3.fromRGB(255, 244, 225)
-	color.Contrast, color.Saturation, color.Brightness = 0.16, -0.06, 0
+	color.TintColor = Color3.fromRGB(255, 251, 247)
+	color.Contrast, color.Saturation, color.Brightness = 0.055, 0.13, 0.015
 	color.Parent = Lighting
 	local focus = Instance.new("DepthOfFieldEffect")
 	focus.Name = "WorldFocus"

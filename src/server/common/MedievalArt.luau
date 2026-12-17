@@ -5,16 +5,7 @@ local ArtAssets = require(script.Parent.ArtAssets)
 local wood = Color3.fromRGB(71, 46, 31)
 local stone = Color3.fromRGB(165, 151, 124)
 
-function Art.part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
-	local p = Instance.new("Part")
-	p.Name, p.Size, p.CFrame = name, size, cf
-	p.Color, p.Material = color, material or Enum.Material.Wood
-	p.Anchored = true
-	p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
-	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	p.Parent = parent
-	return p
-end
+Art.part = require(script.Parent.Decoration).part
 
 function Art.lantern(parent: Instance, cf: CFrame)
 	Art.part(parent, "LanternBracket", Vector3.new(0.4, 2, 0.4), cf * CFrame.new(0, 0.5, 0), wood)
@@ -1389,7 +1380,7 @@ end
 
 -- 旗の持ち主を替える。info が nil なら空き（無地の革にマークなし）
 -- symbolIcon はマークの図柄（文字）、color はギルドの色、name は表示名、imageId はマークの画像（デカールの番号）
-function Art.setBanner(b: Banner, info: { name: string, color: Color3, symbolIcon: string?, imageId: number? }?)
+function Art.setBanner(b: Banner, info: { name: string, color: Color3, symbolIcon: string?, imageId: number? }?, localizedName: boolean?)
 	for _, t in b.trim do
 		t.Color = if info then GOLD:Lerp(info.color, 0.35) else GOLD
 	end
@@ -1420,8 +1411,11 @@ function Art.setBanner(b: Banner, info: { name: string, color: Color3, symbolIco
 			img.Image = if info and info.imageId then `rbxthumb://type=Asset&id={info.imageId}&w=420&h=420` else ""
 		end
 	end
-	for _, n in b.names do
-		n.Text = if info then info.name else ""
+	-- #468 大旗の文字は見る人の言語で描く。複製で先に日本語が届くのを防ぐ。
+	if not localizedName then
+		for _, n in b.names do
+			n.Text = if info then info.name else ""
+		end
 	end
 	b.model:SetAttribute("Owner", if info then info.name else "")
 end

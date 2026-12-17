@@ -73,7 +73,15 @@ function Shatter.play(newOwnerColor: Color3?)
 	folder.Name = "SymbolShatterFx"
 	folder.Parent = workspace
 	local updateLight = ShatterLight.create(folder, home, newColor)
-	real.LocalTransparencyModifier = 1
+	local function hideCrystal(amount: number)
+		real.LocalTransparencyModifier = amount
+		for _, child in real:GetChildren() do
+			if child:IsA("CornerWedgePart") and child.Name == "CrystalFacet" then
+				child.LocalTransparencyModifier = amount
+			end
+		end
+	end
+	hideCrystal(1)
 	-- 手元の写しの結晶（ひびと震え用）
 	local crystal = piece(folder, "Part", size, home, oldColor)
 	crystal.Name = "ShatterCrystal"
@@ -144,7 +152,7 @@ function Shatter.play(newOwnerColor: Color3?)
 		end
 		folder:Destroy()
 		if real.Parent then
-			real.LocalTransparencyModifier = 0
+			hideCrystal(0)
 		end
 		playing = nil
 	end

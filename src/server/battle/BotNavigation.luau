@@ -27,8 +27,38 @@ function Navigation.checkpoint(state: Checkpoint, target: string, from: Vector3,
 	state.goal = if goal then Navigation.safeGoal(from, goal) else nil
 	return state.goal
 end
+-- 部屋の端で遠距離職がさらに壁へ下がろうとしたら、内側へ斜めに回り込む。
+-- 角にいる場合も両方の壁から離す。実際に歩く経路は通常通り safeGoal と next で探す。
+function Navigation.retreat(pos: Vector3, goal: Vector3, center: Vector3, cellSize: number, number: number): Vector3
+	local half = cellSize * 0.5 - 4
+	local offset = flat(goal - center)
+	if math.abs(offset.X) <= half and math.abs(offset.Z) <= half then
+		return goal
+	end
+	local inward = flat(center - pos)
+	if inward.Magnitude < 1 then
+		return goal
+	end
+	local tangent = Vector3.new(-inward.Z, 0, inward.X).Unit * (if number % 2 == 0 then 6 else -6)
+	local step = flat(pos - center) + inward.Unit * 6 + tangent
+	return Vector3.new(center.X + math.clamp(step.X, -half, half), pos.Y, center.Z + math.clamp(step.Z, -half, half))
+end
+
+-- 象徴を挟んで反対側へ直進せず、室内の四辺に沿って隣の巡回地点へ移る。
+function Navigation.roomStep(pos: Vector3, center: Vector3, cellSize: number): Vector3
+	local delta = flat(pos - center)
+	local side = cellSize * 0.25
+	local x, z = math.clamp(delta.X, -side, side), math.clamp(delta.Z, -side, side)
+	if math.abs(delta.X) >= math.abs(delta.Z) then
+		z = if z > 0 then -side else side
+	else
+		x = if x > 0 then -side else side
+	end
+	return Vector3.new(center.X + x, pos.Y, center.Z + z)
+end
+
 local cachedCastle: Instance? = nil
-local colliders: { BasePart } = {}
+local colliders: { { part: BasePart, x: number, z: number, radius: number } } = {}
 local function params(from: Vector3, goal: Vector3): RaycastParams
 	local p = RaycastParams.new()
 	p.FilterType = Enum.RaycastFilterType.Include
@@ -43,22 +73,21 @@ local function params(from: Vector3, goal: Vector3): RaycastParams
 			if folder then
 				for _, part in folder:GetDescendants() do
 					if part:IsA("BasePart") and part.CanCollide then
-						table.insert(colliders, part)
+						-- 城の地形は試合ごとに生成し、その間は固定。兵士ごとの全件プロパティ読み出しを省く。
+						local position = part.Position
+						table.insert(colliders, { part = part, x = position.X, z = position.Z, radius = part.Size.Magnitude / 2 + 24 })
 					end
 				end
 			end
 		end
 	end
 	local near: { Instance } = {}
-	for _, part in colliders do
-		local radius = part.Size.Magnitude / 2 + 24
-		if
-			part.Position.X >= math.min(from.X, goal.X) - radius
-			and part.Position.X <= math.max(from.X, goal.X) + radius
-			and part.Position.Z >= math.min(from.Z, goal.Z) - radius
-			and part.Position.Z <= math.max(from.Z, goal.Z) + radius
-		then
-			table.insert(near, part)
+	local x1, x2 = math.min(from.X, goal.X), math.max(from.X, goal.X)
+	local z1, z2 = math.min(from.Z, goal.Z), math.max(from.Z, goal.Z)
+	for _, bounds in colliders do
+		local radius = bounds.radius
+		if bounds.x >= x1 - radius and bounds.x <= x2 + radius and bounds.z >= z1 - radius and bounds.z <= z2 + radius then
+			table.insert(near, bounds.part)
 		end
 	end
 	p.FilterDescendantsInstances = near

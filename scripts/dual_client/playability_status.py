@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from launch_account import ACCOUNTS, PROFILE_ROOT, _signed_in_id, _start_chrome  # noqa: E402
 
-UNIVERSE = 10770123749
+UNIVERSE = 10789224653
 OWNER = ACCOUNTS["A"]
 
 

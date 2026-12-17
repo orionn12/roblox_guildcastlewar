@@ -16,21 +16,19 @@ Config.Presentation = {
 -- New IDs default to test. Mark items[id] / jobs[id] public after operator testing.
 Config.ContentRelease = { items = {} :: { [string]: string }, jobs = {} :: { [string]: string } }
 
--- プレイス（公開後に実際の PlaceId を入れる。0 のままだと Studio 単独テスト扱い）
--- 強化鯖（V2）：今は本鯖のID（検査の前提のため）。V2の体験は中身のない仮のプレースで先に作り、
--- そのIDをここへ入れてからこの版を公開する。本鯖のIDのままV2へ公開しない（公開前に必ず照合する。9章）。
-Config.LobbyPlaceId = 121335238701774
-Config.BattlePlaceId = 102033014751775
+-- 強化鯖専用。ロビー、戦場とも同一の非公開体験内に限定。
+Config.UniverseId = 10789224653
+Config.LobbyPlaceId = 91670071180397
+Config.BattlePlaceId = 118299079026180
 
 -- #146：無料と同じ抽選を1回直接引く。販売価格10 Robux。通貨は付与しない。
 -- 0は未登録。別の有料抽選・限定商品・大口ゴールドパックは設けない。
 Config.PaidGachaEnabled = false -- β期間だけ停止。本公開時にtrueへ戻す。無料抽選・購入済みレシートは維持。
 
 Config.Products = {
-	-- 強化鯖（V2）：有料ガチャは止めている（上のPaidGachaEnabled）ので購入画面は出ない。本鯖の有料ガチャを再開する前に、
-	-- V2ではここを0にする（9章）。今0にすると本鯖のレシート処理の検査が通らないため、本鯖の値のまま。
-	GachaOnce = { productId = 3718119482, robux = 10, draws = 1 },
-	GachaEleven = { productId = 3722244880, robux = 100, draws = 11 },
+	-- 強化鯖では本鯖の商品を使わない。
+	GachaOnce = { productId = 0, robux = 10, draws = 1 },
+	GachaEleven = { productId = 0, robux = 100, draws = 11 },
 }
 
 Config.Server = {
@@ -159,7 +157,7 @@ Config.Combat = {
 
 Config.Map = {
 	Width = 9,
-	Height = 12,
+	Height = 8, -- #471 横幅と各マスの広さを保ったまま、縦だけ480→320スタッド。
 	CellSize = 40,
 	WallHeight = 10,
 	GateWidth = 8,
@@ -168,8 +166,8 @@ Config.Map = {
 	MaxAttempts = 50,
 	ExtraOpeningRatio = 0.18,
 	MinRoutes = 2,
-	MinDistance = 11,
-	MaxDistance = 22,
+	MinDistance = 8, -- 出撃の間から最上段まで。全開の予備マップでも成立する。
+	MaxDistance = 15, -- 迂回の上限も従来の22歩の約2/3。
 	MinGates = 3,
 	MinHighGrounds = 2,
 	MinBranches = 3,

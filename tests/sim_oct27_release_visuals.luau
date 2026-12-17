@@ -24,6 +24,9 @@ end)
 rt:run(2)
 assert(rt:invokeServer("LobbyRequest", p, "rollGacha", 1).ok, "Existing paid balances remain usable under the policy check during beta")
 assert(store.get(p).gold.paid == 0 and not monetization.canBuy(p), "Legacy spending does not reopen new purchases")
+-- 強化鯖には商品がない。模擬環境の中だけ架空の番号で旧レシート再送を検査。
+assert(config.Products.GachaOnce.productId == 0 and config.Products.GachaEleven.productId == 0, "強化鯖に本鯖の商品を含めない")
+config.Products.GachaOnce.productId = 12345
 local oldReceipt = { PlayerId = p.UserId, ProductId = config.Products.GachaOnce.productId, PurchaseId = "before-sales-suspension" }
 assert(rt.services.MarketplaceService.ProcessReceipt(oldReceipt) == R.Enum.ProductPurchaseDecision.PurchaseGranted, "old purchase receipt is still fulfilled")
 local receipts = #store.get(p).receipts

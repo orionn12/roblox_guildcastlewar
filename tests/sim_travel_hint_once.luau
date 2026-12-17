@@ -3,7 +3,7 @@
 --   lune run tests/sim_travel_hint_once.luau
 -- 1回の出撃で出す説明は1枚だけ。ロビーで見ていた絵が、移動中・戦場に着いたあとも同じ見た目で続く。
 local Runtime = require("./sim/Runtime")
-local battleId = 102033014751775
+local battleId = 118299079026180
 
 local function hintOf(gui: any): (number, string)
 	local painting = gui:FindFirstChild("RealisticHintPainting", true)

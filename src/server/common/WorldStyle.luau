@@ -104,7 +104,7 @@ function Style.apply(root: Instance)
 				and p.Name ~= "HearthOpening"
 			)
 		then
-			p.Material, p.MaterialVariant, p.Color = Enum.Material.Slate, "CastleFlagstone", Color3.fromRGB(218, 210, 194)
+			p.Material, p.MaterialVariant, p.Color = Enum.Material.Slate, "CastleFlagstone", Color3.fromRGB(225, 225, 222)
 		elseif not paving and (material == Enum.Material.Cobblestone or material == Enum.Material.Brick or material == Enum.Material.Rock) then
 			p.Material = Enum.Material.Cobblestone
 			p.MaterialVariant = "CastleLimestone"
@@ -120,6 +120,7 @@ function Style.apply(root: Instance)
 			p.Color = Color3.fromRGB(216, 204, 181)
 		end
 	end
+	require(script.Parent.GardenArt).finish(root)
 end
 function Style.fountain(parent: Instance, pos: Vector3)
 	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("ArtAssets")

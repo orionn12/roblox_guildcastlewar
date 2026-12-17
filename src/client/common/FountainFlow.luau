@@ -1,5 +1,5 @@
 --!strict
--- #357：水面だけを流す。水しぶき・飛ぶ水粒・追加の物理部品は作らない。
+-- 水面だけを流す。V2のしぶきは水盤のParticleEmitterで描画する。
 local Collection = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Tuning = require(game:GetService("ReplicatedStorage").Shared.Config).Presentation.Fountain

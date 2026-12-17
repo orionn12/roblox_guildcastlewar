@@ -309,7 +309,7 @@ local function updateFlags()
 		icon = if def then def.icon else nil
 	end
 	for _, banner in built.banners do
-		MedievalArt.setBanner(banner, if g then { name = g.name, color = g.color, symbolIcon = icon, imageId = g.mark and g.mark.image } else nil)
+		MedievalArt.setBanner(banner, if g then { name = g.name, color = g.color, symbolIcon = icon, imageId = g.mark and g.mark.image } else nil, true)
 	end
 	for _, label in built.flagLabels do
 		if g and Corps.definition(g.id) then

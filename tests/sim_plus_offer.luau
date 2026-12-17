@@ -55,8 +55,10 @@ assert(not screen:FindFirstChild("RobloxPlusJoin", true), "membership change upd
 assert(calls == 1, "a membership refresh never launches a purchase prompt")
 local config = rt.requireInstance(rep.Shared.Config)
 config.PaidGachaEnabled = true -- isolated pricing-preview test, production remains disabled
-rt:require(ctx, rep.Shared.Config).PaidGachaEnabled = true
-config.Products.GachaOnce.productId = 12345
+local preview = rt:require(ctx, rep.Shared.Config)
+assert(preview.Products.GachaOnce.productId == 0 and not preview.PaidGachaEnabled, "V2は商品未登録で開始する")
+preview.PaidGachaEnabled = true
+config.Products.GachaOnce.productId, preview.Products.GachaOnce.productId = 12345, 12345
 state.profile.canBuyGold = true
 rt.services.MarketplaceService.GetProductInfoAsync = function()
 	return { PriceInRobux = 8 }

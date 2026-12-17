@@ -19,7 +19,7 @@ from ctypes import wintypes
 from playwright.sync_api import sync_playwright
 
 ACCOUNTS = {"A": 9704392268, "B": 3898935579, "C": 3844597244}
-LOBBY = 121335238701774
+LOBBY = 91670071180397
 PLAYER = ""  # mainで公式インストーラーの現行登録先を取得する。
 
 

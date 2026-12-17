@@ -115,7 +115,7 @@ end
 assert(count == 1, "only one random travel illustration exists")
 local castle = R.Instance.new("Folder")
 castle.Name, castle.Parent = "Castle", rt.workspace
-rt.requireInstance(rep.Shared.Net).event("TravelScreen"):FireClient(a, true, 121335238701774)
+rt.requireInstance(rep.Shared.Net).event("TravelScreen"):FireClient(a, true, 91670071180397)
 rt.requireInstance(rep.Shared.Net).event("BattleState"):FireClient(a, { phase = "running" })
 rt:run(0.1)
 assert(travel.visible(), "late battle state cannot erase an outgoing return illustration")

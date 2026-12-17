@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = Path(os.environ.get("RBXTOOLS") or Path.home() / ".local" / "rbxtools")
 EXE = ".exe" if os.name == "nt" else ""
-LOGS = ROOT / "build" / "check_logs"
+LOGS = ROOT / "build" / ("v2_checks" if "--keep-going" in sys.argv else "check_logs")
 
 
 class Step:
@@ -132,6 +132,7 @@ def main() -> int:
     parser.add_argument("--since", help="簡易検査で、この版からの変更を対象にする（既定：まだコミットしていない変更）")
     parser.add_argument("--jobs", type=int, default=max(1, min(6, (os.cpu_count() or 4) - 2)))
     parser.add_argument("--only", nargs="*", help="名前にこの文字を含むテストの組だけ（調べるとき用）")
+    parser.add_argument("--keep-going", action="store_true", help="失敗後も独立した組の検査を続行する。失敗は最後にまとめて返す")
     opts = parser.parse_args()
     LOGS.mkdir(parents=True, exist_ok=True)
     for old in LOGS.glob("*.log"):
@@ -157,8 +158,11 @@ def main() -> int:
     with ThreadPoolExecutor(max_workers=opts.jobs) as pool:
         pending: dict[Future, int] = {}
         queue = list(enumerate(groups))
+        if opts.keep_going and not opts.only:
+            # 長い通しの組を早めに始める。組の中の順序と記録の番号は保つ。
+            queue.sort(key=lambda pair: 0 if pair[1][0].tool != "lune" else 1 if any("slow" in step.tags for step in pair[1]) else 2)
         while queue or pending:
-            while queue and len(pending) < opts.jobs and not failed:
+            while queue and len(pending) < opts.jobs and (opts.keep_going or not failed):
                 index, group = queue.pop(0)
                 pending[pool.submit(run_group, index, group)] = index
             if not pending:
@@ -179,7 +183,7 @@ def main() -> int:
             sys.stdout.flush()
     elapsed = time.monotonic() - started
     timings.sort(key=lambda item: -item[1])
-    (ROOT / "build" / "check_timings.tsv").write_text("".join(f"{t:.1f}\t{n}\n" for n, t in timings), encoding="utf-8")
+    (ROOT / "build" / ("v2_timings.tsv" if opts.keep_going else "check_timings.tsv")).write_text("".join(f"{t:.1f}\t{n}\n" for n, t in timings), encoding="utf-8")
     print("== 時間のかかった検査（上位15）")
     for name, t in timings[:15]:
         print(f"   {t:7.1f}秒  {name}")

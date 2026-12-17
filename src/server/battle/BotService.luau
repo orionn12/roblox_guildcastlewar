@@ -729,7 +729,12 @@ local function think(bot: Bot)
 			-- 相手の真上ではなく少し手前へ（重なって止まらない）。
 			moveTo = aimAt - dir.Unit * math.min(4, dist)
 		elseif target and dist < preferred - 8 then
-			moveTo = pos - dir.Unit * 8
+			local retreat = pos - dir.Unit * 8
+			if cx == map.symbol.x and cy == map.symbol.y then
+				local rx, rz = MapGeometry.cellCenter(built.dims, map.symbol.x, map.symbol.y)
+				retreat = Navigation.retreat(pos, retreat, Vector3.new(rx, pos.Y, rz), built.dims.cellSize, bot.number or 0)
+			end
+			moveTo = retreat
 		elseif target then
 			-- 2026-10-20 会社：止まって撃つだけでなく、動きながら戦う。
 			-- 相手の周りを回り込み、1.5〜3秒ごとに向きを変える。壁に当たるなら逆へ
@@ -777,11 +782,22 @@ local function think(bot: Bot)
 	end
 	local wanted = if moveTo then Vector2.new(moveTo.X - pos.X, moveTo.Z - pos.Z).Magnitude else 0
 	local idleFrom = bot.idleFrom
-	if e.casting or e.humanoid.WalkSpeed < 1 or wanted < 4 or not idleFrom or Vector2.new(pos.X - idleFrom.X, pos.Z - idleFrom.Z).Magnitude > 2 then
+	local inRoom = not inStart and cx == map.symbol.x and cy == map.symbol.y
+	local canMove = not e.casting and e.humanoid.WalkSpeed >= 1
+	-- 室内では、短い詠唱や今いる所に近い目標への切替だけでは巡回を再開したことにしない。
+	-- 実際に動いた距離を追い、弓・詠唱などが終わるまでは回避に切り替えない。
+	if not idleFrom or Vector2.new(pos.X - idleFrom.X, pos.Z - idleFrom.Z).Magnitude > 2 or (not inRoom and (not canMove or wanted < 4)) then
 		bot.idleFrom, bot.idleAt = pos, now
-	elseif now - (bot.idleAt or now) >= Config.Match.BotIdleSeconds then
-		local angle = math.random() * math.pi * 2
-		local escape = Navigation.safeGoal(pos, pos + Vector3.new(math.cos(angle) * 10, 0, math.sin(angle) * 10))
+	elseif canMove and now - (bot.idleAt or now) >= Config.Match.BotIdleSeconds then
+		local offsetGoal
+		if inRoom then
+			local rx, rz = MapGeometry.cellCenter(built.dims, map.symbol.x, map.symbol.y)
+			offsetGoal = Navigation.roomStep(pos, Vector3.new(rx, pos.Y, rz), built.dims.cellSize)
+		else
+			local angle = math.random() * math.pi * 2
+			offsetGoal = pos + Vector3.new(math.cos(angle) * 10, 0, math.sin(angle) * 10)
+		end
+		local escape = Navigation.safeGoal(pos, offsetGoal)
 		bot.escapeTo, bot.escapeUntil = escape, now + 2
 		bot.checkpoint, bot.navigation = nil, nil
 		bot.approach, bot.approachDone = (bot.approach or 1) + 1, false
@@ -803,6 +819,17 @@ local function think(bot: Bot)
 			bot.approach, bot.approachDone = (bot.approach or 1) + 1, false
 			bot.patrol, bot.patrolAt = (bot.patrol or 1) + 1, 0
 			nav.stuck, nav.points = 0, nil
+		end
+		-- 入口で決めた目的地のあとに、前の経路や引っ掛かり回避が部屋の外を指すことがある。
+		-- 入室済みの攻め手だけ、最終的に歩く地点も室内に保つ。被弾の押し戻しには触れない。
+		if waypoint and owner ~= bot.side and inRoom then
+			local rx, rz = MapGeometry.cellCenter(built.dims, map.symbol.x, map.symbol.y)
+			local half = built.dims.cellSize / 2 - 2.5
+			local x, z = math.clamp(waypoint.X, rx - half, rx + half), math.clamp(waypoint.Z, rz - half, rz + half)
+			if x ~= waypoint.X or z ~= waypoint.Z then
+				waypoint = Vector3.new(x, waypoint.Y, z)
+				nav.points, bot.escapeTo = nil, nil
+			end
 		end
 		e.humanoid:MoveTo(waypoint or pos)
 	end

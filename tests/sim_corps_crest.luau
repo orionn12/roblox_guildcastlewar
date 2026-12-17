@@ -42,6 +42,11 @@ local function count(pattern: string, className: string, name: string?): number
 	return n
 end
 local a, b = tostring(images.tmp_A), tostring(images.tmp_B)
+local _, built = rt.requireInstance(rt.game.ServerScriptService.Battle.MatchService).getMap()
+assert(#built.flagLabels > 0, "大旗がある")
+for _, label in built.flagLabels do
+	assert(label.Text == "" and label:GetAttribute("LocKey") == corps.definition("tmp_B").key, "大旗には翻訳前の日本語を配信しない")
+end
 assert(count("id=" .. b, "ImageLabel", "MarkImage") > 0, "城塞兵団の城の大旗に紋章の絵")
 assert(count("id=" .. a, "ImageLabel") > 0 and count("id=" .. b, "ImageLabel") > 0, "両兵団の兵士のマントと頭上の札に紋章の絵")
 for _, d in rt.workspace:GetDescendants() do

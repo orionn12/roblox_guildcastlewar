@@ -203,6 +203,7 @@ tests/sim_lobby_zones.luau
 tests/skill_looks.luau
 tests/sim_legacy_guild_capacity.luau
 tests/sim_castle_terrain.luau
+tests/sim_v2_garden.luau  | GardenArt Decoration MapGen WorldStyle Config CastleWater
 tests/sim_terrain_combat.luau
 tests/sim_melee_sweep.luau
 tests/sim_hit_feedback.luau

@@ -77,17 +77,17 @@
     },
     "Lighting": {
       "$properties": {
-        "ClockTime": 16.35,
+        "ClockTime": 14.05,
         "Brightness": 2.6,
         "OutdoorAmbient": [
-          0.38,
-          0.4,
-          0.44
+          0.51,
+          0.57,
+          0.69
         ],
         "Ambient": [
-          0.34,
-          0.32,
-          0.29
+          0.49,
+          0.51,
+          0.58
         ],
         "GlobalShadows": true,
         "ShadowSoftness": 0.35,
@@ -96,18 +96,18 @@
         "GeographicLatitude": 38,
         "LightingStyle": "Realistic",
         "PrioritizeLightingQuality": true,
-        "ExposureCompensation": 0.1
+        "ExposureCompensation": 0.25
       },
       "TownColor": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
           "Brightness": 0.015,
-          "Contrast": 0.08,
-          "Saturation": -0.08,
+          "Contrast": 0.055,
+          "Saturation": 0.13,
           "TintColor": [
             1,
-            0.97,
-            0.91
+            0.984,
+            0.969
           ]
         }
       },

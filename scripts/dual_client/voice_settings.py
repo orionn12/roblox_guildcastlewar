@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 from launch_account import open_session
 
-UNIVERSE = 10770123749
+UNIVERSE = 10789224653
 URLS = [
     "https://voice.roblox.com/v1/settings",
     f"https://voice.roblox.com/v1/settings/universe/{UNIVERSE}",

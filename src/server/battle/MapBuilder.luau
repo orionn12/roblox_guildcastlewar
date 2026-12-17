@@ -376,7 +376,7 @@ function MapBuilder.build(map: MapGen.Map): Built
 	CollectionService:AddTag(symbol, "Keepheart")
 	local light = Instance.new("PointLight")
 	light.Range = 20
-	light.Brightness = 2
+	light.Brightness = 0.9
 	light.Color = Color3.fromRGB(90, 210, 235)
 	light.Parent = symbol
 
