@@ -1,0 +1,278 @@
+# 検査の一覧（check.ps1 と check.sh が読む。テストを足すときはここに1行足す）
+# 書き方：テストのファイル [引数...]  [| 印]。同じファイルの行は上から順に続けて実行する（中身を受け渡すものがあるため）。
+# 印 slow：時間がかかる通しの検査。簡易検査（-Quick）では飛ばし、全体検査だけで実行する。
+# 印にモジュールの名前（例 BotService）：テストの中に名前が出てこなくても、そのモジュールを変えたら簡易検査で実行する。
+
+tests/run.luau
+tests/sim_saved_language.luau
+tests/sim_notice_language.luau
+tests/sim_controller_layout.luau
+tests/sim_english.luau pc
+tests/sim_english.luau phone
+tests/sim_english.luau pad
+tests/sim_chat_bubble_visibility.luau
+tests/sim_auto_match.luau
+tests/sim_corps.luau fortress  | BotService CorpsRules
+tests/sim_corps.luau expedition  | BotService CorpsRules
+tests/sim_battle_start.luau
+tests/sim_capture_eject.luau
+tests/sim_nov28_values.luau
+tests/sim_corps_crest.luau  | CorpsRules GuardAppearance MatchService
+tests/sim_soldier_tactics.luau  | BotService Navigation
+tests/sim_soldier_idle.luau attack 150  | BotService Navigation
+tests/sim_soldier_idle.luau defend 150  | BotService Navigation
+tests/sim_soldier_tagless.luau 150  | BotService MatchService CombatService
+tests/sim_travel_hint_once.luau  | TravelScreen
+tests/sim_capture_show.luau  | CaptureSplash SymbolShatter Hud MatchRules
+tests/sim_symbol_light.luau  | SymbolShatter SymbolShatterLight
+tests/sim_cast_circle_self.luau  | CompanyCombat SkillLooks CombatService
+tests/sim_soldier_spawn_pace.luau  | BotService SoldierArmor
+tests/sim_field_circle.luau  | SkillRules BasicCombat CompanyCombat SkillSettings
+tests/sim_soldier_defense_group.luau group  | BotService
+tests/sim_soldier_defense_group.luau human  | BotService
+tests/sim_soldier_defense_group.luau help  | BotService
+tests/sim_soldier_defense_group.luau spread  | BotService
+tests/sim_soldier_death.luau  | BotService SoldierArmor SoldierAnimation
+tests/sim_soldier_targets.luau
+tests/sim_corps_load.luau  | slow BotService
+tests/sim_corps_owner.luau fortress  | BotService
+tests/sim_corps_owner.luau expedition  | BotService
+tests/sim_corps_spawn_race.luau
+tests/sim_corps_spawn_race.luau end
+tests/sim_corps_spawn_race.luau join
+tests/sim_nov25_battle_ui.luau
+tests/sim_cast_readability.luau
+tests/sim_soldier_armor.luau success  | GuardAppearance BotService
+tests/sim_soldier_armor.luau missing  | GuardAppearance BotService
+tests/sim_soldier_armor.luau missingMesh  | GuardAppearance BotService
+tests/sim_soldier_armor.luau loadFailure  | GuardAppearance BotService
+tests/sim_soldier_armor.luau slow  | GuardAppearance BotService
+tests/sim_symbol_full_erosion.luau
+tests/sim_auto_launch.luau
+tests/sim_sortie_race.luau
+tests/sim_merge_score.luau
+tests/sim_initial_admission.luau
+tests/sim_occupation.luau
+tests/sim_recruiter.luau
+tests/sim_flag_erasure_pages.luau
+tests/sim_flag_erasure_pages.luau fallback
+tests/sim_flag_update_conflicts.luau
+tests/sim_castle_refresh.luau
+tests/sim_room_chat_revision.luau
+tests/sim_oct27_release_visuals.luau
+tests/sim_result_arrival.luau
+tests/sim_result_arrival.luau early
+tests/sim_furniture_outcome.luau
+tests/sim_match_outcome.luau
+tests/sim_interior_finish.luau
+tests/sim_roof_fountain_revision.luau
+tests/sim_oct27_room_ui_followup.luau
+tests/sim_oct28_core.luau
+tests/sim_oct29_symbol.luau
+tests/sim_oct29_symbol_target.luau
+tests/sim_symbol_physical_query.luau
+tests/sim_oct29_presentation.luau
+tests/sim_oct29_defenders.luau
+tests/sim_bot_navigation.luau  | BotService Navigation
+tests/sim_bot_continuous.luau  | BotService
+tests/sim_respawn_gamepad.luau
+tests/sim_mobile_layout.luau
+tests/sim_settings_parity.luau
+tests/sim_poison_numbers.luau
+tests/sim_chat_overlay.luau
+tests/sim_chat_overlay.luau restricted
+tests/sim_fullscreen_actions.luau
+tests/sim_bot_patrol.luau
+tests/sim_oct29_defenders.luau manual
+tests/sim_oct28_guard_rewards.luau
+tests/sim_oct28_social_stats.luau
+tests/sim_oct28_social_stats.luau referral
+tests/sim_oct28_invite_prompt.luau
+tests/sim_oct28_invite_prompt.luau unsupported
+tests/sim_company_skills.luau
+tests/sim_oct25_mct.luau
+tests/sim_oct25_afternoon.luau
+tests/sim_oct25_mercenary_bonus.luau
+tests/sim_oct25_decoy_target.luau
+tests/sim_oct25_gauge.luau pc
+tests/sim_oct25_gauge.luau phone
+tests/sim_oct25_gauge.luau pad
+tests/sim_oct23_target_rules.luau
+tests/sim_company_effects.luau
+tests/sim_defeat_details.luau pad
+tests/sim_defeat_details.luau phone
+tests/sim_defeat_details.luau pad en
+tests/sim_defeat_details.luau phone en
+tests/sim_company_magic.luau
+tests/sim_basic_company.luau
+tests/sim_basic_effects.luau
+tests/system_equipment.luau
+tests/sim_profile_version.luau
+tests/sim_profile_message.luau
+tests/sim_guild_public_reads.luau
+tests/sim_profile_message_ui.luau phone
+tests/sim_profile_message_ui.luau pad
+tests/sim_migration_backup.luau
+tests/sim_profile_issues.luau
+tests/sim_data_recovery.luau
+tests/sim_recovery_corrupt.luau
+tests/sim_erasure_retry.luau
+tests/sim_erasure_hourly.luau
+tests/sim_erasure_fencing.luau
+tests/sim_recovery_batch.luau
+tests/sim_world_recovery.luau
+tests/sim_rebuild_safety.luau
+tests/sim_statistics_board.luau
+tests/sim_fountain_floor.luau
+tests/sim_test_account.luau
+tests/sim_test_account_ui.luau
+tests/sim_seat_controls.luau
+tests/sim_console_sortie_live.luau
+tests/sim_account_reset_screen.luau
+tests/sim_admin_room.luau
+tests/sim_practice_button_order.luau
+tests/sim_operations.luau
+tests/sim_messages_ui.luau
+tests/sim_showcase.luau
+tests/sim_oct21_menus.luau pad
+tests/sim_oct21_menus.luau phone
+tests/sim_content_release.luau
+tests/sim_alliance_failure.luau
+tests/sim_oct19_visuals.luau
+tests/sim_system_combat.luau
+tests/sim_system_visuals.luau
+tests/sim_test_portal_roundtrip.luau
+tests/sim_system_loadout.luau pc
+tests/sim_system_loadout.luau phone
+tests/sim_system_loadout.luau portrait
+tests/sim_system_loadout.luau pad
+tests/sim_system_loadout.luau pc en
+tests/sim_system_loadout.luau phone en
+tests/sim_system_loadout.luau portrait en
+tests/sim_system_loadout.luau pad en
+tests/quests.luau
+tests/sim_gift_rewards.luau pad
+tests/sim_gift_rewards.luau phone
+tests/sim_lobby_request_revision.luau
+tests/sim_guild_revision.luau
+tests/sim_three_accounts.luau
+tests/sim_hall_voice_range.luau
+tests/sim_decoy_isolation.luau
+tests/sim_barrage_aim.luau pc
+tests/sim_barrage_aim.luau pad
+tests/sim_barrage_aim.luau phone
+tests/mercenary_chat.luau
+tests/sim_guild_revision_ui.luau pad
+tests/sim_guild_revision_ui.luau phone
+tests/sim_admin_room_arrival.luau initial
+tests/sim_admin_room_arrival.luau guildRoom
+tests/sim_admin_room_arrival.luau testReturn
+tests/sim_admin_room_arrival.luau battleReturn
+tests/sim_plus_offer.luau
+tests/sim_oct26_console_hud.luau
+tests/sim_oct26_console_hud.luau pc
+tests/sim_quests.luau
+tests/sim_quest_view.luau
+tests/sim_art_assets.luau
+tests/sim_studio_storage.luau
+tests/sim_studio_storage.luau transient
+tests/sim_music.luau
+tests/sim_spell_obstacles.luau
+tests/sim_lobby_battle_revision.luau
+tests/sim_castle_lobby_return.luau
+tests/sim_reserved_lobby_failure.luau
+tests/sim_private_debug.luau lobby
+tests/sim_private_debug.luau battle
+tests/sim_entity_lifecycle.luau
+tests/sim_meteor.luau
+tests/sim_studio_departure.luau
+tests/sim_guild_results.luau
+tests/sim_guild_memberships.luau
+tests/sim_activity_rewards.luau
+tests/sim_camera.luau
+tests/sim_controls.luau
+tests/sim_controls.luau phone
+tests/sim_gamepad.luau pc
+tests/sim_gamepad.luau xbox
+tests/sim_gamepad.luau ps
+tests/sim_gamepad.luau phone
+tests/sim_gamepad_lobby.luau
+tests/sim_world_readability.luau
+tests/sim_lobby_layout.luau
+tests/sim_lobby_zones.luau
+tests/skill_looks.luau
+tests/sim_legacy_guild_capacity.luau
+tests/sim_castle_terrain.luau
+tests/sim_terrain_combat.luau
+tests/sim_melee_sweep.luau
+tests/sim_hit_feedback.luau
+tests/sim_debug_panel.luau
+tests/voice_policy.luau
+tests/sim_voice_routes.luau
+tests/sim_lobby_voice.luau
+tests/sim_chat_places.luau
+tests/sim_chat_places.luau lobby
+tests/sim_voice_ui.luau
+tests/sim_contribution_effects.luau
+tests/sim_guild_invite.luau
+tests/sim_guild_invite_ui.luau
+tests/sim_guard_log.luau
+tests/sim_guild_room_record.luau
+tests/sim_post_match_room.luau
+tests/sim_world_effects.luau
+tests/sim_world_effects.luau phone
+tests/sim_ally_hud.luau pc
+tests/sim_ally_hud.luau phone
+tests/sim_recruitment.luau
+tests/sim_guild_chat.luau
+tests/sim_rooms.luau lobby
+tests/sim_rooms.luau private
+tests/sim_rooms.luau lobby2
+tests/sim_rooms.luau guild
+tests/sim_room_guild_cache.luau lobby
+tests/sim_room_guild_cache.luau stale
+tests/sim_room_guild_cache.luau outage
+tests/sim_erase.luau
+tests/sim_shutdown.luau reverse  | slow
+tests/sim_persistence.luau
+tests/sim_combat_rules.luau
+tests/sim_match_rules.luau
+tests/sim_absence_rules.luau
+tests/sim_respawn_job.luau
+tests/sim_company_rules.luau
+tests/sim_guild_write_budget.luau
+tests/sim_guild_result_queue.luau
+tests/sim_guild_overlimit.luau
+tests/sim_guild_names.luau
+tests/sim_datastore_budget.luau
+tests/sim_remote_limits.luau
+tests/sim_join_leave.luau
+tests/sim_room_membership.luau
+tests/sim_debug_gate.luau
+tests/sim_all_weapons.luau
+tests/sim_all_armors.luau
+tests/sim_exchange.luau
+tests/sim_draw.luau
+tests/sim_collision_groups.luau
+tests/sim_idle_disband.luau
+tests/sim_alliance.luau
+tests/sim_alliance_battle.luau
+tests/sim_shutdown.luau  | slow
+tests/sim_battle.luau  | slow
+tests/sim_lobby.luau
+tests/sim_client_battle.luau  | slow
+tests/sim_client_lobby.luau
+tests/sim_client_en.luau
+tests/sim_fuzz.luau lobby  | slow
+tests/sim_fuzz.luau battle  | slow
+tests/sim_client_monkey.luau lobby  | slow
+tests/sim_client_monkey.luau battle  | slow
+tests/sim_client_monkey.luau lobby 101 pc ja 2000  | slow
+tests/sim_live.luau lobby  | slow
+tests/sim_live.luau battle  | slow
+tests/sim_live.luau return  | slow
+tests/sim_many_guilds.luau lobby  | slow
+tests/sim_many_guilds.luau battle  | slow
+tests/sim_sortie.luau lobby  | slow
+tests/sim_sortie.luau battle  | slow
+tests/sim_next_match.luau

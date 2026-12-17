@@ -112,7 +112,7 @@ prepare("gstaff_water")
 assert(combat.useSkill(caster, 1, dir))
 rt:run(4.2)
 local hp = inner.humanoid.Health
-assert(hp == 1930 and outer.humanoid.Health == 1930, "水流は貫通して各対象へ70（2026-10-21 会社）")
+assert(hp == 1910 and outer.humanoid.Health == 1910, "水流は貫通して各対象へ90（12/4ユーザー）")
 inner.root.CFrame = roblox.CFrame.new(origin + dir * 28)
 rt:run(1)
 assert(inner.humanoid.Health == hp, "水流内で動いても多重命中しない")
@@ -127,7 +127,11 @@ assert(caster.contribution.damage - before == 2000, "即死の貢献も実際に
 for i, event in rt:remoteFired("Fx") do
 	local d = event.args[1]
 	if i > offset and d.t == "cast" then
-		assert(d.pos == nil and d.radius == nil, "狙われた敵への予告印なし")
+		-- 12/4ユーザー：大魔法の魔法陣は自分が使っても見える。魔法陣は使う人の足元に出し、狙われた敵の所には出さない
+		assert(
+			typeof(d.pos) == "Vector3" and (d.pos - caster.root.CFrame.Position).Magnitude < 1 and d.radius == nil,
+			"狙われた敵への予告印なし（魔法陣は使う人の足元）"
+		)
 	end
 end
 C.ExecuteChance = oldChance
@@ -162,7 +166,7 @@ local oldExecute = C.ExecuteChance
 C.ExecuteChance = 0
 assert(combat.useSkill(caster, 1, dir))
 rt:run(4.2)
-assert(offAxis.humanoid.Health == 1920, "視界が戻れば通常の方向補助（エクスプロージョンは80。2026-10-20 会社）")
+assert(offAxis.humanoid.Health == 1900, "視界が戻れば通常の方向補助（エクスプロージョンは100。12/4ユーザー）")
 C.ExecuteChance = oldExecute
 combat.graceMovement(offAxis.model, 60)
 offAxis.root.CFrame = roblox.CFrame.new(origin + V.new(200, 0, 0))
@@ -176,7 +180,7 @@ caster.cooldowns, caster.gcdUntil = {}, 0
 C.ExecuteChance = 1
 assert(combat.useSkill(caster, 1, dir))
 rt:run(4.2)
-assert(symbolDamage == 80, "象徴には即死が効かず通常の威力だけ")
+assert(symbolDamage == 100, "象徴には即死が効かず通常の威力だけ（100）")
 C.ExecuteChance = oldExecute
 combat.clearAll()
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))

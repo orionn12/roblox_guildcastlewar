@@ -9,8 +9,13 @@ local function target(b, id, open, rng)
 	local result = Auto.choose(b, id, open, rng)
 	return result and result.guildId, result and result.replaces
 end
-assert(target(state({})) == "tmp_A", "first solo starts A")
-assert(target(state({ tmp_A = 1 }, {}, 1)) == "tmp_B", "second solo starts the opponent B")
+assert(target(state({}), nil, nil, function()
+	return 1
+end) == "tmp_A", "first solo can join Expedition")
+assert(target(state({}), nil, nil, function()
+	return 2
+end) == "tmp_A", "first solo always starts on the attacking Expedition side")
+assert(target(state({ tmp_A = 1, tmp_B = 0 }, {}, 1)) == "tmp_B", "second solo starts the opponent B")
 assert(target(state({ tmp_A = 3, tmp_B = 2 }, {}, 5)) == "tmp_B", "join the smallest side")
 assert(target(state({ tmp_A = 1, tmp_B = 1 }, {}, 2), nil, nil, function()
 	return 1
@@ -32,6 +37,11 @@ assert(id == "Closed2" and replaces == nil, "closed guild does not take B")
 id, replaces = target(state({ Open1 = 3, tmp_B = 3, Closed = 1, Closed2 = 1 }, { Open1 = true, Closed = false, Closed2 = false }, 8), "Open2", true)
 assert(id == "Open2" and replaces == "tmp_B", "next open guild takes B regardless of closed guilds")
 assert(target(state({ A = 1, B = 1, C = 1, D = 1, E = 1 }, {}, 5), "Sixth", false) == "Sixth", "no cap on guild count")
+local replaced = state({ Open1 = 2, Open2 = 3 }, { Open1 = false, Open2 = true }, 5)
+assert(target(replaced) == "Open2", "closing recruitment cannot recreate either replaced corps")
+local Rules = require("../src/shared/MatchRules")
+local legacy, legacyReason = Rules.canJoinAs(replaced, "tmp_A")
+assert(not legacy and legacyReason == "join.noFlag", "a delayed legacy ticket cannot resurrect a replaced corps")
 local activity = {
 	damageDealt = 10,
 	damageTaken = 0,

@@ -392,8 +392,12 @@ function showTutorial()
 	if not profile.starterGiftSeen then
 		giftOpen = true
 		GiftCelebration.open(screen, {
-			title = L("gift.starterTitle"),
-			message = L("gift.starterMessage"),
+			title = function()
+				return L("gift.starterTitle")
+			end,
+			message = function()
+				return L("gift.starterMessage")
+			end,
 			amount = Config.Gacha.StarterGold,
 			accept = function()
 				local r = State.request("starterGiftSeen")
@@ -493,10 +497,16 @@ local function showQuestGift(): boolean
 	end
 	giftOpen = true
 	GiftCelebration.open(screen, {
-		title = L("gift.questTitle"),
-		message = L("gift.questMessage"),
+		title = function()
+			return L("gift.questTitle")
+		end,
+		message = function()
+			return L("gift.questMessage")
+		end,
 		amount = gift.amount,
-		detail = L("gift.questDetail", { daily = gift.daily, weekly = gift.weekly }),
+		detail = function()
+			return L("gift.questDetail", { daily = gift.daily, weekly = gift.weekly })
+		end,
 		accept = function()
 			local r = State.request("questGiftSeen", gift.id)
 			if r.ok then

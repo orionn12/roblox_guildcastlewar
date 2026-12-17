@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
 local SkillLooks = require(script.Parent.SkillLooks)
+local VisionFields = require(script.Parent.VisionFields)
 local player = Players.LocalPlayer
 local E = {}
 function E.install(handlers: any, make: any)
@@ -266,29 +267,8 @@ function E.install(handlers: any, make: any)
 		TweenService:Create(wave, TweenInfo.new(0.6), { Size = Vector3.new(d.radius * 2, 2, d.radius * 2), Transparency = 1 }):Play()
 	end
 	handlers.basicDarkField = function(d: any)
-		-- 敵には領域そのものを表示しない。視界制限は複製された状態で制御。
-		if d.guild ~= guild() then
-			return
-		end
-		local disk = make({
-			Name = "AlliedShadowField",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.1, d.radius * 2, d.radius * 2),
-			CFrame = CFrame.new(d.pos - Vector3.new(0, 2.8, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-			Color = Color3.fromRGB(55, 35, 95),
-			Material = Enum.Material.Neon,
-			Transparency = 0.5,
-		}, d.duration)
-		TweenService:Create(disk, TweenInfo.new(d.duration), { Transparency = 1 }):Play()
-		local connection: RBXScriptConnection? = nil
-		connection = RunService.Heartbeat:Connect(function()
-			if not disk.Parent or (d.model and (not d.model.Parent or d.model:GetAttribute("DarkFieldUntil") == 0)) then
-				disk:Destroy()
-				if connection then
-					connection:Disconnect()
-				end
-			end
-		end)
+		-- 12/1（#456）：術者を中心にした円で見せる（VisionFields）。敵には範囲そのものを見せない（かかった人には幕として出る）。
+		VisionFields.add(d, "dark")
 	end
 	local nextAt = 0
 	local poses: { [Instance]: any } = setmetatable({}, { __mode = "k" }) :: any

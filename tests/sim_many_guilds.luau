@@ -117,6 +117,9 @@ elseif phase == "battle" then
 	rt:mountProject("battle.project.json")
 	local Config = setPlaces(rt)
 	Config.Match.DurationSeconds = 120
+	-- 11/30：この検査は16ギルドの出撃→結果の保存を確かめるもの。兵士の補充（1ギルド5人まで）まで入れると
+	-- 人16＋兵64が同時に動き、模擬が1時間以上かかる。兵士はsim_corps/sim_corps_loadで確かめるので、ここでは補充しない（各ギルド人1人＝5人の枠を1に）。
+	Config.Match.SoldierTeamSize = 1
 	rt:runServerScript("Battle")
 	rt:run(1)
 	local players = {}

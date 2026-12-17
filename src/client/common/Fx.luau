@@ -957,6 +957,7 @@ function Fx.start()
 		return
 	end
 	started = true
+	require(script.Parent.SoldierMotion).start()
 	require(script.Parent.CompanyEffects).startVision()
 	StatusVisuals.start()
 	-- 新R15の関節はC0を変更できない。Animator評価後にTransformへ短い反動を重ねる。

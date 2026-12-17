@@ -203,7 +203,7 @@ assert(ally.humanoid.Health == linked, "距離でリンク回復も停止")
 -- 2026-10-21 会社：ソウルリンクは1秒ごと5・30秒・CT15・線は2本まで
 assert(weapons.byId.prayer_link.cooldown == 15 and config.Heal.link == 5 and config.LinkSeconds == 30, "ソウルリンクの数値")
 assert(config.Heal.quick == 30 and config.Heal.healing == 80 and config.Heal.sanctuary == 6, "回復技の基礎回復")
-assert(weapons.byId.gstaff_water.damage == 70, "ウォーターキャノン70")
+assert(weapons.byId.gstaff_water.damage == 90, "ウォーターキャノン90（12/4ユーザー）")
 service.clearAll()
 local second = entity("Second", "A", base + V.new(6, 0, -2))
 ally.root.CFrame = roblox.CFrame.new(base + direction * 8)
@@ -260,7 +260,7 @@ caster.actives = { "gstaff_quake" }
 caster.cooldowns = {}
 caster.gcdUntil = 0
 assert(service.useSkill(caster, 1, direction))
-assert(math.abs(caster.casting.endsAt - rt.workspace:GetServerTimeNow() - 7) < 0.01, "高速詠唱30%")
+assert(math.abs(caster.casting.endsAt - rt.workspace:GetServerTimeNow() - 6.3) < 0.01, "高速詠唱30%（アースクエイクの詠唱9・12/4）")
 rt:run(1.6)
 assert(caster.humanoid.Health >= 54, "詠唱中0.5秒ごと1%")
 service.clearAll()

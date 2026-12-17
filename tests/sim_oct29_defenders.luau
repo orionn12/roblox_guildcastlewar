@@ -4,6 +4,8 @@ local manual = require("@lune/process").args[1] == "manual"
 local rt = Runtime.new()
 rt:mountProject("battle.project.json")
 local loadout = rt.requireInstance(rt.game.ReplicatedStorage.Shared.Loadout)
+local config = rt.requireInstance(rt.game.ReplicatedStorage.Shared.Config)
+config.Match.SoldierTeamSize = 1 -- Isolate a single identity; the corps suite covers the production size of five.
 local originalRandomKit = loadout.randomStarterKit
 local kitDraws = 0
 loadout.randomStarterKit = function(job)
@@ -28,10 +30,10 @@ local function guard()
 	return nil
 end
 local first = assert(guard(), "守備兵が出る")
-assert(first.strength == (if manual then 1 else 0.65), "通常65%・専用テスト10割")
+assert(first.strength == (if manual then 1 else 0.7), "通常70%（#441）・専用テスト10割")
 local bodyColors = assert(first.model:FindFirstChildOfClass("BodyColors"))
 assert(first.model.Head.Color == bodyColors.HeadColor3 and bodyColors.HeadColor3.R > 0.5, "BodyColors must retain visible skin after avatar appearance loads")
-assert(first.model.GuardHelmet.CFrame.Position.Y > first.model.Head.CFrame.Position.Y, "The helmet crown leaves the face open")
+assert(not first.model:FindFirstChild("GuardHelmet"), "#438 旧鎧の兜は付けない")
 local originalJob = first.job
 local originalName = first.model.Name
 local originalActives = table.concat(first.actives, ",")
@@ -60,9 +62,11 @@ rt:run(2)
 local second = assert(aliveOnSide(), "15秒を過ぎると復活")
 assert(second.job == originalJob, "Respawn preserves job")
 assertOriginalKit(second)
-local createAvatar = rt.services.Players.CreateHumanoidModelFromDescription
+-- 11/28（#438）：兵士は読み込んだひな形の複製で作るので、生成の入口（SoldierArmor.create）で一度だけ失敗させる。
+local armor = rt.requireInstance(rt.game.ServerScriptService.Battle.SoldierArmor)
+local createAvatar = armor.create
 local failOnce = true
-rt.services.Players.CreateHumanoidModelFromDescription = function(...)
+armor.create = function(...)
 	if failOnce then
 		failOnce = false
 		error("Expected transient avatar creation failure")
@@ -75,7 +79,7 @@ assert(not aliveOnSide(), "連続死亡で18秒待つ")
 rt:run(2)
 assertOriginalKit(assert(aliveOnSide(), "18秒後に復活"))
 assert(not failOnce, "Avatar creation failure was exercised without redrawing the guard kit")
-rt.services.Players.CreateHumanoidModelFromDescription = createAvatar
+armor.create = createAvatar
 for _ = 1, 5 do
 	local guard = assert(aliveOnSide())
 	assert(guard.job == originalJob and guard.job ~= "healer", "Repeated solo deaths retain a fighting job")
@@ -85,11 +89,12 @@ for _ = 1, 5 do
 end
 assertOriginalKit(assert(aliveOnSide()))
 if not manual then
+	config.Match.SoldierTeamSize = 5
 	rt.workspace:SetAttribute("PrivateDebugTeam", observer:GetAttribute("GuildId"))
 	for index = 1, 4 do
 		rt:addPlayer("SquadObserver" .. index)
 	end
-	rt:run(1)
+	rt:run(2) -- 12/2（#457）兵士は少しずつ出るので、そろうまで待つ
 	local squad = {}
 	local count = 0
 	for _, entity in combat.allEntities() do
@@ -99,7 +104,7 @@ if not manual then
 			entity.humanoid.Health = 0
 		end
 	end
-	assert(count == 5, "A five-person team has five independent guard kits")
+	assert(count == 10, `Both human-free corps retain five soldiers each; actual {count}`)
 	local squadDraws = kitDraws
 	rt:run(32)
 	local restored = 0
@@ -114,7 +119,7 @@ if not manual then
 			restored += 1
 		end
 	end
-	assert(restored == count and kitDraws == squadDraws, "All five guards respawn without any kit draw")
+	assert(restored == count and kitDraws == squadDraws, "Both corps respawn without exchanging or redrawing any kit")
 end
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS 守備兵の倍率・15秒復活・連続死亡18秒: " .. (if manual then "専用テスト" else "通常"))

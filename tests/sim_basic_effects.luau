@@ -96,15 +96,33 @@ assert(shoulder.Transform:FuzzyEq(r.CFrame.new(), 0.001), "構えの終了で元
 rt:run(4)
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 -- A respawn can destroy the caster while its longer-lived field still exists.
+-- 12/1（#456）から、味方の闇の範囲は画面の幕（SpellVision）の円の縁で見せる（3Dの部品ではない）。
+-- 見下ろしのカメラのように、地面の位置を画面の位置に写して確かめる。
+rt.worldToViewport = function(_camera, at)
+	return r.Vector3.new(640 + at.X * 6, 360 + at.Z * 6, 50), true
+end
+local function fieldShown(): boolean
+	local gui = me.PlayerGui:FindFirstChild("SpellVision")
+	if not gui or not gui.Enabled then
+		return false
+	end
+	for _, row in gui:GetChildren() do
+		if row.Name == "VisionVeil" and row.Visible then
+			return true
+		end
+	end
+	return false
+end
 local caster = r.Instance.new("Model")
 caster.Parent = rt.workspace
 caster:SetAttribute("DarkFieldUntil", rt.workspace:GetServerTimeNow() + 256)
 net.event("Fx"):FireClient(me, { t = "basicDarkField", pos = r.Vector3.zero, radius = 10, duration = 30, guild = "A", model = caster })
 rt:run(0.1)
-assert(rt.workspace.LocalFx:FindFirstChild("AlliedShadowField"), "caster field is visible before despawn")
+assert(fieldShown(), "caster field is visible before despawn")
 caster:Destroy()
 rt:run(0.2)
-assert(not rt.workspace.LocalFx:FindFirstChild("AlliedShadowField"), "caster despawn removes the field immediately")
+assert(not fieldShown(), "caster despawn removes the field immediately")
+rt.worldToViewport = nil
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 assert(#rt.warnings == 0, table.concat(rt.warnings, "\n"))
 print("基本職演出：罠の個別発見/名人/画面外・青赤・影リンクの生成解除・非衝突 OK")

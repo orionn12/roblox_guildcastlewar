@@ -14,7 +14,7 @@ local AdminLayout = require(Shared.AdminLayout)
 function Debug.start()
 	local accountLimit = Net.rateLimiter(0.1, 1)
 	Net.func("TestAccount").OnServerInvoke = function(player: Player, action: any, confirmation: any)
-		if player.UserId ~= Config.TestAccountOwnerUserId or not accountLimit(player) or player:GetAttribute("StudioBattle") then
+		if not Config.isAdmin(player.UserId) or not accountLimit(player) or player:GetAttribute("StudioBattle") then
 			return false
 		end
 		local root = if player.Character then player.Character:FindFirstChild("HumanoidRootPart") else nil

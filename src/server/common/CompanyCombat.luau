@@ -124,11 +124,16 @@ function Company.new(h: any): any
 		end
 	end
 	local api = {}
-	-- 見た目の予告にも本番と同じ選択規則を使い、自己中心の魔法陣は作らない。
+	-- 見た目の予告にも本番と同じ選択規則を使う。
+	-- 12/4ユーザー：大魔法などの魔法陣は、自分が使っても見える。狙う地面のない大魔法（エクスプロージョン・召雷・
+	-- ウォーターキャノン）は使う人の足元に出す（エクスプロージョンは「相手への予告印なし」なので、狙った相手には出さない）。
 	function api.previewTarget(e: any, w: any, dir: Vector3): Vector3?
 		local m = w.mechanic
 		local friendly = m == "link" or m == "quick" or m == "bless" or m == "guard" or m == "fast"
 		if not friendly then
+			if m == "explosion" or m == "thunder" or m == "water" then
+				return e.root.Position
+			end
 			return nil
 		end
 		local range = if m == "link" then C.LinkRange else w.range
@@ -376,7 +381,7 @@ function Company.new(h: any): any
 		elseif m == "light" then
 			e.model:SetAttribute("LightFieldUntil", t + C.LightSeconds)
 			for _, a in h.entities() do
-				if valid(a) and (a.root.Position - origin).Magnitude <= Rules.ScreenRange and h.visible(origin, a.root.Position) then
+				if valid(a) and Rules.inField(origin, a.root.Position) and h.visible(origin, a.root.Position) then
 					if h.enemy(e, a) then
 						a.model:SetAttribute("DarkFieldUntil", 0)
 						h.reveal(a)
@@ -391,9 +396,9 @@ function Company.new(h: any): any
 				end
 			end
 			h.area(e, function(pos: Vector3, r: number, identity: Instance?)
-				return (not identity or not identity:IsA("Model")) and (pos - origin).Magnitude <= Rules.ScreenRange + r
+				return (not identity or not identity:IsA("Model")) and Rules.inField(origin, pos, Rules.FieldRadius + r)
 			end, w, origin)
-			h.fx({ t = "companyLightOrb", model = e.model, radius = Rules.ScreenRange, duration = C.LightSeconds })
+			h.fx({ t = "companyLightOrb", model = e.model, pos = origin, radius = Rules.FieldRadius, duration = C.LightSeconds, guild = e.guildId })
 		elseif m == "explosion" then
 			local a = selectTarget(e, dir, false, w.range, w)
 			if a then

@@ -27,13 +27,19 @@ local Runtime = {}
 
 -- Lune では同じインスタンスでも取り出すたびに別の値になるので、表のキーには固定の ID を使う
 local nextSimId = 0
+local simOwners: { [number]: any } = {}
 local function keyOf(inst): number
 	local id = inst:GetAttribute("__simid")
+	-- Clone は属性も写すので、写された番号を持つ別のインスタンスには新しい番号を付ける（本物は別々の信号・移動）。
+	if id and simOwners[id] ~= nil and simOwners[id] ~= inst then
+		id = nil
+	end
 	if not id then
 		nextSimId += 1
 		id = nextSimId
 		inst:SetAttribute("__simid", id)
 	end
+	simOwners[id] = inst
 	return id
 end
 Runtime.keyOf = keyOf
@@ -316,6 +322,35 @@ function Runtime.new(options)
 	signalProperty("ProximityPrompt", "PromptHidden")
 	signalProperty("Humanoid", "Died")
 	signalProperty("Humanoid", "HealthChanged")
+	signalProperty("Humanoid", "Running")
+	-- Avatar assets are not downloaded in Lune; expose the real API surface so
+	-- an unadorned fixture takes the intentional missing-armor fallback path.
+	roblox.implementMethod("Humanoid", "GetAccessories", function(humanoid)
+		local accessories = {}
+		for _, child in humanoid.Parent:GetChildren() do
+			if child:IsA("Accessory") then
+				table.insert(accessories, child)
+			end
+		end
+		return accessories
+	end)
+	-- Track playback state only; real asset loading/poses are covered in Studio.
+	roblox.implementMethod("Animator", "LoadAnimation", function(_, animation)
+		local track = { Animation = animation, IsPlaying = false, Speed = 1, Length = 1 }
+		function track:Play()
+			self.IsPlaying = true
+		end
+		function track:Stop()
+			self.IsPlaying = false
+		end
+		function track:AdjustSpeed(speed)
+			self.Speed = speed
+		end
+		function track:Destroy()
+			self.IsPlaying = false
+		end
+		return track
+	end)
 	local destroying = signalProperty("Instance", "Destroying")
 	signalProperty("Instance", "DescendantAdded")
 	signalProperty("Instance", "DescendantRemoving")
@@ -525,6 +560,22 @@ function Runtime.new(options)
 			local castle = workspace:FindFirstChild("Castle")
 			wallFolder = castle and castle:FindFirstChild("Walls")
 		end
+		-- 本物のエンジンと同じく、複製されたキャラ（兵士のひな形の複製など）も動かす。
+		local known = {}
+		for _, info in self.humanoids do
+			known[info.model] = true
+		end
+		for _, model in workspace:GetChildren() do
+			if model:IsA("Model") and not known[model] then
+				local h = model:FindFirstChildOfClass("Humanoid")
+				local root = model:FindFirstChild("HumanoidRootPart")
+				if h and root then
+					keyOf(h) -- 写された番号なら、ここで新しくなる
+					self.humanoids[h] = { root = root, dead = false, distance = 0, blocked = 0, model = model }
+					self:watchDestroy(model)
+				end
+			end
+		end
 		for h, info in self.humanoids do
 			local alive, health = pcall(function()
 				return h.Health
@@ -597,6 +648,10 @@ function Runtime.new(options)
 		root.Size = Vector3.new(2, 2, 1)
 		root.LocalTransparencyModifier = 0
 		root.CFrame = CFrame.new(0, 3, 0)
+		local torso = Instance.new("Part")
+		torso.Name, torso.Size, torso.CFrame = "UpperTorso", Vector3.new(2, 1.6, 1), root.CFrame
+		torso.LocalTransparencyModifier = 0
+		torso.Parent = model
 		root.Parent = model
 		local head = Instance.new("Part")
 		head.Name = "Head"
@@ -902,6 +957,16 @@ function Runtime.new(options)
 				end
 				else unavailable("Teleport"),
 			TeleportInitFailed = Signal.new(rt),
+			-- 移動の画面：渡したときの写しを残す（rt.teleportGuis）。着いた先の写しは rt.arrivingTeleportGui
+			SetTeleportGui = function(_, gui)
+				rt.teleportGuis = rt.teleportGuis or {}
+				table.insert(rt.teleportGuis, gui:Clone())
+			end,
+			GetArrivingTeleportGui = function()
+				local gui = rt.arrivingTeleportGui
+				rt.arrivingTeleportGui = nil
+				return gui
+			end,
 		},
 		-- サーバーを越える連絡（ギルド・同盟の文字チャット）。同じ模擬サーバーの購読者に少し遅れて届ける。
 		-- ほかのサーバーから届いたことにするには rt:deliverMessage(topic, data)

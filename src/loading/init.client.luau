@@ -18,10 +18,13 @@ local common = game:GetService("ReplicatedStorage"):WaitForChild("ClientCommon")
 require(common.Ui).setupLanguage()
 local screen = require(common.TravelScreen)
 screen.start()
-if not screen.visible() then
+-- 1回の移動で説明の絵は1枚だけ（#461）。戦場では引き継いだ絵だけを使い、新しく選ばない。
+if not screen.visible() and screen.shouldShowOnJoin() then
 	screen.show()
 end
-gui:Destroy()
+if screen.visible() then
+	gui:Destroy()
+end
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
@@ -30,3 +33,6 @@ local expected = if game.PlaceId == Config.BattlePlaceId then "Castle" else "Lob
 workspace:WaitForChild(expected, 30)
 task.wait(0.3)
 screen.clear()
+if gui.Parent then
+	gui:Destroy()
+end

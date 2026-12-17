@@ -986,11 +986,19 @@ local function renderJoinCreate(list: Instance, nextOrder: () -> number, profile
 				currentTab = "myGuilds"
 				local args = if typeof(r.message) == "table" and typeof(r.message.args) == "table" then r.message.args else {}
 				require(script.Parent.GiftCelebration).open(screen, {
-					title = L("guild.celebrate"),
+					title = function()
+						return L("guild.celebrate")
+					end,
 					illustration = "guild",
-					message = L("guild.celebrate"),
+					message = function()
+						return L("guild.celebrate")
+					end,
 					detail = if typeof(args.name) == "string" then args.name else name,
-					note = if typeof(args.code) == "string" then L("guild.code", { code = args.code }) else nil,
+					note = if typeof(args.code) == "string"
+						then function()
+							return L("guild.code", { code = args.code })
+						end
+						else nil,
 					amount = 0,
 					accept = function()
 						return true

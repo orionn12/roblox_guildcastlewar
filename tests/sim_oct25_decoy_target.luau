@@ -79,6 +79,6 @@ assert(combat.useSkill(attacker, 1, dir))
 weapons.byId.gstaff_explosion.siege = oldSiege
 rt:run(4.2)
 config.ExecuteChance = oldChance
-assert(math.abs(symbolDamage - 192) < 0.01, "爆発も共通の象徴補正：80×攻城2×強化1.2。象徴には即死なし")
+assert(math.abs(symbolDamage - 240) < 0.01, "爆発も共通の象徴補正：100（12/4）×攻城2×強化1.2。象徴には即死なし")
 assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 print("PASS decoy priority retained for projectiles, direct magic, melee and movement attacks")

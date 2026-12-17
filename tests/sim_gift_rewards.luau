@@ -37,6 +37,13 @@ if process.args[1] == "pad" then
 	)
 end
 local originalGold = store.get(newcomer).gold.free
+local settings = rt.requireInstance(rep.Shared.Settings).default()
+settings.language = "en"
+ctx.values.game:GetService("Players").LocalPlayer:SetAttribute("Settings", require("@lune/serde").encode("json", settings))
+rt:run(0.2)
+assert(screen:FindFirstChild("GiftAccept", true).Text == "Accept gift", "late saved English updates the open gift acceptance button")
+assert(screen:FindFirstChild("GiftAmount", true).Text:find("GOLD", 1, true), "late saved English updates the open gift amount")
+assert(screen:FindFirstChild("GiftMessage", true).Text == "A welcome gift: gold for 15 gacha pulls!", "late saved English updates the open welcome message")
 rt:click(screen:FindFirstChild("GiftAccept", true))
 rt:run(0.5)
 assert(store.get(newcomer).starterGiftSeen and store.get(newcomer).gold.free == originalGold, "acknowledgement is saved without awarding starter gold twice")
@@ -54,6 +61,13 @@ local earned = store.get(returning).gold.free
 local returnCtx, returnScreen = client(returning)
 assert(awarded == 200 and returnScreen:FindFirstChild("GiftAccept", true), "return to lobby displays completed quest gifts")
 assert(returnScreen:FindFirstChild("GiftAmount", true).Text:find("200", 1, true), "gift displays the awarded amount")
+returnCtx.values.game:GetService("Players").LocalPlayer:SetAttribute("Settings", require("@lune/serde").encode("json", settings))
+rt:run(0.2)
+local giftWindow = returnScreen:FindFirstChild("GiftCelebration", true)
+assert(giftWindow:FindFirstChild("PanelTitle", true).Text == "QUEST COMPLETE!", "late English updates the quest title")
+assert(returnScreen:FindFirstChild("GiftMessage", true).Text == "A special gift for your achievements!", "late English updates quest message")
+assert(not returnScreen:FindFirstChild("GiftDetail", true).Text:find("[\227-\233]"), "late English updates quest counts")
+assert(store.get(returning).gold.free == earned and store.get(returning).quests.pendingGold == 200, "language refresh does not acknowledge or award gifts")
 assert(not rt:invokeServer("LobbyRequest", returning, "questGiftSeen", "forged").ok, "forged acknowledgement is rejected")
 assert(store.get(returning).quests.pendingGold == 200, "invalid acknowledgement keeps the pending presentation")
 local save = store.save

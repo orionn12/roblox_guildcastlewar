@@ -141,6 +141,8 @@ end
 
 -- ギルド -------------------------------------------------------------
 
+local Corps = require(Shared.CorpsRules)
+
 local function fallbackMark(index: number): GuildStore.GuildMark
 	return { symbol = ((index - 1) % #Progression.MarkSymbols) + 1, bg = 1, color = ((index - 1) % Config.Guild.MarkColors) + 1 }
 end
@@ -149,6 +151,10 @@ local function ensureGuild(id: string, name: string, color: Color3, temporary: b
 	local g = guilds[id]
 	if g then
 		return g
+	end
+	local corps = Corps.definition(id)
+	if corps then
+		name, color, temporary = corps.name, rgb(corps.rgb), true
 	end
 	local index = #guildOrder + 1
 	local team = Instance.new("Team")
@@ -184,8 +190,8 @@ local function ensureGuild(id: string, name: string, color: Color3, temporary: b
 	team.TeamColor = brick
 	team:SetAttribute("GuildId", id)
 	team.Parent = Teams
-	local dbGuild = if id == Defenders.GuildId then nil else GuildStore.get(id)
-	local mark = if dbGuild and dbGuild.mark then dbGuild.mark else fallbackMark(index)
+	local dbGuild = if corps or id:sub(1, 4) == "tmp_" then nil else GuildStore.get(id)
+	local mark = if dbGuild and dbGuild.mark then dbGuild.mark else Corps.mark(id) or fallbackMark(index)
 	local info: GuildInfo = {
 		id = id,
 		name = name,
@@ -306,8 +312,8 @@ local function updateFlags()
 		MedievalArt.setBanner(banner, if g then { name = g.name, color = g.color, symbolIcon = icon, imageId = g.mark and g.mark.image } else nil)
 	end
 	for _, label in built.flagLabels do
-		if g and g.id == Defenders.GuildId then
-			WorldText.set(label, "guard.guildName")
+		if g and Corps.definition(g.id) then
+			WorldText.set(label, Corps.definition(g.id).key)
 		elseif g and g.temporary and string.sub(g.id, 1, 4) == "tmp_" then
 			WorldText.set(label, "flag.tempName", { name = g.name })
 		elseif g then
@@ -533,7 +539,7 @@ function MatchService.decorate(model: Model, guildId: string, _title: string?, j
 		markImage.Size = markLabel.Size
 		markImage.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		markImage.ScaleType = Enum.ScaleType.Crop
-		markImage.Image = `rbxthumb://type=Asset&id={imageId}&w=48&h=48`
+		markImage.Image = `rbxthumb://type=Asset&id={imageId}&w=150&h=150` -- 48四方の指定は読み込めない（11/28 Studioで確認）
 		markImage.ZIndex = markLabel.ZIndex + 1
 		markImage.Parent = bg
 	end
@@ -902,7 +908,7 @@ local function capture(attacker: CombatService.Entity, cause: string?)
 	for _, info in playerInfo do
 		trackOwnerContribution(info)
 	end
-	if attacker.guildId == Defenders.GuildId then
+	if attacker.guardNumber ~= nil and Corps.definition(attacker.guildId) then
 		require(Common.Statistics).add("guard.recaptured")
 	end
 	Scoring.capture(scoring, attacker.guildId, t)
@@ -918,6 +924,12 @@ local function capture(attacker: CombatService.Entity, cause: string?)
 		guildId = attacker.guildId,
 		byGuardNumber = attacker.guardNumber,
 		byJob = attacker.job,
+		-- 12/2（#458）：知らせに取ったギルドの旗（紋章の絵か図柄）を出す
+		icon = (function()
+			local def = g.mark and Progression.MarkSymbols[g.mark.symbol]
+			return if def then def.icon else nil
+		end)(),
+		image = if g.mark then g.mark.image else nil,
 	})
 	-- 設計書 11.1b G-4: 象徴が割られたら、割ったギルド以外の全員をスタート地点（無敵エリア）に戻す
 	if built then
@@ -932,6 +944,13 @@ local function capture(attacker: CombatService.Entity, cause: string?)
 					local cf = list[math.random(1, #list)]
 					c:PivotTo(cf + Vector3.new(math.random(-20, 20) / 10, 0, math.random(-20, 20) / 10))
 				end
+			end
+		end
+		-- 11/28（#439）：兵士も同じ。新しい城主の兵士以外は、城の中に残さずスタート地点へ戻す。
+		for _, e in CombatService.allEntities() do
+			if not e.player and e.alive and e.guildId ~= attacker.guildId and e.model and e.model.Parent then
+				local list = built.startSpawns
+				e.model:PivotTo(list[math.random(1, #list)] + Vector3.new(math.random(-30, 30) / 10, 0, math.random(-30, 30) / 10))
 			end
 		end
 	end
@@ -1132,7 +1151,7 @@ local function sampleActivity(player: Player)
 		phase == "running" and ((entity ~= nil and entity.alive) or respawnPending[player] == true),
 		Config.Money.ActivityGraceSeconds
 	)
-	if phase == "running" and scoring.owner == info.guildId and scoring.owner ~= Defenders.GuildId then
+	if phase == "running" and scoring.owner == info.guildId then
 		info.occupationSeconds = (info.occupationSeconds or 0) + math.max(0, info.activity.seconds - beforeSeconds)
 	end
 end
@@ -1213,7 +1232,7 @@ end
 
 local function finishMatch(reason: string)
 	local aggregate = require(Common.Statistics)
-	if scoring.owner == Defenders.GuildId then
+	if scoring.owner and Corps.definition(scoring.owner) and playersOf(scoring.owner) == 0 then
 		aggregate.add("guard.defended")
 	else
 		aggregate.add("guard.defeated")
@@ -1522,7 +1541,7 @@ local roomFolder: Folder? = nil
 local function postTeams(): { PostLobby.TeamInfo }
 	local teams = {}
 	for _, gid in guildOrder do
-		if gid == Defenders.GuildId then
+		if Corps.definition(gid) and playersOf(gid) == 0 then
 			continue
 		end
 		local i = #teams + 1
@@ -1654,9 +1673,22 @@ local function setupMatch(seed: number)
 	matchSerial += 1
 	scoring = Scoring.new()
 	table.clear(humanTeamsSeen)
-	local guard = ensureGuild(Defenders.GuildId, "守備兵団", Color3.fromRGB(116, 130, 157), true)
-	guard.open = false -- 守備兵団へプレイヤーを傭兵として割り当てない。
-	scoring.owner = Defenders.GuildId
+	local counts: { [string]: number } = {}
+	local open: { [string]: boolean } = {}
+	for id, g in guilds do
+		counts[id], open[id] = playersOf(id), g.open
+	end
+	local seeded: { [string]: number } = if matchInfo and matchInfo.initialOwner then counts else Corps.seed(counts, open)
+	if not (matchInfo and matchInfo.initialOwner) then
+		seeded[Corps.Defender] = seeded[Corps.Defender] or 0
+	end
+	for id in seeded do
+		local team = Corps.definition(id)
+		if team then
+			ensureGuild(id, team.name, rgb(team.rgb), true).open = true
+		end
+	end
+	scoring.owner = if matchInfo and matchInfo.initialOwner and guilds[matchInfo.initialOwner] then matchInfo.initialOwner else Defenders.GuildId
 	table.clear(directSymbolHits)
 	symbolHitSerial = 0
 	symbol.max = Config.Symbol.MaxHp
@@ -2132,6 +2164,29 @@ function MatchService.humanTeams(): { [string]: number }
 			humanTeamsSeen[info.guildId] = true
 		end
 	end
+	return result
+end
+
+-- 兵士だけの陣営も含める。人の枠/報酬/戦績へ兵士を足さない。
+function MatchService.soldierTeams(): { { id: string, name: string, color: Color3, humans: number, icon: string?, image: number? } }
+	local result = {}
+	for id, g in guilds do
+		local humans = playersOf(id)
+		if Corps.definition(id) or humans > 0 then
+			local mark = g.mark and Progression.MarkSymbols[g.mark.symbol]
+			table.insert(result, {
+				id = id,
+				name = g.name,
+				color = g.color,
+				humans = humans,
+				icon = if mark then mark.icon else nil,
+				image = if g.mark then g.mark.image else nil,
+			})
+		end
+	end
+	table.sort(result, function(a, b)
+		return a.id < b.id
+	end)
 	return result
 end
 

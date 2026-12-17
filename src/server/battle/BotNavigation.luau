@@ -14,6 +14,19 @@ export type State = {
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
+export type Checkpoint = { target: string?, goal: Vector3? }
+
+-- A physical detour can cross a neighbouring maze cell before reaching its
+-- checkpoint. Keep that checkpoint instead of letting BFS send the actor back.
+function Navigation.checkpoint(state: Checkpoint, target: string, from: Vector3, compute: () -> Vector3?): Vector3?
+	if state.target == target and state.goal and flat(state.goal - from).Magnitude > Config.Match.BotPatrolReach then
+		return state.goal
+	end
+	local goal = compute()
+	state.target = target
+	state.goal = if goal then Navigation.safeGoal(from, goal) else nil
+	return state.goal
+end
 local cachedCastle: Instance? = nil
 local colliders: { BasePart } = {}
 local function params(from: Vector3, goal: Vector3): RaycastParams
@@ -51,6 +64,31 @@ local function params(from: Vector3, goal: Vector3): RaycastParams
 	p.FilterDescendantsInstances = near
 	return p
 end
+function Navigation.groundGoal(from: Vector3, goal: Vector3): Vector3
+	local castle = workspace:FindFirstChild("Castle")
+	if not castle then
+		return goal
+	end
+	local surfaces = {}
+	for _, name in { "Floors", "HighGrounds" } do
+		local folder = castle:FindFirstChild(name)
+		if folder then
+			table.insert(surfaces, folder)
+		end
+	end
+	if #surfaces == 0 then
+		return goal
+	end
+	local p = RaycastParams.new()
+	p.FilterType, p.RespectCanCollide, p.FilterDescendantsInstances = Enum.RaycastFilterType.Include, true, surfaces
+	local origin = Vector3.new(goal.X, math.max(from.Y, goal.Y) + 32, goal.Z)
+	local hit = workspace:Raycast(origin, Vector3.new(0, -128, 0), p)
+	if hit and hit.Normal.Y > 0.5 then
+		return Vector3.new(goal.X, hit.Position.Y + Config.Match.BotGroundOffset, goal.Z)
+	end
+	return goal
+end
+
 local function clear(a: Vector3, b: Vector3, p: RaycastParams): boolean
 	local delta = flat(b - a)
 	if delta.Magnitude < 0.01 then
@@ -167,7 +205,9 @@ function Navigation.next(state: State, from: Vector3, goal: Vector3, now: number
 		local ok = pcall(function()
 			local service = game:GetService("PathfindingService")
 			local path = service:CreatePath({ AgentRadius = Config.Match.BotAgentRadius, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 5 })
-			path:ComputeAsync(from, goal)
+			-- The next cell can be six studs below this plateau. Keeping the
+			-- actor's current Y leaves the destination floating above its navmesh.
+			path:ComputeAsync(from, Navigation.groundGoal(from, goal))
 			if path.Status == Enum.PathStatus.Success then
 				for _, waypoint in path:GetWaypoints() do
 					table.insert(route, waypoint.Position)

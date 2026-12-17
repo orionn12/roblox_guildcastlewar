@@ -90,8 +90,9 @@ for _, kind in { "healing", "sanctuary", "barrier", "light", "explosion" } do
 end
 assert(folder:FindFirstChild("SanctuaryMotes", true), "sanctuary uses the gallery's soft golden light")
 fx({ t = "companyArea", pos = pos, radius = 10, duration = 2, kind = "quake" })
-fx({ t = "cast", model = p.Character, weapon = "gstaff_quake", duration = 2 })
-assert(not folder:FindFirstChild("CastCircle", true) and not folder:FindFirstChild("CastCircleGlow", true), "earthquake has no casting circle")
+fx({ t = "cast", model = p.Character, weapon = "gstaff_quake", duration = 2, pos = pos, radius = 18 })
+-- 12/4ユーザー：大魔法などの魔法陣は自分が使っても見える（アースクエイクにも詠唱の魔法陣を出す）
+assert(folder:FindFirstChild("CastCircle", true), "earthquake shows its casting circle")
 rt:run(0.2)
 assert(folder:FindFirstChild("QuakeSlab", true), "earthquake keeps ground deformation")
 assert(not folder:FindFirstChild("SpellArea_quake", true) and not folder:FindFirstChild("QuakeCrater", true), "earthquake has no circular overlays")
@@ -111,14 +112,31 @@ assert(folder:FindFirstChild("FreezeBlock", true), "氷結が見える")
 p.Character:SetAttribute("Frozen", false)
 rt:run(0.3)
 assert(not folder:FindFirstChild("FreezeBlock", true), "割れたら氷の演出を除去")
+-- 12/1（#456）から目くらましは地面の円で描く。ゲームの見下ろしのカメラのように、地面の位置を画面の位置に写して確かめる
+local root = p.Character.HumanoidRootPart
+local center = root.CFrame.Position
+rt.worldToViewport = function(_camera, at)
+	return roblox.Vector3.new(640 + (at.X - center.X) * 6, 360 + (at.Z - center.Z) * 6, 50), true
+end
 p.Character:SetAttribute("Blinded", true)
 rt:run(0.1)
 assert(ctx.playerGui.SpellVision.Enabled, "白い視界制限")
+local rows, core = 0, 1
 for _, edge in ctx.playerGui.SpellVision:GetChildren() do
-	assert(edge.Name == "SoftVisionEdge" and edge.BackgroundTransparency > 0, "no opaque rectangular masks")
-	local gradient = edge:FindFirstChildOfClass("UIGradient")
-	assert(gradient and gradient.Transparency.Keypoints[#gradient.Transparency.Keypoints].Value == 1, "edges fade smoothly toward clear centre")
+	assert(edge.Name == "VisionVeil", "円の行の帯だけ（画面全体の四角い幕は使わない）: " .. edge.Name)
+	if edge.Visible then
+		rows += 1
+		assert(not edge.Active and not edge.Selectable, "入力を奪わない")
+		local gradient = edge:FindFirstChildOfClass("UIGradient")
+		assert(gradient, "行ごとに縁を薄める")
+		local keys = gradient.Transparency.Keypoints
+		assert(keys[1].Value == 1 and keys[#keys].Value == 1, "縁は外へ向かって透明になる")
+		for _, k in keys do
+			core = math.min(core, k.Value)
+		end
+	end
 end
+assert(rows > 20 and core <= 0.08, `円の中はほぼ見えない濃さ（行{rows}・最も濃い{core}）`)
 assert(ctx.playerGui.SpellVision.DisplayOrder < 3, "視界制限中も操作ボタンとHUDは見える")
 p.Character:SetAttribute("Blinded", false)
 p.Character:SetAttribute("Darkened", true)
@@ -127,6 +145,13 @@ assert(ctx.playerGui.SpellVision.Enabled, "暗闇の視界制限")
 p.Character:SetAttribute("Darkened", false)
 rt:run(0.1)
 assert(not ctx.playerGui.SpellVision.Enabled, "解除で視界が戻る")
+p.Character:SetAttribute("Darkened", true)
+p.Character:SetAttribute("TrueSight", true)
+rt:run(0.1)
+assert(not ctx.playerGui.SpellVision.Enabled, "見破りは強い視界制限も無効")
+p.Character:SetAttribute("Darkened", false)
+p.Character:SetAttribute("TrueSight", false)
+rt.worldToViewport = nil
 for _, part in folder:GetDescendants() do
 	if part:IsA("BasePart") then
 		assert(not part.CanCollide and not part.CanQuery and not part.CanTouch, "演出に当たり判定なし")

@@ -19,7 +19,7 @@ assert(match.getPhase() == "running", "match starts")
 local winsBefore = store.get(a).stats.wins + store.get(b).stats.wins
 match.setRemaining(1)
 rt:run(4)
-assert(match.getOwner() == "CASTLE_GUARD", "Guards retain the untouched castle")
+assert(match.getOwner() == "tmp_B", "Guards retain the untouched castle")
 local results = {}
 for _, e in rt:remoteFired("Feed") do
 	if e.args[1].t == "result" then

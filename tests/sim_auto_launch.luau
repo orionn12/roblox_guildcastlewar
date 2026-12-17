@@ -36,13 +36,13 @@ assert(rt:invokeServer("LobbyRequest", first, "chooseStarter", "warrior").ok, "s
 assert(rt:invokeServer("LobbyRequest", first, "sortie").ok, "direct sortie succeeds")
 rt:run(12)
 local match = bridge.getMatch("psid-1")
-assert(
-	match and match.members[tostring(first.UserId)] == "tmp_A" and match.members[tostring(late.UserId)] == "tmp_A",
-	"committed late arrival is in the final admission roster"
-)
+assert(match and match.members[tostring(first.UserId)] == match.members[tostring(late.UserId)], "committed late arrival is in the final admission roster")
 assert(retries >= 2 and #rt.teleports == 1 and #rt.teleports[1].players == 2, "optimistic retries send precisely the two admitted players")
 local battles = bridge.listBattles()
-assert(#battles == 1 and battles[1].totalPlayers == 2 and battles[1].flags.tmp_A == 2, "the published reservation matches the admission roster")
+assert(
+	#battles == 1 and battles[1].totalPlayers == 2 and battles[1].flags[match.members[tostring(first.UserId)]] == 2,
+	"the published reservation matches the admission roster"
+)
 bridge.updateFlag("stale", function()
 	return {
 		guildId = "stale",

@@ -165,11 +165,12 @@ end
 use("sword_spin", 1)
 assert((caster.root.CFrame.Position - base).Magnitude <= 35.01 and foe.humanoid.Health < 5000, "whirlwind hits its travel path")
 reset("scripture_light")
-foe.root.CFrame = C(base + dir * 64)
+-- 12/1（#456）：光のフィールドは自分を中心にした半径40の円（前は画面内65）
+foe.root.CFrame = C(base + dir * 39)
 foe.stealthUntil = math.huge
 assert(combat.useSkill(caster, 1, dir))
 rt:run(2.2)
-assert(foe.humanoid.Health == 4995 and foe.statuses.blind and foe.stealthUntil == 0, "light reaches 65, reveals, damages, blinds")
+assert(foe.humanoid.Health == 4995 and foe.statuses.blind and foe.stealthUntil == 0, "light reaches 40, reveals, damages, blinds")
 reset("scripture_light")
 foe.passives = { "bow_p4" }
 assert(combat.useSkill(caster, 1, dir))

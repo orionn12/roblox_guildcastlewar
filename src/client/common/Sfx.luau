@@ -15,6 +15,11 @@ export type Spec = { id: number, volume: number, cut: number?, pitch: number? }
 
 -- 名前 → 音（id：rbxassetid、volume：基準の大きさ、cut：切る秒数、pitch：再生の速さ）
 Sfx.Library = {
+	-- 交差する剣の金属音。戦闘開始は通知用の電子音と分ける。
+	battleStart = { id = 9119072660, volume = 0.85, pitch = 0.78, cut = 1.8 },
+	-- 11/28ユーザー（#440）：城を取った／取られたときの音（前の電子音の代わり）。
+	captureWin = { id = 94590027038118, volume = 0.7, cut = 5 }, -- APMOfficial「Victorious Journey Sting」
+	captureLoss = { id = 115055593775910, volume = 0.6, cut = 5 }, -- APMOfficial「Downfall StingB」
 	-- 振る・斬る
 	swing = { id = 9120972321, volume = 0.55 },
 	swingHeavy = { id = 9120972444, volume = 0.6, pitch = 0.75 },
@@ -115,6 +120,22 @@ function Sfx.play(name: string, opts: { [string]: any }?)
 	configure(s, spec, opts)
 	-- 画面の音は SoundService に置く（模擬試験では SoundService が本物でないので workspace）
 	s.Parent = if typeof(SoundService) == "Instance" then SoundService else workspace
+	-- 開戦音は読み込み後に再生時間を数える。初回の通信待ちで音が切れないようにする。
+	if opts and opts.waitLoaded and typeof(SoundService) == "Instance" and not s.IsLoaded then
+		task.spawn(function()
+			local deadline = os.clock() + 3
+			while s.Parent and not s.IsLoaded and os.clock() < deadline do
+				task.wait()
+			end
+			if s.Parent and s.IsLoaded then
+				s:Play()
+				finish(s, spec, opts)
+			else
+				s:Destroy()
+			end
+		end)
+		return
+	end
 	s:Play()
 	finish(s, spec, opts)
 end

@@ -17,8 +17,10 @@ local ChatSetup = require(script.ChatSetup)
 local SymbolPointer = require(script.SymbolPointer)
 
 -- 既定のプレイヤー一覧・リセットボタンは使わない（チャットは残す）
+-- 12/4ユーザー（#466）：Robloxの標準の体力のバー（ダメージを受けたとき右上に出る）も使わない。自分のHPは頭上のバーで見せる
 pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	StarterGui:SetCore("ResetButtonCallback", false)
 end)
 
@@ -42,8 +44,10 @@ Minimap.start()
 Hud.start()
 GuildTags.start()
 require(ClientCommon.StealthView).start()
+require(script.DecoyTags).start() -- 12/1（#455）囮人形を兵士と見分ける札
 QuickChat.start()
 ChatSetup.start()
 SymbolPointer.start()
+require(script.SymbolShatter).start() -- 12/2（#459）象徴の破壊と再構築の演出
 Controls.start()
 require(script.DebugPanel).start()

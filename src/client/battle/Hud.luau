@@ -41,6 +41,7 @@ local ownerLabel: TextLabel
 local topGui: ScreenGui
 local feedList: Frame
 local banner: TextLabel
+local battleStartMark: TextLabel?
 local respawnLabel: TextLabel
 local hintLabel: TextLabel
 local respawnAt = 0
@@ -53,6 +54,7 @@ local allyRows: Frame
 local allyCards: { [number]: { root: Frame, icon: TextLabel, name: TextLabel, dist: TextLabel, barFill: Frame } } = {}
 local allyTargets: { [number]: Player? } = {} -- 枠ごとにいま出している味方（押したときにこの味方を見る）
 local captureFlashFrame: Frame? = nil
+local captureSplash: Frame? = nil
 local spectateBar: Frame
 local spectateText: TextLabel
 
@@ -272,6 +274,9 @@ local function flagName(g: { [string]: any }): string
 end
 
 local function showBanner(text: string, color: Color3?)
+	if battleStartMark then
+		battleStartMark.Visible = false
+	end
 	banner.Text = text
 	banner.TextColor3 = color or T.accent
 	banner.TextTransparency = 0
@@ -300,6 +305,20 @@ local function triggerCaptureFlash(color: Color3)
 			captureFlashFrame.Visible = false
 		end
 	end)
+end
+
+-- 11/28ユーザー（#440）：城が取られたときは、画面の中央に大きくしっかり出す（約3.8秒）。
+-- 12/2ユーザー（#458）：枠なしで、取ったギルドの旗と光る文字を出す（CaptureSplash）。
+local function showCaptureSplash(options: any)
+	local frame = captureSplash
+	if not frame then
+		return
+	end
+	if battleStartMark then
+		battleStartMark.Visible = false
+	end
+	banner.Visible = false
+	require(script.Parent.CaptureSplash).show(frame, options)
 end
 
 local function addFeed(text: string, color: Color3?)
@@ -836,23 +855,59 @@ local function onFeed(d: { [string]: any })
 	elseif d.t == "assist" then
 		addFeed(L("feed.assistMe", { victim = d.victim }), T.good)
 	elseif d.t == "capture" then
-		-- C-75: 象徴破壊時のドラマチック演出（全画面フラッシュ・重厚SE・カメラシェイク・自ギルド/敵ギルド識別バナー）
+		-- C-75: 象徴破壊時のドラマチック演出（全画面フラッシュ・自ギルド/敵ギルド識別）
+		-- 11/28ユーザー（#440）：画面の中央に大きく出し、城を取った音を鳴らす（前の電子音ではない）。
 		local myGuild = player:GetAttribute("GuildId")
 		local isMyGuild = (d.guildId and myGuild and d.guildId == myGuild) or (d.guild and d.guild == player:GetAttribute("GuildName"))
-		local bannerText = if isMyGuild
-			then L("banner.captureAlly")
-			else (if d.guild then L("banner.captureEnemy", { guild = d.guild }) else L("banner.capture", { guild = d.guild or "" }))
+		local lost = not isMyGuild and myGuild ~= nil and state.owner ~= nil and state.owner == myGuild
+		local guildName = if typeof(d.guildId) == "string" then Locale.flagName(d.guild or "", false, nil, d.guildId) else (d.guild or "")
 		local bannerColor = if isMyGuild then ALLY_COLOR else ENEMY_COLOR
-		showBanner(bannerText, bannerColor)
+		local title = if isMyGuild then L("capture.titleAlly") elseif lost then L("capture.titleLost") else L("capture.titleOther", { guild = guildName })
+		showCaptureSplash({
+			title = title,
+			sub = L("capture.newOwner", { guild = guildName }),
+			note = if isMyGuild then nil else L("capture.sentBack"),
+			color = bannerColor,
+			flagColor = if typeof(d.color) == "Color3" then d.color else nil,
+			image = tonumber(d.image),
+			icon = if typeof(d.icon) == "string" then d.icon else nil,
+			lost = lost,
+		})
 		addFeed(L("feed.capture", { by = d.by, guild = d.guild }), bannerColor)
-		triggerCaptureFlash(bannerColor)
-		Fx.play("rbxasset://sounds/electronicpingshort.wav", 0.9, if isMyGuild then 0.6 else 0.8)
+		-- 取られたときは少し暗い色の光（#458）
+		triggerCaptureFlash(if lost then Color3.fromRGB(40, 26, 44) else bannerColor)
+		local sfx = require(game.ReplicatedStorage.ClientCommon.Sfx)
+		-- 取った側は勝ちのファンファーレ、それ以外は落ちた響き。どちらも低い一打を重ねる。
+		sfx.play(if isMyGuild then "captureWin" else "captureLoss", { steady = true })
+		sfx.play("thud", { steady = true, volume = 0.55, pitch = if isMyGuild then 0.7 else 0.55, cut = 0.9 })
 	elseif d.t == "announce" then
 		local msgText = Locale.msg(if d.args then { key = d.key, args = d.args } else d.key or d.text)
 		local bannerColor = if d.key == "announce.time10Sec" then T.bad else T.accent
 		showBanner(msgText, bannerColor)
 		addFeed(msgText, bannerColor)
-		Fx.play("rbxasset://sounds/electronicpingshort.wav", 0.7)
+		if d.key == "announce.start" then
+			if not battleStartMark then
+				battleStartMark = Ui.text(banner, "⚔️", {
+					Name = "BattleStartMark",
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.new(0.5, 0, 0, -8),
+					Size = UDim2.fromOffset(72, 72),
+					TextSize = 60,
+					Active = false,
+					Selectable = false,
+				})
+			end
+			local mark = battleStartMark :: TextLabel
+			mark.Visible = true
+			task.delay(2.8, function()
+				mark.Visible = false
+			end)
+			local sfx = require(game.ReplicatedStorage.ClientCommon.Sfx)
+			sfx.play("battleStart", { steady = true, waitLoaded = true })
+			sfx.play("thud", { steady = true, waitLoaded = true, volume = 0.6, pitch = 0.75, cut = 0.7 })
+		else
+			Fx.play("rbxasset://sounds/electronicpingshort.wav", 0.7)
+		end
 	elseif d.t == "respawn" then
 		respawnAt = d.at
 		buildJobChooser(d.sets, d.activeSet)
@@ -927,6 +982,10 @@ function Hud.symbolRatio(): number
 	return 1
 end
 
+function Hud.symbolHealth(): (number, number)
+	return state.symbolHp or 0, state.symbolMax or 0
+end
+
 local helpModal: Frame? = nil
 
 local function toggleHelp()
@@ -999,6 +1058,26 @@ local function toggleHelp()
 end
 
 function Hud.start()
+	-- 入場・カウントダウン中に開戦音を先読みする。
+	task.spawn(function()
+		local sfx = require(game.ReplicatedStorage.ClientCommon.Sfx)
+		local ids = { "rbxassetid://" .. sfx.Library.battleStart.id, "rbxassetid://" .. sfx.Library.thud.id }
+		local sounds = {}
+		for _, id in ids do
+			local sound = Instance.new("Sound")
+			sound.Name = "BattleOpeningPreload"
+			sound.SoundId = id
+			local service = game:GetService("SoundService")
+			sound.Parent = if typeof(service) == "Instance" then service else workspace
+			table.insert(sounds, sound)
+		end
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync(sounds)
+		end)
+		for _, sound in sounds do
+			sound:Destroy()
+		end
+	end)
 	require(game.ReplicatedStorage.ClientCommon.ChatOverlay).start()
 	game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
 		if who and who ~= player then
@@ -1030,6 +1109,9 @@ function Hud.start()
 		ZIndex = 40,
 	})
 	captureFlashFrame = flash
+	local touchLayout = Ui.layoutTouch()
+	local splash = require(script.Parent.CaptureSplash).build(gui, touchLayout)
+	captureSplash = splash
 
 	-- C-67: クイック操作ガイドボタン（❓）
 	-- 残り時間・城主は、画面の一番上の帯の右端に置く（2026-10-08 ユーザー指示：画面の中央をふさがない）
@@ -1078,7 +1160,7 @@ function Hud.start()
 	local top = Ui.frame(topGui, {
 		Name = "MatchStatus",
 		AnchorPoint = if tenFoot then Vector2.new(1, 0) else Vector2.new(1, 0.5),
-		Position = if tenFoot then UDim2.new(0.95, -160, 0, 32) else UDim2.new(1, -166, 0.5, 0),
+		Position = if tenFoot then UDim2.new(0.95, -160, 0, 4) else UDim2.new(1, -166, 0.5, 0),
 		Size = UDim2.new(0, 236, 0, 44),
 		BackgroundColor3 = T.bg,
 		BackgroundTransparency = 0.3,
@@ -1370,7 +1452,11 @@ function Hud.start()
 				deathCause = ""
 			end
 			respawnLabel.Visible = false
+			local wasChoosing = jobChooser.Visible
 			jobChooser.Visible = false
+			if wasChoosing then
+				require(game.ReplicatedStorage.ClientCommon.GamepadNavigation).releaseSelection(jobChooser)
+			end
 			spectateBar.Visible = false
 			CameraController.setSpectateTarget(nil)
 		end

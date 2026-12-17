@@ -111,10 +111,9 @@ function MatchRules.canJoinAs(battle: BattleInfo, target: string): (boolean, str
 	if not temp then
 		return false, "join.noFlag"
 	end
-	if battle.totalPlayers > Config.Server.NewTeamJoinLimit then
-		return false, "join.newTeamClosed"
-	end
-	return true, nil
+	-- Both corps are created at match setup. A missing ID was replaced by a
+	-- guild; a delayed legacy ticket must not resurrect it.
+	return false, "join.noFlag"
 end
 
 -- 臨時チームIDは tmp_ 接頭辞で識別。通常ギルド・同盟は20人、臨時は10人。
@@ -144,6 +143,19 @@ function MatchRules.boardOrder(a: FlagInfo, b: FlagInfo): boolean
 		return ca < cb
 	end
 	return a.guildId < b.guildId
+end
+
+-- 12/2（#459）：再構築の演出で使う色。空き城は元の水色、城主がいれば城主の色を混ぜる（結晶そのものは固定色・#118）
+-- （このモジュールはRobloxの外の検査でも読むので、Color3 は呼ばれたときに作る）
+function MatchRules.keepheartBase(): Color3
+	return Color3.fromRGB(70, 205, 235)
+end
+function MatchRules.keepheartColor(ownerColor: Color3?): Color3
+	local base = MatchRules.keepheartBase()
+	if typeof(ownerColor) ~= "Color3" then
+		return base
+	end
+	return base:Lerp(ownerColor, 0.55)
 end
 
 return MatchRules

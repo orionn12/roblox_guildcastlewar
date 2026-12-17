@@ -92,4 +92,10 @@ assert(#rt.errors == 0, table.concat(rt.errors, "\n"))
 for _, warning in rt.warnings do
 	assert(string.find(warning, "DataStore", 1, true), warning)
 end
+-- 11/28（#438）：外部の衣装が読めない模擬アバターでも、旧鎧へ戻さずそのまま（マントだけは付く）。
+for _, npc in combat.allEntities() do
+	if not npc.player and npc.alive then
+		assert(not npc.model:FindFirstChild("GuardHelmet") and npc.model:FindFirstChild("SoldierCape1"), "offline soldier stays as loaded")
+	end
+end
 print("✓ Studio掲示板から1人出撃・職業保持・戦場HUD・技発動 OK")

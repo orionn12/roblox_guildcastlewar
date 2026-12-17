@@ -41,12 +41,21 @@ assert(ally.SideOutline.OutlineColor.B > ally.SideOutline.OutlineColor.R, "味�
 assert(enemy.SideOutline.OutlineColor.R > enemy.SideOutline.OutlineColor.G, "敵の輪郭は橙")
 assert(not ally:FindFirstChild("SideGroundRing"), "足元も同じ陣営色")
 assert(enemy.Humanoid.HealthDisplayType == roblox.Enum.HumanoidHealthDisplayType.AlwaysOff, "敵の標準HPバーは隠す")
-assert(ally.Humanoid.HealthDisplayType == roblox.Enum.HumanoidHealthDisplayType.AlwaysOn, "味方のHPバーは残す")
+-- 11/28ユーザー（#433）：味方のHPは自分と同じ形のバーで出す（標準バーは使わない）。
+assert(ally.Humanoid.HealthDisplayType == roblox.Enum.HumanoidHealthDisplayType.AlwaysOff, "味方も標準HPバーは使わない")
+local allyHp = ally:FindFirstChild("AllyHpBar")
+assert(allyHp and allyHp.Enabled and allyHp.Adornee == ally.Head, "味方の頭上に自分と同じ形のHPバー")
+assert(allyHp:FindFirstChild("Value", true).Text == `{math.ceil(ally.Humanoid.Health)} / {math.ceil(ally.Humanoid.MaxHealth)}`, "味方のHPの数字")
+assert(not enemy:FindFirstChild("AllyHpBar"), "敵には付けない")
+assert(not me.Character:FindFirstChild("AllyHpBar"), "自分にはSelfHpBarだけ")
+ally.Humanoid.Health = ally.Humanoid.MaxHealth * 0.2
+rt:run(0.1, 0.05)
+assert(allyHp:FindFirstChild("Fill", true).Size.X.Scale < 0.25, "味方のHP変化に追従")
 me:SetAttribute("GuildId", "b")
 rt:run(0.5, 0.05)
 assert(ally.SideOutline.OutlineColor.R > ally.SideOutline.OutlineColor.G, "所属変更後は元味方が橙")
 assert(enemy.SideOutline.OutlineColor.B > enemy.SideOutline.OutlineColor.R, "所属変更後は敵だった人が青")
-assert(enemy.Humanoid.HealthDisplayType == roblox.Enum.HumanoidHealthDisplayType.AlwaysOn, "所属変更にHP表示も追従")
+assert(enemy:FindFirstChild("AllyHpBar") and not ally:FindFirstChild("AllyHpBar"), "所属変更にHP表示も追従")
 -- Studioでは札だけ先に複製され、Adorneeや文字の子が後で届く場合がある。
 local delayed = rt:addPlayer("Delayed")
 delayed:LoadCharacterAsync()

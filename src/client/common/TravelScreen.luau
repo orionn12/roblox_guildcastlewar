@@ -13,6 +13,7 @@ local started = false
 local current: ScreenGui? = nil
 local last: number? = nil
 local outgoingPlace: number? = nil
+local failedAt = -math.huge
 local gold = Color3.fromRGB(215, 185, 124)
 local function clear()
 	if current then
@@ -27,7 +28,7 @@ end
 function Screen.visible(): boolean
 	return current ~= nil and current.Parent ~= nil
 end
-function Screen.show(): ScreenGui
+function Screen.show(again: boolean?): ScreenGui
 	clear()
 	for _, duplicate in Ui.playerGui():GetChildren() do
 		if duplicate.Name == "TravelHint" then
@@ -43,7 +44,8 @@ function Screen.show(): ScreenGui
 			table.insert(choices, i)
 		end
 	end
-	local index = if #choices > 0 then choices[math.random(1, #choices)] else 1
+	-- 移動のやり直し（失敗→もう一度送る）では同じ絵を続ける
+	local index = if again and last then last elseif #choices > 0 then choices[math.random(1, #choices)] else 1
 	last = index
 	local hint = Hints[index]
 	local gui = Ui.screen("TravelHint", 1000)
@@ -92,6 +94,14 @@ function Screen.show(): ScreenGui
 		end)
 		return ok and loaded
 	end
+	-- 12/2（#461）：移動の画面へ渡す写しは、絵が出たあとで取り直す（仮の3Dの絵のまま渡さない）
+	local function handOver()
+		if gui.Parent then
+			pcall(function()
+				TeleportService:SetTeleportGui(gui)
+			end)
+		end
+	end
 	local function showPrimary(): boolean
 		if not painting.Parent or not decoded(painting) then
 			return false
@@ -102,6 +112,7 @@ function Screen.show(): ScreenGui
 			preview:Destroy()
 			preview = nil
 		end
+		handOver()
 		return true
 	end
 	painting:GetPropertyChangedSignal("IsLoaded"):Connect(showPrimary)
@@ -145,6 +156,7 @@ function Screen.show(): ScreenGui
 				painting.Visible, image.Visible = false, false
 			end
 		end
+		handOver()
 	end)
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 25
@@ -293,6 +305,30 @@ function Screen.show(): ScreenGui
 	end)
 	return gui
 end
+-- 着いた先で引き継いだ写しを、ロビーで見ていた絵と同じ見た目にする。
+-- 写しには読み込み前の仮の3Dの絵が残っていることがあり、それが一瞬「2つ目の説明」に見えた（#461）。
+local function revive(arriving: ScreenGui)
+	for _, d in arriving:GetDescendants() do
+		if d:IsA("ImageLabel") and d.Name == "RealisticHintPainting" and d.Image ~= "" then
+			d.Visible = true
+			local parent = d.Parent
+			local placeholder = parent and parent:FindFirstChild("HintPainting")
+			if placeholder and placeholder:IsA("GuiObject") then
+				placeholder.Visible = false
+			end
+			local preview = parent and parent:FindFirstChild("HintPreview")
+			if preview then
+				preview:Destroy()
+			end
+		end
+	end
+end
+local arrived = false
+-- 参加したときに説明の絵を出すか。戦場へは必ずロビーから移動して来るので、
+-- 引き継いだ絵がなくても新しい絵は選ばない（1回の出撃で説明は1枚だけ。#461）。
+function Screen.shouldShowOnJoin(): boolean
+	return not arrived and game.PlaceId ~= Config.BattlePlaceId
+end
 function Screen.start()
 	if started then
 		return
@@ -314,6 +350,8 @@ function Screen.start()
 	pcall(function()
 		local arriving = TeleportService:GetArrivingTeleportGui()
 		if arriving then
+			arrived = true
+			revive(arriving)
 			Players.LocalPlayer:SetAttribute("LastTravelHint", arriving:GetAttribute("HintIndex"))
 			clear()
 			for _, duplicate in Ui.playerGui():GetChildren() do
@@ -329,9 +367,10 @@ function Screen.start()
 		if show then
 			outgoingPlace = placeId
 			if not Screen.visible() then
-				Screen.show()
+				Screen.show(os.clock() - failedAt < 20)
 			end
 		else
+			failedAt = os.clock()
 			outgoingPlace = nil
 			clear()
 		end

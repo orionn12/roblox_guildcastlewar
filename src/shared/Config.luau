@@ -45,10 +45,20 @@ Config.Match = {
 	BotRepathSeconds = 2,
 	BotStuckSeconds = 2,
 	BotAgentRadius = 2,
+	BotGroundOffset = 3, -- Root target above a walkable floor, including stairs and plateaus.
 	BotMoveLookahead = 16,
 	BotNavigationStep = 4,
 	BotNavigationNodes = 1200,
-	DefenderStrength = 0.65, -- 2026-11-15 user playtest: slightly weaker guards
+	BotIdleSeconds = 6, -- 11/30（#450）：行き先が遠いのにこの秒数ほぼ動けなければ、少しずれて出直す（棒立ち防止）
+	BotHelpRange = 70, -- 11/30（#451）：戦っている味方を助けに行く距離
+	BotHelpSeconds = 4, -- 攻撃した・された時刻からこの秒数は「戦っている」とみなす
+	BotDefendCells = 2, -- 守る兵士が集まり・助けに行く範囲（象徴の部屋からのマス数）
+	BotGroupRadius = 12, -- 先頭からこれより離れたら近くへ戻る
+	BotSpreadMin = 5, -- 11/30（#452）：守るとき先頭のまわりで動く範囲（スタッド）
+	BotSpreadMax = 11,
+	BotSpacing = 5, -- 守るとき近くの味方とあける間
+	DefenderStrength = 0.7, -- 11/28ユーザー（#441）：8割から7割へ戻す。所属を問わず兵士の強さは7割
+	SoldierTeamSize = 5,
 	TestDefenderStrength = 1,
 	DefenderRespawnSeconds = 15,
 	DefenderRespawnPenalty = 3,
@@ -253,7 +263,10 @@ Config.Money = {
 Config.GuardLog = { MaxUsers = 200, MaxEvents = 20 }
 
 Config.AdminUserIds = { 9704392268, 3844597244, 3898935579 } :: { number }
-Config.TestAccountOwnerUserId = 9704392268
+-- 12/4ユーザー：管理者3名はすべての管理者機能を共有する（テスト用アカウントの箱も3名とも使える）。
+function Config.isAdmin(userId: number): boolean
+	return table.find(Config.AdminUserIds, userId) ~= nil
+end
 Config.Operations = { ProfileIssueDailyLimit = 200, ProfileIssueRetrySeconds = 60 }
 
 Config.Guild = {

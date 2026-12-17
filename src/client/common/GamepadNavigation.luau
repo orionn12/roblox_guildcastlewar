@@ -141,6 +141,24 @@ function Navigation.blocked(ignoreSelection: GuiObject?): boolean
 		or GuiService.MenuIsOpen == true
 end
 
+-- 復活などで選択窓が消えたら、その窓の選択だけを終了する。
+function Navigation.releaseSelection(root: GuiObject)
+	local ok, parent = pcall(function()
+		return root.Parent
+	end)
+	if not ok or not parent then
+		return
+	end
+	local selected = GuiService.SelectedObject
+	if selected == nil or selected == root or selected:IsDescendantOf(root) then
+		GuiService.SelectedObject = nil
+		if top() == nil then
+			browsing = false
+		end
+		recover()
+	end
+end
+
 function Navigation.modal(root: GuiObject, close: (() -> ())?)
 	local m: Modal = { root = root, close = close, previous = GuiService.SelectedObject }
 	table.insert(modals, m)

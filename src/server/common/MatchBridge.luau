@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(game.ReplicatedStorage.Shared.Config)
 local AutoMatch = require(game.ReplicatedStorage.Shared.AutoMatch)
+local Corps = require(game.ReplicatedStorage.Shared.CorpsRules)
 local MatchBridge = {}
 
 export type Member = { lobby: string, name: string, at: number, merc: boolean? }
@@ -39,6 +40,7 @@ export type Flag = {
 }
 
 export type MatchInfo = {
+	initialOwner: string?,
 	debugOwner: number?,
 	debugServerId: string?,
 	debugBots: number?,
@@ -397,7 +399,8 @@ function MatchBridge.reserveBattle(privateServerId: string, userId: number, guil
 				return nil
 			end
 			local b: any = table.clone(old)
-			b.flags, b.pending = table.clone(old.flags), table.clone(old.pending or {})
+			b.flags = if next(old.flags) == nil then Corps.seed({}, {}) else table.clone(old.flags)
+			b.pending = table.clone(old.pending or {})
 			b.open = table.clone(old.open or {})
 			for uid, entry in b.pending do
 				if os.time() - entry.at >= TICKET_TTL or uid == tostring(userId) then

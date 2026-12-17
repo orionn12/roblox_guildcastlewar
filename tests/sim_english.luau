@@ -46,10 +46,12 @@ for id, weapon in require("../src/shared/Data/Weapons").byId do
 	end
 end
 assert(Locale.actorName("守備兵のようなユーザー名", nil, nil, "en") == "守備兵のようなユーザー名", "ユーザー名を翻訳しない")
-assert(Locale.actorName("raw", 7, "mage", "en") == "Guard 7 (Magician)", "守備兵は見る人の言語")
-assert(Locale.actorName("raw", 7, "mage", "ja") == "守備兵7（マジシャン）", "日本語の守備兵")
-assert(Locale.flagName("守備兵団", true, "en", "CASTLE_GUARD") == "Castle Guard", "守備兵団はIDで判別")
+assert(Locale.actorName("raw", 7, "mage", "en") == "♟ Soldier 7 (Magician)", "兵士は見る人の言語")
+assert(Locale.actorName("raw", 7, "mage", "ja") == "♟ 兵士7（マジシャン）", "日本語の兵士")
+assert(Locale.flagName("守備兵団", true, "en", "tmp_B") == "Fortress Garrison", "守備兵団はIDで判別")
 assert(Locale.flagName("守備兵団", false, "en", "USER_GUILD") == "守備兵団", "同名のユーザーギルドはそのまま")
+assert(Locale.flagName("遠征兵団", false, "en", "USER_GUILD") == "遠征兵団", "ユーザーの遠征兵団という名前は翻訳しない")
+assert(Locale.flagName("城塞兵団", false, "en", "USER_GUILD") == "城塞兵団", "ユーザーの城塞兵団という名前は翻訳しない")
 assert(Locale.passiveName("dagger_p2", "en") == "Poison Master", "上書き後のパッシブ名")
 assert(Locale.jobDesc("warrior", "en"):find("two%-handed"), "旧仕様の盾説明を残さない")
 
@@ -143,16 +145,16 @@ for _, device in { require("@lune/process").args[1] or "pc" } do
 	net.event("BattleState"):FireClient(p, {
 		phase = "running",
 		endsAt = rt.workspace:GetServerTimeNow() + 100,
-		owner = "CASTLE_GUARD",
+		owner = "tmp_B",
 		ownerName = "守備兵団",
-		guilds = { { id = "CASTLE_GUARD", name = "守備兵団", points = 100 } },
+		guilds = { { id = "tmp_B", name = "守備兵団", points = 100 } },
 	})
 	net.event("Feed"):FireClient(p, {
 		t = "kill",
 		killer = "守備兵7（マジシャン）",
 		killerGuardNumber = 7,
 		killerGuardJob = "mage",
-		killerGuildId = "CASTLE_GUARD",
+		killerGuildId = "tmp_B",
 		killerGuildName = "守備兵団",
 		killerJob = "mage",
 		killerSkill = "staff_fireball",
@@ -166,7 +168,7 @@ for _, device in { require("@lune/process").args[1] or "pc" } do
 	for _, text in ctx.playerGui:GetDescendants() do
 		if text:IsA("TextLabel") or text:IsA("TextButton") then
 			assert(not japanese(text.Text), "戦場の動的表示: " .. text.Text)
-			if text.Text:find("Guard 7 (Magician)", 1, true) then
+			if text.Text:find("♟ Soldier 7 (Magician)", 1, true) then
 				foundGuard = true
 			end
 		end

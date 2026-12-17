@@ -9,7 +9,7 @@ local map = rt.requireInstance(shared.MapGen).generate(42)
 local built = rt.requireInstance(rt.game.ServerScriptService.Battle.MapBuilder).build(map)
 local geometry = rt.requireInstance(shared.MapGeometry)
 local x, z = geometry.cellCenter(built.dims, map.symbol.x, map.symbol.y)
-local owner = "CASTLE_GUARD"
+local owner = "tmp_B"
 local match = rt.requireInstance(rt.game.ServerScriptService.Battle.MatchService)
 match.getOwner = function()
 	return owner
@@ -20,6 +20,10 @@ end
 match.humanTeams = function()
 	return { HUMAN = 1 }
 end
+rt.requireInstance(shared.Config).Match.SoldierTeamSize = 1
+match.soldierTeams = function()
+	return { { id = "tmp_B", name = "Fortress Garrison", color = R.Color3.fromRGB(60, 110, 210), humans = 0 } }
+end
 match.ensureGuild = function()
 	return 1
 end
@@ -28,7 +32,7 @@ match.getMap = function()
 	return map, built
 end
 match.spawnCFrameFor = function()
-	return if owner == "CASTLE_GUARD" then R.CFrame.new(x, 3, z + 4) else R.CFrame.new(0, 3, 12)
+	return if owner == "tmp_B" then R.CFrame.new(x, 3, z + 4) else R.CFrame.new(0, 3, 12)
 end
 local combat = rt.requireInstance(rt.game.ServerScriptService.Common.CombatService)
 combat.start({
@@ -81,6 +85,7 @@ assert((target.root.CFrame.Position - e.root.CFrame.Position).Magnitude < 16, "�
 combat.unregister(human.Character)
 human.Character:Destroy()
 owner = "HUMAN"
+e.model:PivotTo(R.CFrame.new(0, 3, 12))
 rt:run(0.5)
 local reached = false
 local previousCell = nil
@@ -99,9 +104,10 @@ for _ = 1, 160 do
 end
 assert(reached, "城主交代後は出撃地点から象徴室へ攻め直す")
 rt:run(0.5)
-owner = "CASTLE_GUARD"
+owner = "tmp_B"
 rt:run(1)
 owner = "HUMAN"
+e.model:PivotTo(R.CFrame.new(0, 3, 12))
 rt:run(0.5)
 local secondEntry = nil
 previousCell = nil

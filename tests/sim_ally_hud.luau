@@ -159,7 +159,10 @@ for _, capture in
 do
 	net.event("Feed"):FireClient(me, { t = "capture", guildId = capture.id, guild = "占領団", by = "Actor", color = roblox.Color3.fromRGB(255, 0, 0) })
 	rt:run(0.1)
-	assert(ctx.playerGui:FindFirstChild("Banner", true).TextColor3 == capture.color, "占領告知もギルド固有色ではなく味方青/敵橙")
+	assert(
+		ctx.playerGui:FindFirstChild("CaptureSplash", true).Title.TextColor3 == capture.color,
+		"占領告知もギルド固有色ではなく味方青/敵橙"
+	)
 end
 me:SetAttribute("GuildId", "")
 rt:run(0.5)
