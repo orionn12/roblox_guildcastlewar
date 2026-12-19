@@ -30,7 +30,7 @@ function Layout.mapScreenTop(): number
 	return if Layout.isConsole() then 58 + Layout.mapTop() else 10
 end
 local function narrow(): boolean
-	return require(script.Parent.Ui).viewportSize(workspace.CurrentCamera).X < 700
+	return require(script.Parent.Ui).viewportSize(workspace.CurrentCamera).X < 760
 end
 function Layout.statusWidth(): number
 	return if narrow() then 150 else 236

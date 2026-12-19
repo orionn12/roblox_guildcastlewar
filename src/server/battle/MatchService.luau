@@ -483,7 +483,7 @@ function MatchService.decorate(model: Model, guildId: string, _title: string?, j
 	tag.Name = "GuildTag"
 	tag.AlwaysOnTop = false -- 標準の吹き出しより旗が手前に出ないようにする（#376）。
 	tag.Adornee = head :: BasePart
-	tag.Size = UDim2.fromOffset(60, 60) -- 旗と同じ真四角。端末ごとの大きさは GuildTags が決める
+	tag.Size = UDim2.fromOffset(24, 24) -- 旗と同じ真四角。端末ごとの大きさは GuildTags が決める
 	tag.StudsOffset = Vector3.new(0, 1.2, 0) -- カメラが近いので頭のすぐ上（2026-10-22）
 	tag.MaxDistance = 90
 	tag.LightInfluence = 0

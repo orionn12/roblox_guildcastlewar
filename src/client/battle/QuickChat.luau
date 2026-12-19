@@ -16,9 +16,17 @@ function QuickChat.start()
 		Size = Layout.helpSize(),
 		TextSize = 18,
 	})
-	Layout.Changed:Connect(function()
+	local function placeSettings()
 		button.Position = Layout.settingsPosition()
 		button.Size = Layout.helpSize()
-	end)
+	end
+	Layout.Changed:Connect(placeSettings)
+	-- Studio and the client can start with a small viewport before the map
+	-- width changes. Follow the same resize signal as Hud's status and help.
+	local view = workspace.CurrentCamera
+	if view then
+		view:GetPropertyChangedSignal("ViewportSize"):Connect(placeSettings)
+	end
+	placeSettings()
 end
 return QuickChat

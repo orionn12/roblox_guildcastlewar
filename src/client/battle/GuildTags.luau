@@ -93,6 +93,7 @@ local function apply(tag: BillboardGui)
 			if typeof(number) == "number" then
 				humanoid.DisplayName = Locale.actorName(model.Name, number, tag:GetAttribute("Job") :: string?)
 			end
+			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 			humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 			local attached = model:FindFirstChild("Head") or model:FindFirstChild("HumanoidRootPart")
 			-- 自分は Hud の SelfHpBar が出すので付けない。
@@ -226,34 +227,166 @@ local function apply(tag: BillboardGui)
 	end
 end
 
+local Layout = require(script.Parent.TagLayout)
+local function edgeFor(dist: number): number
+	local compact = dist > LOD_DISTANCE
+	return if Ui.isTouch() then (if compact then 17 else 20) elseif Ui.isGamepad() then (if compact then 29 else 35) else (if compact then 22 else 26)
+end
+
 local function updateTagLod(tag: BillboardGui, camPos: Vector3)
-	local adornee = tag.Adornee or tag.Parent
+	local adornee = tag.Adornee
 	if not adornee or not adornee:IsA("BasePart") then
 		return
 	end
-	local dist = (adornee.Position - camPos).Magnitude
-	local compact = dist > LOD_DISTANCE
-
-	local plate = tag:FindFirstChild("Plate") :: Frame?
-	if not plate then
-		return
-	end
-	-- 2026-10-22 会社：端末ごとに見やすい札の大きさ
-	--   スマホ（タッチ）：画面が小さく札がキャラを隠すので小さく（元の約6割）
-	--   PC（キーボード・マウス）：元の大きさ
-	--   Xbox（パッド）：離れたテレビで見るので大きめ（元の約1.2倍）
-	-- 11/21ユーザー指摘：旗を真四角にした後も札が横長のままだと、旗が右へ寄って頭上のHPゲージやキャラと
-	-- 左右がそろわない。札も旗と同じ真四角（高さは従来のまま）にして、中央に置く。
-	local edge = if Ui.isTouch() then (if compact then 28 else 36) elseif Ui.isGamepad() then (if compact then 52 else 72) else (if compact then 44 else 60)
-	local size = UDim2.fromOffset(edge, edge)
-	tag.Size = size
-	-- 自分のHPバー（頭上・高さ13、パッドでは22。SizeOffset 1.5）のすぐ上に札を置き、重ならないようにする
-	local height = size.Y.Offset
-	local barTop = if Ui.isGamepad() then 47 else 29
-	tag.SizeOffset = Vector2.new(0, (barTop + height / 2) / height)
-	plate.Size = UDim2.fromScale(1, 1)
+	local edge = edgeFor((adornee.Position - camPos).Magnitude)
+	tag.Size = UDim2.fromOffset(edge, edge)
+	tag.SizeOffset = Vector2.new(0, 0.7)
 end
 
+local function arrange()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local visible = {}
+	for tag in tags do
+		if not tag.Parent then
+			tags[tag] = nil
+			continue
+		end
+		local head = tag.Adornee
+		if not head or not head:IsA("BasePart") or not head.Parent or not head.Parent:IsA("Model") or not tag.Enabled then
+			continue
+		end
+		local model = head.Parent
+		local plate = tag:FindFirstChild("Plate") :: Frame?
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		if not plate or not humanoid or not StealthView.visible(model) then
+			continue
+		end
+		local point, inView = cam:WorldToViewportPoint(head.Position + cam.CFrame.UpVector * 1.2)
+		local dist = (head.Position - cam.CFrame.Position).Magnitude
+		if not inView or (tag.MaxDistance > 0 and dist > tag.MaxDistance) then
+			continue
+		end
+		local number = model:GetAttribute("GuardNumber")
+		local own = model == player.Character
+		local name = if typeof(number) == "number" then Locale.t("guard.shortName", { n = number }) else humanoid.DisplayName
+		if name == "" then
+			name = model.Name
+		end
+		local bar = model:FindFirstChild("AllyHpBar") :: BillboardGui?
+		local priority = if own then -1 elseif typeof(number) == "number" then number + 100 else 0
+		table.insert(visible, {
+			tag = tag,
+			model = model,
+			plate = plate,
+			bar = bar,
+			point = point,
+			dist = dist,
+			name = name,
+			own = own,
+			priority = priority,
+			alive = humanoid.Health > 0,
+		})
+	end
+	table.sort(visible, function(a, b)
+		if a.priority == b.priority then
+			return a.dist < b.dist
+		end
+		return a.priority < b.priority
+	end)
+	local taken: { Layout.Box } = {}
+	local gamepad, phone = Ui.isGamepad(), Ui.isTouch()
+	local playerGui = player.PlayerGui
+	local pointerGui = playerGui and playerGui:FindFirstChild("SymbolPointer")
+	local pointer = pointerGui and pointerGui:FindFirstChild("Pointer")
+	if pointer and pointer:IsA("Frame") and pointer.Visible then
+		-- GuiService can be unavailable during the first frame of layout.
+		pcall(function()
+			local inset = game:GetService("GuiService"):GetGuiInset()
+			for _, label in pointer:GetChildren() do
+				if label:IsA("TextLabel") then
+					local p = label.AbsolutePosition + inset
+					local size = label.AbsoluteSize
+					table.insert(taken, { l = p.X, t = p.Y, r = p.X + size.X, b = p.Y + size.Y })
+				end
+			end
+		end)
+	end
+	-- A tag over another character's torso is hidden by world depth testing.
+	-- Reserve the projected body first, including when that actor gets no text.
+	for _, item in visible do
+		if item.alive then
+			local depth = math.max(1, item.point.Z)
+			local px = cam.ViewportSize.Y / (2 * depth * math.tan(math.rad(cam.FieldOfView) * 0.5))
+			local x, y = item.point.X, item.point.Y
+			table.insert(taken, { l = x - 1.38 * px, r = x + 1.38 * px, t = y + 0.4 * px, b = y + 4.64 * px })
+		end
+	end
+	for _, entry in visible do
+		local tag, plate, bar = entry.tag, entry.plate, entry.bar
+		local hp = bar and bar:FindFirstChild("HpBar") :: Frame?
+		local edge = edgeFor(entry.dist)
+		local fontSize = if gamepad then 18 elseif phone then 11 else 14
+		local hpHeight = if gamepad then 17 elseif phone then 10 else 13
+		local reserve = if entry.own then (if gamepad then 47 else 29) elseif hp then hpHeight + 3 else 0
+		local w = if entry.own then edge else edge + math.clamp((utf8.len(entry.name) or 5) * fontSize * 0.99 + 5, 3.1 * fontSize, 7.5 * fontSize)
+		local slot = if entry.alive then Layout.reserve(taken, entry.point.X, entry.point.Y, w, edge, reserve, cam.ViewportSize, entry.own) else nil
+		plate.Visible = slot ~= nil
+		if hp then
+			hp.Visible = slot ~= nil and slot.full
+		end
+		if not slot then
+			continue
+		end
+		local showName = slot.full and not entry.own
+		if not showName then
+			w = slot.edge
+		end
+		tag.Size = UDim2.fromOffset(w, slot.edge)
+		tag.SizeOffset = Vector2.new(slot.shift / w, 0.5 + (slot.rise + (if showName then reserve else 0)) / slot.edge)
+		plate.Size = UDim2.fromOffset(slot.edge, slot.edge)
+		plate.Position = UDim2.fromOffset(0, 0)
+		local name = plate:FindFirstChild("Actor") :: TextLabel?
+		if showName then
+			if not name then
+				local text = Instance.new("TextLabel")
+				text.Name = "Actor"
+				text.BackgroundTransparency = 0.19
+				text.BackgroundColor3 = Color3.fromRGB(11, 18, 34)
+				text.Font = Enum.Font.GothamMedium
+				text.TextTruncate = Enum.TextTruncate.AtEnd
+				text.BorderSizePixel = 0
+				text.TextStrokeTransparency = 0.52
+				local corners = Instance.new("UICorner")
+				corners.CornerRadius = UDim.new(0, 4)
+				corners.Parent = text
+				text.Parent = plate
+				name = text
+			end
+			assert(name, "Actor caption")
+			name.Text = entry.name
+			name.TextSize = fontSize
+			name.TextColor3 = if tag:GetAttribute("GuildId") == player:GetAttribute("GuildId")
+				then Color3.fromRGB(178, 234, 255)
+				else Color3.fromRGB(255, 211, 156)
+			name.Size = UDim2.fromOffset(w - slot.edge - 2, slot.edge - 2)
+			name.Position = UDim2.fromOffset(slot.edge + 2, 1)
+			if hp and bar then
+				bar.Size = UDim2.fromOffset(w, hpHeight)
+				bar.SizeOffset = Vector2.new(0, 0.5 + slot.rise / hpHeight)
+				local value = hp:FindFirstChild("Value") :: TextLabel?
+				if value then
+					value.TextSize = hpHeight - 1
+				end
+			end
+		end
+		if name then
+			name.Visible = showName
+		end
+	end
+end
 local function getCameraPosition(): Vector3?
 	local cam = workspace.CurrentCamera
 	if cam then
@@ -319,7 +452,13 @@ function GuildTags.start()
 		end
 	end)
 
-	-- 距離に応じたLOD更新ループ（0.3秒おき）
+	-- 位置の変化だけを短い間隔で再投影。HP・陣営・職業の再適用は従来の周期。
+	task.spawn(function()
+		while true do
+			task.wait(0.08)
+			arrange()
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(0.3)
@@ -329,7 +468,6 @@ function GuildTags.start()
 					if tag.Parent then
 						-- 札の子・Adornee・キャラクターが別のフレームで届く場合も再適用する。
 						apply(tag)
-						updateTagLod(tag, camPos)
 					else
 						tags[tag] = nil
 					end

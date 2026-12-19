@@ -54,6 +54,21 @@ ui.closePanels(ctx.playerGui.BattleSettingsPanel)
 local help = ctx.playerGui.HudTop.HelpButton
 assert(gear.Position.X.Offset <= help.Position.X.Offset - help.Size.X.Offset - 3, "設定はヘルプの左")
 local layout = rt:require(ctx, rep.ClientCommon.BattleHudLayout)
+-- A change in window width can leave the map size unchanged. Both buttons
+-- must move when the match status switches between compact and full size.
+local view = rt.workspace.CurrentCamera
+for _, size in { roblox.Vector2.new(705, 338), roblox.Vector2.new(1280, 720), roblox.Vector2.new(1024, 768) } do
+	view.ViewportSize = size
+	-- Lune stores the property without dispatching Roblox's resize event.
+	view:GetPropertyChangedSignal("ViewportSize"):Fire()
+	rt:run(0.1)
+	assert(help.Position.X.Offset == layout.helpPosition().X.Offset, "ヘルプの位置が画面幅に追従しない")
+	assert(gear.Position.X.Offset == layout.settingsPosition().X.Offset, "画面幅の変更で設定が城主名に残る")
+	assert(
+		gear.Size.X.Offset == help.Size.X.Offset and gear.Position.X.Offset + 3 <= help.Position.X.Offset - help.Size.X.Offset,
+		"設定とヘルプの間隔"
+	)
+end
 local invite = layout.invitePosition()
 assert(invite.X.Offset <= map.Position.X.Offset - map.Size.X.Offset - 8, "招待の右端は地図の左端より左")
 local toggle = ctx.playerGui.ChatOverlay.ChatComposer.QuickChatButton

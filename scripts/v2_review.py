@@ -60,7 +60,7 @@ def preflight():
     next_task = next((j for j in jobs if not j[2].startswith("反映済み")), None)
     print("次の作業", next_task, flush=True)
     return (
-        path.parent / "サンプル画像" / ("V2進捗_" + datetime.now(timezone(timedelta(hours=9))).strftime("%Y%m%d"))
+        path.parent / "サンプル画像" / ("V2比較用画像_" + datetime.now(timezone(timedelta(hours=9))).strftime("%Y%m%d"))
     )
 
 
@@ -216,6 +216,21 @@ else
     end
 end
 assert(target[scene],"対象なし")
+if enhanced then
+    local l=game:GetService("Lighting")
+    l.LightingStyle=Enum.LightingStyle.Realistic
+    l.PrioritizeLightingQuality=true
+    local grade=l:FindFirstChildOfClass("ColorGradingEffect")
+    if grade then grade.TonemapperPreset=Enum.TonemapperPreset.Default end
+    local world=require(game.ReplicatedStorage.ClientCommon.Abbey.World)
+    world.sun()
+    world.render(root)
+    local placed=assert(root:FindFirstChild("Cloister"),"V2 mesh build failed")
+    assert(placed:FindFirstChild("Abbey_rose"),"V2 rose missing")
+    for _,part in placed:GetChildren() do
+        assert(part.Anchored and not part.CanCollide and not part.CanQuery and not part.CanTouch,part.Name)
+    end
+end
 local cam=workspace.CurrentCamera
 cam.FieldOfView=50
 cam.Focus=CFrame.new(target[scene])
@@ -281,6 +296,7 @@ print("ui-test: switching")
 svc:SetDeviceAsync(device)
 task.wait(.45)
 local scene="{scene}"
+local enhanced={"true" if phase == "後" else "false"}
 {lighting(scene, phase)}
 {SETUP}''')
                 if not info.startswith("OK "):
@@ -321,40 +337,55 @@ local scene="{scene}"
 
 
 def compare(folder, pdf=False):
+    from v2_evidence import ROBLOX, CONSOLE, image_pairs, digest, read_review, report_stamp
     template = (ROOT / "scripts/v2_gallery.html").read_text(encoding="utf-8")
     day = datetime.strptime(folder.name[-8:], "%Y%m%d").strftime("%Y.%m.%d")
-    links, scenes, live = [], [], []
+    links, pages, live = [], [], []
+    pairs = list(image_pairs(folder, SCENES, DEVICES))
+    revision = digest(folder, pairs)
+    design = Path(os.environ["GCW_DESIGN_DOCUMENT"]).read_text(encoding="utf-8-sig")
+    reviews = read_review(design, revision, pairs, strict=False)
 
-    def photo(file, caption, alt, extra="", style=""):
-        if not file.is_file():
-            raise FileNotFoundError(file)
-        return (
-            f'<figure class="{style}"><figcaption>{escape(caption)}<b>{extra}</b></figcaption>'
-            f'<a href="{file.name}"><img src="{file.name}" alt="{escape(alt)}"></a></figure>'
-        )
+    def photo(name, caption, credit="", source=""):
+        link = f'<a href="{source}" class="source">{escape(credit)}</a>' if source else f"<b>{escape(credit)}</b>"
+        return (f'<figure><figcaption>{escape(caption)}{link}</figcaption>'
+                f'<a class="shot" href="{escape(name)}"><img src="{escape(name)}" alt="{escape(caption)}"></a></figure>')
 
-    for index, (scene, label) in enumerate(SCENES.items(), 1):
-        links.append(f'<a href="#{scene}">{label}</a>')
-        rows = [f'<section id="{scene}"><h2>{label}<span>V2　 /　 {index:02d}　・　{day}</span></h2>']
-        for kind, device in (("PC", "PC　HD 720"), ("スマホ", "横向きスマホ　Galaxy A06")):
-            rows.append(f'<h3>{device}</h3><div class="grid">')
-            for prefix, caption, extra in [("前", "変更前", "BEFORE"), ("後", "光の庭城", "V2")]:
-                path = folder / f"{prefix}_{scene}_{kind}.jpg"
-                rows.append(photo(path, caption, f"{label}　{kind}　{caption}", extra))
-            rows.append("</div>")
-        scenes.append("".join(rows) + "</section>")
-    for mode, caption in (
-        ("スマホ", "練習試合・スマホ寸法（観戦用にカメラ移動）"),
-        ("PC", "練習試合・PCの結晶と兵士（上部を抜粋）"),
-    ):
-        path = folder / f"試合_{mode}.png"
-        if path.exists():
-            live.append(photo(path, caption, caption, style="live"))
-    for key, content in dict(date=[day], nav=links, scenes=scenes, live=live).items():
+    for i, (key, files) in enumerate(pairs, 1):
+        label, device = key
+        state, seen, issues = reviews[key]
+        mode = "PC ・ HD 720" if device == "PC" else "横向きスマホ ・ Galaxy A06"
+        if device == "PC":
+            links.append(f'<a href="#s{i}">{escape(label)}</a>')
+        stage = "Studio プレイ" if label == "兵士密集" else "Studio 編集画面"
+        other = "比較用の橋と水路" if label == "兵士密集" else "変更前"
+        other_note = "同じ端末幅" if label == "兵士密集" else "12.17"
+        rows = [f'<section id="s{i}"><header><h2>{label}</h2><strong>{mode}　/　{stage}</strong><span>{i:02}　/　{len(pairs):02}</span></header>',
+                '<div class="grid">', photo(files[0], "金樹の聖堂", "V2　/　試作"), photo(files[1], other, other_note),
+                photo(files[2], "World // Zero", "Roblox　/　Pro Game Guides", ROBLOX),
+                photo(files[3], "TUNIC", "家庭用ゲーム　/　Finji", CONSOLE), '</div>',
+                f'<footer><em>{escape(state)}</em><div>{escape(seen or "比較記録を作成中")}<p>{escape(issues if issues != "なし" else "見劣りの指摘なし")}</p></div></footer></section>']
+        pages.append("".join(rows))
+    for name, label in (("高画質_門.jpg","出撃の大門"),("高画質_象徴.jpg","象徴の間"),("高画質_噴水.jpg","噴水"),("高画質_個室.jpg","個人の部屋")):
+        if (folder / name).is_file():
+            live.append(photo(name, label, "Studio　/　Level 17"))
+    if live:
+        live = ['<section><header><h2>光と影</h2><strong>高画質設定の補足撮影</strong></header><div class="grid">', *live, '</div><footer>追加の撮影例。比較ページの描画設定は変更前と同じ Level 03 です。</footer></section>']
+    extras = (
+        ("鎧_調光後.jpg", "歩く兵士の装備", "近景"),
+        ("検査中の画像/08_兵士間隔拡大.jpg", "兵士が離れたときの表示", "横スマホ幅"),
+        ("検査中の画像/17_出撃門と操作欄.jpg", "大門と左上の案内", "横スマホ幅"),
+        ("検査中の画像/18_戦績板と操作欄.jpg", "ギルドの部屋と上部の表示", "横スマホ幅"),
+    )
+    if all((folder / name).is_file() for name, _, _ in extras):
+        live.append('<section><header><h2>兵士と操作画面</h2><strong>調整途中の確認用画面　/　Studio プレイ</strong></header><div class="grid">')
+        live.extend(photo(*entry) for entry in extras)
+        live.append('</div><footer>視点を固定して確認。大門の紅葉を背景にした文字の色と、戦績板の前に上部の帯が重なる位置を、画面の再設計に反映します。</footer></section>')
+    for key, content in dict(date=[day], revision=[revision], nav=links, scenes=pages, live=live, roblox=[ROBLOX], console=[CONSOLE]).items():
         template = template.replace("{{" + key + "}}", "".join(content))
     html = folder / "比較一覧.html"
     html.write_text(template, encoding="utf-8")
-    print(len(scenes) * len(DEVICES), "比較")
+    print(len(pages), "比較", revision, flush=True)
     if pdf:
         # スマホからドライブのプレビューだけで見られるようにする。個人のブラウザとは別の一時プロファイル。
         from playwright.sync_api import sync_playwright
@@ -368,8 +399,12 @@ def compare(folder, pdf=False):
                     raise RuntimeError("比較画像を読み込めません")
                 page.emulate_media(media="print")
                 page.evaluate("document.fonts.ready")
-                page.evaluate("document.querySelectorAll('a').forEach(a=>a.removeAttribute('href'))")
-                page.pdf(path=str(folder / "比較一覧.pdf"), print_background=True, prefer_css_page_size=True)
+                if page.evaluate("Array.from(document.querySelectorAll('section')).some(s=>s.scrollHeight>s.clientHeight+1)"):
+                    raise RuntimeError("印刷範囲からはみ出しました")
+                page.evaluate("document.querySelectorAll('a.shot').forEach(a=>a.removeAttribute('href'))")
+                output = folder / "比較一覧.pdf"
+                page.pdf(path=str(output), print_background=True, prefer_css_page_size=True)
+                html.write_text(template + "\n" + report_stamp(revision, reviews, output) + "\n", encoding="utf-8")
             finally:
                 browser.close()
 
@@ -535,16 +570,9 @@ def retest():
     print(read_report(RETEST).splitlines()[-1])
 
 
-def gate(folder, scores):
-    if scores is None or any(not 0 <= n <= cap for n, cap in zip(scores, [11] * 5 + [15] * 3)):
-        raise RuntimeError("光影 色 質感 奥行き 華やかさ 統一感 導線 小画面の自己採点を入力")
-    if sum(scores) < 90 or sum(scores[:5]) < 47:
-        raise RuntimeError("再調整後に再撮影")
-    for name in SCENES:
-        for device in DEVICES:
-            for when in ("前", "後"):
-                with Image.open(folder / f"{when}_{name}_{device}.jpg") as im:
-                    im.verify()
+def gate(folder):
+    from v2_evidence import verify_art
+    revision = verify_art(folder, SCENES, DEVICES, Path(os.environ["GCW_DESIGN_DOCUMENT"]).read_text(encoding="utf-8-sig"))
     logs = [REPORT]
     missing = retest_list()
     if missing:
@@ -574,12 +602,12 @@ def gate(folder, scores):
     summary = {
         "commit": git("rev-parse", "HEAD"),
         "target": TARGET,
-        "score": scores,
+        "review": revision,
         "sources": data,
         "files": {f.name: sha256(f.read_bytes()).hexdigest() for f in files},
     }
     (directory / "gate.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print("V2反映候補", sum(scores), summary)
+    print("V2反映候補", revision, summary)
 
 
 if __name__ == "__main__":
@@ -587,7 +615,6 @@ if __name__ == "__main__":
     parser.add_argument(
         "action", choices=["next", "before", "after", "compare", "backup", "check", "retest", "gate", "verify"]
     )
-    parser.add_argument("--scores", type=int, nargs=8)
     parser.add_argument("--pdf", action="store_true")
     parser.add_argument("--measure", action="store_true")
     parser.add_argument("--stats-only", action="store_true")
@@ -608,7 +635,7 @@ if __name__ == "__main__":
     elif options.action == "retest":
         retest()
     elif options.action == "gate":
-        gate(out, options.scores)
+        gate(out)
     elif options.action == "verify":
         if not options.scenes or any(n not in ("Lobby", "Battle") for n in options.scenes):
             parser.error("verify Lobby または verify Battle")

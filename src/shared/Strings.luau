@@ -22,6 +22,7 @@ local S: { [string]: Entry } = {
 		ja = "試合後のロビーの参加先を確認できません。ゲームに入り直してください。",
 		en = "Invalid match lobby team. Please rejoin the game.",
 	},
+	["guard.shortName"] = { ja = "兵士{n}", en = "Soldier {n}" },
 	["guard.name"] = { ja = "♟ 兵士{n}（{job}）", en = "♟ Soldier {n} ({job})" },
 	["guard.guildName"] = { ja = "城塞兵団", en = "Fortress Garrison" },
 	["corps.expedition"] = { ja = "遠征兵団", en = "Expedition Corps" },

@@ -13,6 +13,9 @@ function WorldEffects.start()
 		return
 	end
 	started = true
+	task.spawn(function()
+		require(script.Parent.Abbey.World).start()
+	end)
 	require(script.Parent.FountainFlow).start()
 	ClientSettings.start()
 	local phone = Input.TouchEnabled and not Input.MouseEnabled

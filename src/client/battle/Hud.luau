@@ -753,7 +753,8 @@ local function onState(s: { [string]: any })
 				ownerFlag = g
 			end
 		end
-		ownerLabel.Text = L("hud.owner", { name = flagName(ownerFlag) })
+		local name = flagName(ownerFlag)
+		ownerLabel.Text = if require(game.ReplicatedStorage.ClientCommon.BattleHudLayout).statusWidth() < 190 then name else L("hud.owner", { name = name })
 		ownerLabel.TextColor3 = colors[s.owner] or T.text
 	else
 		ownerLabel.Text = L("hud.ownerNone")
@@ -1167,14 +1168,20 @@ function Hud.start()
 	})
 	Ui.corner(top, 8)
 	local layout = require(game.ReplicatedStorage.ClientCommon.BattleHudLayout)
+	local timerLimit = Instance.new("UITextSizeConstraint")
 	local function placeTop()
 		top.Position = layout.statusPosition()
 		top.Size = UDim2.fromOffset(layout.statusWidth(), 44)
 		helpBtn.Position = layout.helpPosition()
 		helpBtn.Size = layout.helpSize()
+		local narrow = layout.statusWidth() < 190
+		local timerWidth = if narrow then 66 else 96
+		timerLabel.Size = UDim2.new(0, timerWidth, 1, -6)
+		timerLimit.MinTextSize, timerLimit.MaxTextSize = if narrow then 16 else 20, if narrow then 21 else 26
+		phaseLabel.Size = UDim2.new(1, -timerWidth - 14, 0, 16)
+		ownerLabel.Size = UDim2.new(1, -timerWidth - 14, 0, 20)
+		ownerLabel.TextSize = if narrow then 11 else 14
 	end
-	layout.Changed:Connect(placeTop)
-	placeTop()
 	phaseLabel = Ui.text(
 		top,
 		"",
@@ -1191,12 +1198,12 @@ function Hud.start()
 		TextSize = 26,
 		Font = Enum.Font.GothamBlack,
 	})
-	local timerLimit = Instance.new("UITextSizeConstraint")
 	timerLimit.MinTextSize, timerLimit.MaxTextSize, timerLimit.Parent = 20, 26, timerLabel
 	ownerLabel = Ui.text(top, "", {
+		Name = "CastleOwner",
 		Position = UDim2.new(0, 8, 0, 20),
 		Size = UDim2.new(1, -108, 0, 20),
-		TextScaled = true,
+		TextScaled = false,
 		TextWrapped = false,
 		TextSize = 14,
 		Font = T.bold,
@@ -1204,6 +1211,12 @@ function Hud.start()
 	})
 
 	-- 左上：この試合で入ったお金と戦功
+	layout.Changed:Connect(placeTop)
+	local view = workspace.CurrentCamera
+	if view then
+		view:GetPropertyChangedSignal("ViewportSize"):Connect(placeTop)
+	end
+	placeTop()
 
 	-- 味方ギルドメンバーのヘルスフレーム（C-49）
 	local compactAllies = Ui.layoutTouch()

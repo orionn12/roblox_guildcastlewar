@@ -112,6 +112,16 @@ function SymbolPointer.start()
 			end
 			local size = Ui.viewportSize(cam)
 			local x, y, rotation = ScreenMath.edgeArrow(v.X, v.Y, v.Z, size.X, size.Y, MARGIN)
+			-- The invite and direction indicator use the same Core UI safe area.
+			local inviteGui = gui.Parent and gui.Parent:FindFirstChild("FriendInviteUi")
+			local invite = inviteGui and inviteGui:FindFirstChild("InviteFriends")
+			if invite and invite:IsA("GuiObject") and invite.Visible then
+				local left = invite.AbsolutePosition.X
+				local bottom = invite.AbsolutePosition.Y + invite.AbsoluteSize.Y
+				if y < bottom + 22 and x + (if x > size.X / 2 then 18 else 114) >= left then
+					y = math.min(bottom + 22, size.Y - MARGIN)
+				end
+			end
 			holder.Position = UDim2.fromOffset(x, y)
 			arrow.Rotation = rotation
 			-- 画面の右半分では矢印の左に、左半分では右に距離を出す（画面の外へはみ出さない）
